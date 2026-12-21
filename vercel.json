@@ -6,6 +6,12 @@
     { "src": "index.html", "use": "@vercel/static" },
     { "src": "style.css", "use": "@vercel/static" }
   ],
+  "routes": [
+    { "src": "/api/pay", "dest": "/api/pay.js" },
+    { "src": "/api/checkout", "dest": "/api/checkout.js" },
+    { "src": "/api/webhook/chariow", "dest": "/api/webhook/chariow.js" },
+    { "handle": "filesystem" }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
