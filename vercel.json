@@ -16,6 +16,10 @@
     {
       "src": "style.css",
       "use": "@vercel/static"
+    },
+    {
+      "src": "admin.html",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
@@ -34,6 +38,30 @@
     {
       "src": "/api/webhook/chariow",
       "dest": "/api/webhook/chariow.js"
+    },
+    {
+      "src": "/api/config.js",
+      "dest": "/api/config.js"
+    },
+    {
+      "src": "/api/config",
+      "dest": "/api/config.js"
+    },
+    {
+      "src": "/api/hit",
+      "dest": "/api/hit.js"
+    },
+    {
+      "src": "/api/admin",
+      "dest": "/api/admin.js"
+    },
+    {
+      "src": "/api/admin/(.*)",
+      "dest": "/api/admin.js"
+    },
+    {
+      "src": "/admin",
+      "dest": "/admin.html"
     },
     {
       "handle": "filesystem"

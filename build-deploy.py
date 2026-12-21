@@ -22,8 +22,11 @@ if dist.exists():
 dist.mkdir()
 
 # --- fichiers texte servis tels quels -------------------------------------
-for name in ('index.html', 'style.css', 'chariow.config.js'):
+for name in ('index.html', 'style.css', 'chariow.config.js', 'admin.html'):
     shutil.copy(root / name, dist / name)
+# la configuration livrée : sans elle, le tableau de bord n'aurait aucun prix de départ
+(dist / 'data').mkdir()
+shutil.copy(root / 'data' / 'config.json', dist / 'data' / 'config.json')
 (dist / 'assets' / 'js').mkdir(parents=True)
 for name in ('app.js', 'covers.js'):
     shutil.copy(root / 'assets' / 'js' / name, dist / 'assets' / 'js' / name)
@@ -31,6 +34,11 @@ for name in ('app.js', 'covers.js'):
 # --- fonctions ------------------------------------------------------------
 (dist / 'api' / 'webhook').mkdir(parents=True)
 for src, dst in (('_chariow.js', 'api/_chariow.js'),
+                 ('_store.js', 'api/_store.js'),
+                 ('_auth.js', 'api/_auth.js'),
+                 ('config.js', 'api/config.js'),
+                 ('hit.js', 'api/hit.js'),
+                 ('admin.js', 'api/admin.js'),
                  ('pay.js', 'api/pay.js'),
                  ('checkout.js', 'api/checkout.js'),
                  ('webhook/chariow.js', 'api/webhook/chariow.js')):
@@ -96,6 +104,10 @@ module.exports = function img(req, res) {
 vercel = {
     'rewrites': [
         {'source': '/assets/web/:path*', 'destination': '/api/img?p=web/:path*'},
+        # le tableau de bord et sa configuration, en adresses courtes
+        {'source': '/admin', 'destination': '/admin.html'},
+        {'source': '/api/config', 'destination': '/api/config.js'},
+        {'source': '/api/admin/:path*', 'destination': '/api/admin.js'},
     ],
     'headers': [
         {'source': '/index.html', 'headers': [{'key': 'Cache-Control', 'value': 'public, max-age=0, must-revalidate'}]},

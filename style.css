@@ -3365,3 +3365,11 @@ body.menu-locked{overflow:hidden}
 .checkout .co-form .co-alert[hidden],
 .checkout .co-form .co-suggest[hidden],
 .checkout .co-form .co-hint[hidden]{display:none}
+
+/* ---------- v93 · promotions publiées depuis le tableau de bord ---------- */
+.price-strike{font-size:.7em;font-weight:600;color:#9b9c94;text-decoration:line-through;
+  text-decoration-thickness:1.5px;text-decoration-color:#b8b3a6;margin-right:.5em;white-space:nowrap}
+.promo-badge{display:inline-block;margin-left:.6em;padding:.22em .55em;border-radius:6px;
+  background:#171817;color:#f3dcab;font-size:.56em;font-weight:800;letter-spacing:.04em;
+  vertical-align:.22em;white-space:nowrap}
+@media(max-width:700px){.price-strike{font-size:.74em;margin-right:.4em}.promo-badge{font-size:.6em;margin-left:.45em}}

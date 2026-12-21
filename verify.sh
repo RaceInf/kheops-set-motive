@@ -12,7 +12,7 @@ echo "1. Syntaxe"
 node --check assets/js/app.js  || { ko "assets/js/app.js"; exit 1; }
 node --check tools/server.js || { ko "tools/server.js"; exit 1; }
 node --check check.js 2>/dev/null || { ko "check.js"; exit 1; }
-for f in chariow.config.js api/_chariow.js api/pay.js api/checkout.js api/webhook/chariow.js check-pay.js check-analytics.js check-dist.js build-deploy.py; do
+for f in chariow.config.js api/_chariow.js api/_store.js api/_auth.js api/config.js api/hit.js api/admin.js api/pay.js api/checkout.js api/webhook/chariow.js check-pay.js check-admin.js check-analytics.js check-dist.js build-deploy.py; do
   case "$f" in *.py) continue;; esac
   node --check "$f" || { ko "$f"; exit 1; }
 done
@@ -31,11 +31,11 @@ grep -q "v=$v" README.md || { ko "README ne mentionne pas ?v=$v"; exit 1; }
 ok "index.html et README sont sur ?v=$v"
 
 echo "4. Rendu, débordement, erreurs JS (serveur de contrôle sur :$PORT_CTRL)"
-python3 -m http.server "$PORT_CTRL" --bind 127.0.0.1 >/dev/null 2>&1 &
+PORT=$PORT_CTRL node tools/server.js >/dev/null 2>&1 &
 SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 for _ in $(seq 1 20); do
-  node -e "require('http').get({host:'127.0.0.1',port:$PORT_CTRL,path:'/index.html'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))" && break
+  node -e "require('http').get({host:'127.0.0.1',port:$PORT_CTRL,path:'/index.html'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))" >/dev/null 2>&1 && break
   sleep 0.3
 done
 out=$(node check.js 2>&1)
@@ -108,7 +108,17 @@ else
   exit 1
 fi
 
-echo "11. Dossier de déploiement Vercel"
+echo "11. Tableau de bord (prix, promotions, paniers, visites)"
+out10=$(node check-admin.js 2>&1)
+if echo "$out10" | grep -q "tableau de bord vérifié"; then
+  ok "check-admin.js : $(echo "$out10" | grep -c '✓') contrôles du SaaS"
+else
+  ko "check-admin.js a échoué — le tableau de bord ne tient pas ses promesses"
+  echo "$out10" | grep '✗' | tail -12
+  exit 1
+fi
+
+echo "12. Dossier de déploiement Vercel"
 python3 build-deploy.py | head -1
 out6=$(node check-dist.js 2>&1)
 if echo "$out6" | grep -q "dossier de déploiement vérifié"; then
@@ -120,5 +130,5 @@ else
 fi
 
 echo
-printf '\033[32mLivrable OK\033[0m — syntaxe, rendu, débordement, autonomes.\n'
+printf '\033[32mLivrable OK\033[0m — syntaxe, rendu, débordement, autonomes, SaaS.\n'
 echo "Reste à faire à la main : captures (ordinateur + 390 px) et section README."

@@ -1562,3 +1562,48 @@ C'est la règle appliquée par les services sérieux : on refuse le faux, on con
 - Aucun mouvement gratuit : seuls le focus, la coche, la barre et le survol du bouton s'animent.
 
 **Contrôles** : `check-form.js` **48 contrôles** (dont « changement de pays → l'exemple dans le champ change », « aucun exemple ne reprend le numéro du propriétaire », « domaine suspect : aucune erreur bloquante », « la proposition disparaît une fois corrigée ») ; `check-pay.js` **53 contrôles**. `?v=92`.
+
+## v93 — Le tableau de bord (prix, promotions, paniers, visites)
+
+Le site n'est plus une brochure : il enregistre ce qui s'y passe, et le propriétaire
+peut changer ses prix sans toucher au code. Tout tient dans `api/*.js` (Node, sans
+dépendance) et dans **une** page, `/admin`, protégée par **un mot de passe unique**.
+
+### 1. Ce qui est enregistré, et ce qui ne l'est pas
+
+| Moment | Ce qui part | Où |
+|---|---|---|
+| Une page s'affiche | la page, la provenance (`google.com`, `direct`…), l'appareil, un identifiant de session tiré au hasard | `POST /api/hit` → compteurs du jour |
+| Le formulaire est validé | prénom, nom, email, téléphone, pays, guide — **les mêmes informations que Chariow demande** | `POST /api/checkout` → paniers |
+| La passerelle s'ouvre | les mêmes informations + l'identifiant de paiement | `POST /api/checkout` → ventes |
+| Le paiement est confirmé | la vente signée par Chariow Pulse | `POST /api/webhook/chariow` → ventes |
+
+Aucune donnée de carte, **aucune adresse IP**, aucun cookie publicitaire : le
+compteur maison est un complément à GA4, il ne le remplace pas et ne le retarde pas.
+
+### 2. Les prix et les promotions
+
+- `/admin` → onglet **Boutique & promotions** : pour chaque guide, le prix normal, le prix promo et une bascule.
+- « Publier sur le site » écrit la configuration (`PUT /api/admin/catalogue`) ; la vitrine est servie par `/api/config.js`, chargée **avant** le site, donc les prix sont justes au premier rendu (cache 60 s, `stale-while-revalidate`).
+- Une promotion valide affiche le **prix réel barré**, le prix promo et la remise en badge (`−40 %`) sur la boutique, les fiches, la page de commande et le panier.
+- Une promo plus chère que le prix normal, ou égale, est **refusée** et le produit garde son prix : le site ne peut pas afficher une fausse remise.
+- Si la base tombe, la vitrine retombe sur les prix livrés avec le site (`data/config.json`) : jamais de prix vide, jamais de page en erreur.
+
+### 3. Le tableau de bord
+
+`/admin` — cinq onglets, un seul fichier `admin.html`, aucun cadre :
+
+- **Vue d'ensemble** : visites du jour, paniers et ventes sur 14 jours, montant encaissé, taux de conversion, histogramme des 14 jours, derniers paniers et dernières ventes.
+- **Boutique & promotions** : l'édition des prix décrite ci-dessus.
+- **Paniers** : chaque formulaire validé, avec prénom, nom, email, téléphone, pays et guide — de quoi rappeler poliment les personnes intéressées.
+- **Ventes** : nos ventes (passerelle ouverte, payée) **et** celles de Chariow via `/v1/sales`, avec un message clair si la clé n'a pas le droit « sales ».
+- **Trafic** : pages vues sur 7 / 14 / 30 / 90 jours, plus les pages, la provenance et les appareils.
+
+### 4. La porte
+
+- Un mot de passe, **`ADMIN_PASSWORD`**, dans les variables d'environnement Vercel. Rien d'autre à installer.
+- Session signée en HMAC-SHA256 (`ADMIN_SECRET` facultatif), cookie `HttpOnly`, `SameSite=Lax`, 8 heures.
+- Comparaison en temps constant, **5 essais par quart d'heure et par IP**, puis fermeture temporaire.
+- Le stockage est **Redis Upstash** (intégration Vercel : `UPSTASH_REDIS_REST_URL`/`_TOKEN`, ou `KV_REST_API_*`, injectées seules). Le bandeau du tableau de bord affiche « stockage connecté » ou « stockage non branché » : en mémoire, tout est perdu au redémarrage, et le tableau de bord le dit au lieu de le cacher.
+
+**Contrôles** : `check-admin.js` **41 contrôles** (base Redis simulée, aucun octet vers Internet) — la porte (mot de passe, verrouillage, cookie), la publication d'un prix et d'une promotion, l'effet réel sur `/api/config`, le prix barré à **1440 px et 390 px**, les paniers identiques à Chariow, les visites, les ventes ; `check-dist.js` **26 contrôles** (dont « le tableau de bord est servi sur `/admin` », « les paniers sont fermés sans mot de passe »). `?v=93`.

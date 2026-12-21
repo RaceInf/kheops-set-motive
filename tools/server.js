@@ -13,6 +13,9 @@ const root = path.join(__dirname, '..');
 const pay = require('../api/pay');
 const checkout = require('../api/checkout');
 const webhook = require('../api/webhook/chariow');
+const admin = require('../api/admin');
+const configPub = require('../api/config');
+const hit = require('../api/hit');
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -26,6 +29,8 @@ const types = {
   '.json': 'application/json; charset=utf-8',
 };
 
+const ALIAS = new Map([['/admin', '/admin.html']]);
+
 const ALLOWED = new Set([
   '/', '/index.html', '/style.css', '/assets/js/app.js', '/assets/js/covers.js',
   '/assets/web/capital.webp', '/assets/web/code.webp', '/assets/web/protocole.webp',
@@ -38,6 +43,7 @@ const ALLOWED = new Set([
   '/assets/web/instagram.webp', '/assets/web/youtube.webp',
   '/assets/web/capital-hi.webp', '/assets/web/code-hi.webp', '/assets/web/protocole-hi.webp',
   '/assets/capital.png', '/assets/code.png', '/assets/protocole.png', '/assets/mascot.png',
+  '/admin.html',
 ]);
 
 /* ---------- lecture du corps, en gardant la version brute ---------- */
@@ -66,7 +72,7 @@ function decorate(res) {
 const server = http.createServer(async (req, res) => {
   decorate(res);
   const url = new URL(req.url, 'http://localhost');
-  const pathname = url.pathname;
+  const pathname = ALIAS.get(url.pathname) || url.pathname;
   const query = Object.fromEntries(url.searchParams);
 
   try {
@@ -98,6 +104,28 @@ const server = http.createServer(async (req, res) => {
       if (tooBig) return res.status(413).json({ ok: false, error: 'trop volumineux' });
       req.rawBody = raw;
       return await webhook(req, res);
+    }
+
+    /* 3bis — configuration publique (prix et promotions) */
+    if (pathname === '/api/config' || pathname === '/api/config.js') {
+      return await configPub(req, res);
+    }
+
+    /* 3ter — mesure maison */
+    if (pathname === '/api/hit') {
+      const { raw } = await readBody(req, 4096);
+      req.body = raw.toString('utf8');
+      return await hit(req, res);
+    }
+
+    /* 3quater — tableau de bord */
+    if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
+      if (req.method !== 'GET') {
+        const { raw, tooBig } = await readBody(req, 32 * 1024);
+        if (tooBig) return res.status(413).json({ error: 'Requête trop grosse.' });
+        req.body = raw.toString('utf8');
+      }
+      return await admin(req, res);
     }
 
     /* 4 — fichiers statiques */

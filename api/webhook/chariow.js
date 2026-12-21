@@ -19,6 +19,7 @@
 const fs = require('fs');
 const path = require('path');
 const { cfg, json, readRaw, verifyPulse } = require('../_chariow');
+const store = require('../_store');
 
 /* Sur Vercel le corps doit rester brut : on désactive l'analyseur. */
 module.exports.config = { api: { bodyParser: false } };
@@ -125,6 +126,22 @@ module.exports = async function chariowWebhook(req, res) {
       sale,
     };
     const saved = appendSale(record);
+    /* le tableau de bord garde la même vente, dans son propre journal */
+    try {
+      await store.ajouteVente({
+        date: record.received_at,
+        source: 'chariow-pulse',
+        id: sale.id || '',
+        email: sale.email || '',
+        nom: sale.name || '',
+        telephone: sale.phone || '',
+        produit: sale.product || '',
+        montant: Number(sale.amount || 0),
+        devise: sale.currency || 'XAF',
+        paye: paid,
+        evenement: event,
+      });
+    } catch (e) { console.log('[chariow] vente non enregistrée dans le tableau de bord : ' + (e && e.message)); }
     console.log('[chariow] ' + event + ' — ' + (sale.id || '?') + ' — ' + (sale.email || '?') +
       ' — ' + (sale.amount == null ? '?' : sale.amount) + ' ' + sale.currency + (saved ? '' : ' (non journalisé)'));
   } else {

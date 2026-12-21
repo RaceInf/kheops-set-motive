@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Kheops Set — Tableau de bord</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171817'/%3E%3Crect x='9' y='8' width='3' height='16' rx='1.5' fill='%23f3dcab'/%3E%3Crect x='20' y='8' width='3' height='16' rx='1.5' fill='%23f3dcab'/%3E%3Crect x='14' y='8' width='3' height='16' rx='1.5' fill='%23f3dcab'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#171817; --ink-2:#3c3d38; --mute:#7f8079; --line:#e6e3d9;
+    --papier:#fbfaf7; --carte:#ffffff; --or:#a97f36; --or-clair:#f7ecd6;
+    --vert:#2f7d5b; --rouge:#b23a25; --ombre:0 10px 30px rgba(40,34,20,.07);
+    --titre:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--papier);color:var(--ink);font-family:var(--titre);-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  button{font-family:inherit}
+  .entete{display:flex;align-items:center;gap:14px;padding:14px 22px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .marque{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em}
+  .marque svg{width:26px;height:26px}
+  .entete .sep{flex:1}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:20px;background:var(--or-clair);color:#7a5a1f}
+  .badge.rouge{background:#fdeceb;color:var(--rouge)}
+  .badge.vert{background:#eaf5ef;color:var(--vert)}
+  .lien-sortie{background:none;border:0;color:var(--mute);font-size:12.5px;cursor:pointer;text-decoration:underline}
+  main{max-width:1180px;margin:0 auto;padding:22px}
+  .grille{display:grid;gap:14px}
+  .cartes{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:900px){.cartes{grid-template-columns:repeat(2,1fr)}}
+  .carte{background:var(--carte);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--ombre)}
+  .carte h3{margin:0 0 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+  .kpi{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .kpi small{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:0}
+  .kpi-note{margin-top:6px;font-size:12px;color:var(--mute)}
+  section{margin-top:18px}
+  section > h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700}
+  tr:last-child td{border-bottom:0}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .vide{padding:18px;text-align:center;color:var(--mute);font-size:13px}
+  .champ{display:grid;gap:5px}
+  .champ label{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+  .champ input{font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .champ input:focus{outline:none;border-color:var(--or);box-shadow:0 0 0 3px rgba(169,127,54,.15)}
+  .btn{border:0;border-radius:10px;padding:11px 16px;font-weight:800;font-size:13.5px;cursor:pointer;background:var(--ink);color:#fff}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn.or{background:linear-gradient(180deg,#d3ac63,#a97f36);color:#241a08}
+  .btn.mince{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:700}
+  .prod{display:grid;grid-template-columns:1.4fr .8fr .8fr auto auto;gap:12px;align-items:end;
+    padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:10px}
+  @media(max-width:820px){.prod{grid-template-columns:1fr 1fr}}
+  .prod .titre-prod{font-weight:800;font-size:15px;margin:0 0 2px}
+  .prod .sous{font-size:11.5px;color:var(--mute)}
+  .bascule{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
+  .bascule input{width:38px;height:22px;appearance:none;background:#ddd;border-radius:20px;position:relative;cursor:pointer;transition:background .18s}
+  .bascule input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s}
+  .bascule input:checked{background:var(--vert)}
+  .bascule input:checked::after{transform:translateX(16px)}
+  .barres{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:6px}
+  .barres .b{flex:1;background:linear-gradient(180deg,#d9bd85,#b8903f);border-radius:4px 4px 2px 2px;min-height:2px;position:relative}
+  .barres .b span{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--mute);white-space:nowrap}
+  .barres .b b{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--ink-2)}
+  .connexion{max-width:430px;margin:8vh auto;padding:26px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--ombre);display:grid;gap:14px}
+  .connexion h1{margin:0;font-size:26px;letter-spacing:-.02em}
+  .connexion p{margin:0;color:var(--mute);font-size:13px;line-height:1.55}
+  .msg{font-size:12.5px;font-weight:700;border-radius:10px;padding:10px 12px;display:none}
+  .msg.vu{display:block}
+  .msg.err{background:#fdeceb;color:var(--rouge)}
+  .msg.ok{background:#eaf5ef;color:var(--vert)}
+  .msg.info{background:#f4f1e6;color:#6b5a2a}
+  .onglets{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 0}
+  .onglets button{border:1px solid var(--line);background:#fff;padding:8px 13px;border-radius:20px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--ink-2)}
+  .onglets button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .panneau[hidden]{display:none}
+  .aide{font-size:12px;color:var(--mute);line-height:1.55}
+  code{background:#f1eee4;padding:1px 5px;border-radius:5px;font-size:11.5px}
+  .flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .pousse{margin-left:auto}
+</style>
+</head>
+<body>
+
+<div id="porte" hidden>
+  <form class="connexion" id="form-connexion">
+    <div class="marque"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#171817"/><rect x="9" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/><rect x="14" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/><rect x="20" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/></svg> Kheops Set</div>
+    <h1>Tableau de bord</h1>
+    <p>Entrez le mot de passe du propriétaire. Cinq essais par quart d'heure, puis la porte se ferme.</p>
+    <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" name="mdp" type="password" autocomplete="current-password" required></div>
+    <p class="msg" id="msg-porte" role="alert"></p>
+    <button class="btn or" type="submit">Entrer</button>
+    <p class="aide" id="aide-porte"></p>
+  </form>
+</div>
+
+<div id="application" hidden>
+  <header class="entete">
+    <div class="marque"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#171817"/><rect x="9" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/><rect x="14" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/><rect x="20" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/></svg> Kheops Set</div>
+    <span class="badge" id="badge-stockage">stockage…</span>
+    <span class="badge" id="badge-site"><a href="/" target="_blank" rel="noopener">Voir le site ↗</a></span>
+    <span class="sep"></span>
+    <button class="lien-sortie" id="sortir" type="button">Se déconnecter</button>
+  </header>
+
+  <main>
+    <div class="onglets" role="tablist" aria-label="Sections">
+      <button role="tab" aria-selected="true" data-onglet="vue">Vue d'ensemble</button>
+      <button role="tab" aria-selected="false" data-onglet="boutique">Boutique &amp; promotions</button>
+      <button role="tab" aria-selected="false" data-onglet="paniers">Paniers</button>
+      <button role="tab" aria-selected="false" data-onglet="ventes">Ventes</button>
+      <button role="tab" aria-selected="false" data-onglet="trafic">Trafic</button>
+    </div>
+    <p class="msg" id="msg-general" role="status"></p>
+
+    <!-- ================= Vue d'ensemble ================= -->
+    <div class="panneau" id="p-vue" role="tabpanel">
+      <section class="grille cartes">
+        <div class="carte"><h3>Visites aujourd'hui</h3><p class="kpi" id="k-vues">—</p><p class="kpi-note" id="k-sessions">—</p></div>
+        <div class="carte"><h3>Paniers (14 j)</h3><p class="kpi" id="k-paniers">—</p><p class="kpi-note">formulaire rempli et envoyé</p></div>
+        <div class="carte"><h3>Ventes payées (14 j)</h3><p class="kpi" id="k-ventes">—</p><p class="kpi-note" id="k-conversion">—</p></div>
+        <div class="carte"><h3>Encaissé (14 j)</h3><p class="kpi" id="k-revenu">—</p><p class="kpi-note" id="k-devise">—</p></div>
+      </section>
+      <section class="carte">
+        <h3>Visites, 14 derniers jours</h3>
+        <div class="barres" id="g-barres"></div>
+      </section>
+      <section class="grille" style="grid-template-columns:1fr 1fr">
+        <div class="carte"><h3>Derniers paniers</h3><div id="t-paniers"><p class="vide">Rien pour le moment.</p></div></div>
+        <div class="carte"><h3>Dernières ventes</h3><div id="t-ventes"><p class="vide">Rien pour le moment.</p></div></div>
+      </section>
+    </div>
+
+    <!-- ================= Boutique ================= -->
+    <div class="panneau" id="p-boutique" role="tabpanel" hidden>
+      <section class="carte">
+        <div class="flex" style="margin-bottom:12px">
+          <h3 style="margin:0">Prix et promotions</h3>
+          <span class="aide pousse" id="etat-boutique"></span>
+        </div>
+        <div id="liste-produits"></div>
+        <div class="flex" style="margin-top:12px">
+          <button class="btn or" id="enregistrer" type="button">Publier sur le site</button>
+          <span class="aide">Le site lit ces prix dans la minute (cache de 60 s). Une promotion affiche le prix réel barré et la remise.</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= Paniers ================= -->
+    <div class="panneau" id="p-paniers" role="tabpanel" hidden>
+      <section class="carte">
+        <div class="flex" style="margin-bottom:10px"><h3 style="margin:0">Personnes ayant rempli le formulaire</h3><span class="aide pousse">Un panier = formulaire validé, paiement pas encore confirmé.</span></div>
+        <div id="tous-paniers"></div>
+      </section>
+    </div>
+
+    <!-- ================= Ventes ================= -->
+    <div class="panneau" id="p-ventes" role="tabpanel" hidden>
+      <section class="carte">
+        <div class="flex" style="margin-bottom:10px"><h3 style="margin:0">Nos ventes</h3><span class="aide pousse" id="etat-ventes"></span></div>
+        <div id="toutes-ventes"></div>
+      </section>
+    </div>
+
+    <!-- ================= Trafic ================= -->
+    <div class="panneau" id="p-trafic" role="tabpanel" hidden>
+      <section class="carte">
+        <div class="flex" style="margin-bottom:8px">
+          <h3 style="margin:0">Pages vues</h3>
+          <span class="pousse aide">
+            <select id="jours" style="font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line)">
+              <option value="7">7 jours</option><option value="14" selected>14 jours</option><option value="30">30 jours</option><option value="90">90 jours</option>
+            </select>
+          </span>
+        </div>
+        <div class="barres" id="g-barres2"></div>
+        <div class="grille" style="grid-template-columns:1fr 1fr;margin-top:22px">
+          <div><h3>Pages</h3><div id="t-pages"></div></div>
+          <div><h3>Provenance</h3><div id="t-sources"></div>
+            <h3 style="margin-top:16px">Appareils</h3><div id="t-appareils"></div></div>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const el = (t, cls, txt) => { const n = document.createElement(t); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  const nombre = (n) => new Intl.NumberFormat('fr-FR').format(Number(n) || 0);
+  const dateCourte = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day:'2-digit', month:'short' }); } catch (e) { return '—'; } };
+  const heure = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }); } catch (e) { return iso || '—'; } };
+
+  let etat = { config: null, jours: 14 };
+
+  function message(txt, genre) {
+    const m = $('#msg-general');
+    m.textContent = txt || '';
+    m.className = 'msg' + (txt ? ' vu ' + (genre || 'info') : '');
+    if (txt) setTimeout(() => { if (m.textContent === txt) { m.textContent = ''; m.className = 'msg'; } }, 5200);
+  }
+
+  async function api(chemin, options) {
+    const reponse = await fetch('/api/admin/' + chemin, Object.assign({ headers: { 'Content-Type': 'application/json' } }, options || {}));
+    let corps = null;
+    try { corps = await reponse.json(); } catch (e) { corps = {}; }
+    return { statut: reponse.status, corps };
+  }
+
+  /* ---------------- porte ---------------- */
+  async function verifierSession() {
+    const { corps } = await api('session');
+    $('#badge-stockage').className = 'badge ' + (corps.stockage === 'redis' ? 'vert' : 'rouge');
+    $('#badge-stockage').textContent = corps.stockage === 'redis' ? 'stockage connecté' : 'stockage non branché';
+    if (corps.connecte) { entrer(); return; }
+    $('#porte').hidden = false;
+    $('#application').hidden = true;
+    if (!corps.configure) {
+      $('#aide-porte').innerHTML = 'Aucun mot de passe n’est configuré. Ajoutez <code>ADMIN_PASSWORD</code> dans les variables d’environnement Vercel, puis redéployez.';
+      $('#form-connexion button').disabled = true;
+    }
+  }
+
+  $('#form-connexion').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const msg = $('#msg-porte');
+    msg.className = 'msg vu info'; msg.textContent = 'Vérification…';
+    const { statut, corps } = await api('login', { method:'POST', body: JSON.stringify({ password: $('#mdp').value }) });
+    if (statut === 200) { $('#mdp').value = ''; entrer(); return; }
+    msg.className = 'msg vu err';
+    msg.textContent = corps.error || 'Connexion impossible.';
+  });
+
+  $('#sortir').addEventListener('click', async () => {
+    await api('logout', { method:'POST' });
+    location.reload();
+  });
+
+  function entrer() {
+    $('#porte').hidden = true;
+    $('#application').hidden = false;
+    chargerVue();
+  }
+
+  /* ---------------- onglets ---------------- */
+  document.querySelectorAll('[data-onglet]').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-onglet]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      document.querySelectorAll('.panneau').forEach((p) => { p.hidden = p.id !== 'p-' + b.dataset.onglet; });
+      if (b.dataset.onglet === 'boutique') chargerBoutique();
+      if (b.dataset.onglet === 'paniers') chargerPaniers();
+      if (b.dataset.onglet === 'ventes') chargerVentes();
+      if (b.dataset.onglet === 'trafic') chargerTrafic();
+    });
+  });
+
+  /* ---------------- vue d'ensemble ---------------- */
+  function barres(hote, serie) {
+    hote.innerHTML = '';
+    const max = Math.max(1, ...serie.map((j) => j.vues));
+    serie.forEach((j) => {
+      const b = el('div', 'b');
+      b.style.height = Math.max(2, Math.round(j.vues / max * 100)) + '%';
+      b.title = j.jour + ' — ' + j.vues + ' vue(s), ' + j.sessions + ' visite(s)';
+      if (j.vues) b.appendChild(el('b', null, String(j.vues)));
+      const s = el('span', null, j.jour.slice(8) + '/' + j.jour.slice(5, 7));
+      b.appendChild(s);
+      hote.appendChild(b);
+    });
+  }
+
+  async function chargerVue() {
+    const { corps } = await api('overview');
+    if (!corps || corps.error) { message(corps && corps.error ? corps.error : 'Chargement impossible.', 'err'); return; }
+    $('#k-vues').textContent = nombre(corps.aujourdhui.vues);
+    $('#k-sessions').textContent = nombre(corps.aujourdhui.sessions) + ' visite(s) distincte(s)';
+    $('#k-paniers').textContent = nombre(corps.paniers14);
+    $('#k-ventes').textContent = nombre(corps.ventes14);
+    $('#k-revenu').textContent = nombre(corps.revenu14);
+    $('#k-devise').textContent = corps.devise || 'FCFA';
+    const taux = corps.totalVues14 ? Math.round(corps.ventes14 / Math.max(1, corps.totalVues14) * 1000) / 10 : 0;
+    $('#k-conversion').textContent = 'conversion ' + taux + ' % des visites';
+    barres($('#g-barres'), corps.serie || []);
+
+    $('#t-paniers').innerHTML = '';
+    if (!(corps.derniersPaniers || []).length) $('#t-paniers').appendChild(el('p', 'vide', 'Aucun panier enregistré pour le moment.'));
+    else {
+      const t = el('table'); t.innerHTML = '<thead><tr><th>Quand</th><th>Personne</th><th>Guide</th></tr></thead>';
+      const tb = el('tbody');
+      corps.derniersPaniers.forEach((p) => {
+        const tr = el('tr');
+        tr.appendChild(el('td', null, heure(p.date)));
+        const nom = el('td');
+        nom.appendChild(el('div', null, [p.prenom, p.nom].filter(Boolean).join(' ') || '—'));
+        nom.appendChild(el('div', 'aide', p.email || ''));
+        tr.appendChild(nom);
+        tr.appendChild(el('td', null, p.produit || '—'));
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb); $('#t-paniers').appendChild(t);
+    }
+
+    $('#t-ventes').innerHTML = '';
+    if (!(corps.dernieresVentes || []).length) $('#t-ventes').appendChild(el('p', 'vide', 'Aucune vente enregistrée pour le moment.'));
+    else {
+      const t = el('table'); t.innerHTML = '<thead><tr><th>Quand</th><th>Personne</th><th class="num">Montant</th></tr></thead>';
+      const tb = el('tbody');
+      corps.dernieresVentes.forEach((v) => {
+        const tr = el('tr');
+        tr.appendChild(el('td', null, heure(v.date)));
+        const nom = el('td');
+        nom.appendChild(el('div', null, (v.nom || '—') + (v.paye ? '' : ' · en attente')));
+        nom.appendChild(el('div', 'aide', v.email || ''));
+        tr.appendChild(nom);
+        tr.appendChild(el('td', 'num', v.montant ? nombre(v.montant) + ' ' + (v.devise || '') : '—'));
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb); $('#t-ventes').appendChild(t);
+    }
+  }
+
+  /* ---------------- boutique ---------------- */
+  function ligneProduit(id, p) {
+    const bloc = el('div', 'prod');
+    bloc.dataset.id = id;
+    const gauche = el('div');
+    gauche.appendChild(el('p', 'titre-prod', p.titre));
+    gauche.appendChild(el('p', 'sous', 'Prix affiché : ' + (p.promo && p.prixPromo ? nombre(p.prixPromo) + ' FCFA (au lieu de ' + nombre(p.prix) + ')' : (p.prix ? nombre(p.prix) + ' FCFA' : 'Gratuit'))));
+    bloc.appendChild(gauche);
+
+    bloc.appendChild(champNombre('prix', 'Prix normal', p.prix));
+    bloc.appendChild(champNombre('prixPromo', 'Prix promo', p.prixPromo == null ? '' : p.prixPromo));
+
+    const bascule = el('label', 'bascule');
+    const coche = document.createElement('input');
+    coche.type = 'checkbox'; coche.checked = !!p.promo; coche.dataset.role = 'promo';
+    bascule.appendChild(coche);
+    bascule.appendChild(el('span', null, 'Promo'));
+    bloc.appendChild(bascule);
+
+    const apercu = el('span', 'aide');
+    apercu.dataset.role = 'apercu';
+    apercu.textContent = p.promo && p.prixPromo ? '−' + Math.round((1 - p.prixPromo / Math.max(1, p.prix)) * 100) + ' %' : '';
+    bloc.appendChild(apercu);
+    return bloc;
+  }
+
+  function champNombre(nom, etiquette, valeur) {
+    const c = el('div', 'champ');
+    const lab = el('label', null, etiquette);
+    const inp = document.createElement('input');
+    inp.type = 'number'; inp.min = '0'; inp.step = '5'; inp.dataset.role = nom;
+    inp.value = valeur == null ? '' : String(valeur);
+    lab.htmlFor = 'p-' + nom; inp.id = 'p-' + nom;
+    c.appendChild(lab); c.appendChild(inp);
+    return c;
+  }
+
+  async function chargerBoutique() {
+    const { corps } = await api('catalogue');
+    if (!corps || !corps.config) { message('Catalogue illisible.', 'err'); return; }
+    etat.config = corps.config;
+    const hote = $('#liste-produits');
+    hote.innerHTML = '';
+    Object.keys(corps.config.produits).forEach((id) => hote.appendChild(ligneProduit(id, corps.config.produits[id])));
+    $('#etat-boutique').textContent = 'Dernière publication : ' + heure(corps.config.misAJour);
+  }
+
+  $('#enregistrer').addEventListener('click', async () => {
+    const produits = {};
+    document.querySelectorAll('.prod').forEach((bloc) => {
+      const lire = (role) => bloc.querySelector('[data-role="' + role + '"]');
+      const prix = lire('prix').value.trim();
+      const promo = lire('prixPromo').value.trim();
+      produits[bloc.dataset.id] = {
+        titre: bloc.querySelector('.titre-prod').textContent,
+        prix: prix === '' ? 0 : Number(prix),
+        prixPromo: promo === '' ? null : Number(promo),
+        promo: lire('promo').checked,
+        actif: true,
+      };
+    });
+    const bouton = $('#enregistrer');
+    bouton.disabled = true;
+    const { statut, corps } = await api('catalogue', { method:'PUT', body: JSON.stringify({ produits }) });
+    bouton.disabled = false;
+    if (statut !== 200) { message((corps && corps.error) || 'Enregistrement impossible.', 'err'); return; }
+    const v = corps.vitrine.produits;
+    const résumé = Object.keys(v).map((id) => v[id].prix + (v[id].promo ? ' (promo)' : '')).join(' · ');
+    message('Publié. Le site affiche maintenant : ' + résumé + ' FCFA.', 'ok');
+    chargerBoutique();
+  });
+
+  /* ---------------- paniers & ventes ---------------- */
+  function tableau(lignes, colonnes, vide) {
+    if (!lignes.length) return el('p', 'vide', vide);
+    const t = el('table');
+    const thead = el('thead'); const trh = el('tr');
+    colonnes.forEach((c) => trh.appendChild(el('th', c.num ? 'num' : null, c.titre)));
+    thead.appendChild(trh); t.appendChild(thead);
+    const tb = el('tbody');
+    lignes.forEach((l) => {
+      const tr = el('tr');
+      colonnes.forEach((c) => tr.appendChild(el('td', c.num ? 'num' : null, c.valeur(l))));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    return t;
+  }
+
+  async function chargerPaniers() {
+    const { corps } = await api('leads?limit=200');
+    const paniers = (corps && corps.paniers) || [];
+    const hote = $('#tous-paniers');
+    hote.innerHTML = '';
+    hote.appendChild(tableau(paniers, [
+      { titre:'Quand', valeur:(p) => heure(p.date) },
+      { titre:'Prénom', valeur:(p) => p.prenom || '—' },
+      { titre:'Nom', valeur:(p) => p.nom || '—' },
+      { titre:'Email', valeur:(p) => p.email || '—' },
+      { titre:'Téléphone', valeur:(p) => (p.telephone ? '+' + p.telephone : '—') },
+      { titre:'Pays', valeur:(p) => p.pays || '—' },
+      { titre:'Guide', valeur:(p) => p.produit || '—' },
+    ], 'Aucun panier enregistré. Ils apparaissent dès qu’une personne valide le formulaire.'));
+  }
+
+  async function chargerVentes() {
+    const { corps } = await api('orders?limit=100');
+    const locales = (corps && corps.locales) || [];
+    const hote = $('#toutes-ventes');
+    hote.innerHTML = '';
+    hote.appendChild(tableau(locales, [
+      { titre:'Quand', valeur:(v) => heure(v.date) },
+      { titre:'Personne', valeur:(v) => v.nom || v.email || '—' },
+      { titre:'Email', valeur:(v) => v.email || '—' },
+      { titre:'Guide', valeur:(v) => v.produit || '—' },
+      { titre:'État', valeur:(v) => (v.paye ? 'payée' : (v.source === 'passerelle' ? 'passerelle ouverte' : 'en attente')) },
+      { titre:'Montant', num:true, valeur:(v) => (v.montant ? nombre(v.montant) + ' ' + (v.devise || '') : '—') },
+    ], 'Aucune vente enregistrée pour le moment.'));
+
+    const chariow = corps && corps.chariow;
+    const etatVentes = $('#etat-ventes');
+    if (chariow && chariow.ok && (chariow.ventes || []).length) {
+      etatVentes.textContent = chariow.ventes.length + ' vente(s) côté Chariow';
+      hote.appendChild(el('h3', null, 'Côté Chariow'));
+      hote.appendChild(tableau(chariow.ventes, [
+        { titre:'Date', valeur:(v) => heure(v.date) },
+        { titre:'Nom', valeur:(v) => v.nom || '—' },
+        { titre:'Email', valeur:(v) => v.email || '—' },
+        { titre:'Téléphone', valeur:(v) => v.telephone || '—' },
+        { titre:'Produit', valeur:(v) => v.produit || '—' },
+        { titre:'État', valeur:(v) => v.statut || (v.paye ? 'payée' : 'en attente') },
+        { titre:'Montant', num:true, valeur:(v) => nombre(v.montant) + ' ' + (v.devise || '') },
+      ], ''));
+    } else {
+      etatVentes.textContent = chariow && chariow.raison === 'droits'
+        ? 'La clé Chariow n’a pas le droit « sales.read » : ajoutez-le dans Chariow → Réglages → Clés API.'
+        : (chariow && chariow.raison === 'cle_absente' ? 'Clé Chariow absente : seules nos propres ventes s’affichent.' : '');
+    }
+  }
+
+  /* ---------------- trafic ---------------- */
+  async function chargerTrafic() {
+    const jours = Number($('#jours').value) || 14;
+    const { corps } = await api('stats?days=' + jours);
+    barres($('#g-barres2'), (corps && corps.serie) || []);
+    const tri = (obj) => Object.keys(obj || {}).map((k) => [k, obj[k]]).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    const peindre = (hote, paires, vide) => {
+      hote.innerHTML = '';
+      if (!paires.length) { hote.appendChild(el('p', 'vide', vide)); return; }
+      const t = el('table');
+      const tb = el('tbody');
+      paires.forEach(([k, v]) => {
+        const tr = el('tr');
+        tr.appendChild(el('td', null, k));
+        tr.appendChild(el('td', 'num', nombre(v)));
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb); hote.appendChild(t);
+    };
+    peindre($('#t-pages'), tri(corps.pages), 'Aucune visite comptée.');
+    peindre($('#t-sources'), tri(corps.sources), 'Aucune provenance enregistrée.');
+    peindre($('#t-appareils'), tri(corps.appareils), 'Aucun appareil enregistré.');
+  }
+  $('#jours').addEventListener('change', chargerTrafic);
+
+  verifierSession();
+})();
+</script>
+</body>
+</html>

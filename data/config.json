@@ -1,0 +1,30 @@
+{
+  "devise": "XAF",
+  "misAJour": "2026-12-18T00:00:00.000Z",
+  "produits": {
+    "capital": {
+      "titre": "Le Capital du Bâtisseur",
+      "prix": 7990,
+      "prixPromo": null,
+      "promo": false,
+      "actif": true,
+      "pages": 49
+    },
+    "code": {
+      "titre": "Le Code du Bâtisseur",
+      "prix": 3995,
+      "prixPromo": null,
+      "promo": false,
+      "actif": true,
+      "pages": 24
+    },
+    "protocole": {
+      "titre": "Le Protocole d’Isolation",
+      "prix": 0,
+      "prixPromo": null,
+      "promo": false,
+      "actif": true,
+      "pages": 6
+    }
+  }
+}

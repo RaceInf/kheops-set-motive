@@ -30,6 +30,39 @@ const faq=[
 const HI_COVER={capital:'./assets/web/capital-hi.webp',code:'./assets/web/code-hi.webp',protocole:'./assets/web/protocole-hi.webp'};
 const fmtPrice=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const books=[{id:'capital',title:'Le Capital du Bâtisseur',price:7990,image:COVERS.capital,theme:'Finances & entourage',promise:'Reprends le contrôle de ton argent et de ton avenir.',benefits:['Comprends où part ton argent.','Pose des limites avec ton entourage.','Construis des bases financières solides.'],problem:'Tu travailles, mais ton argent disparaît vite ? Les dépenses et les attentes des autres te freinent ?',result:'Fais le point sur tes dépenses. Protège tes ressources. Commence à bâtir un plan adapté à ta vie.',note:'Ce guide est éducatif. Il ne promet pas de revenus et ne remplace pas un conseil financier personnalisé.'},{id:'code',title:'Le Code du Bâtisseur',price:3995,image:COVERS.code,theme:'Discipline & mentalité',promise:'Pense et agis en leader, pas en suiveur.',benefits:['Renforce ta discipline chaque jour.','Agis au lieu de toujours attendre.','Développe ta propre façon de penser.'],problem:'Tu as des projets, mais tu as du mal à rester constant ? Tu suis parfois les autres au lieu de choisir ta voie ?',result:'Découvre sept principes pour mieux penser, prendre tes décisions et avancer avec discipline.',note:'Des idées à lire à ton rythme. Garde celles qui correspondent à ta situation.'},{id:'protocole',title:'Le Protocole d’Isolation',price:0,image:COVERS.protocole,theme:'Focus & énergie',promise:'Éloigne les distractions et retrouve ton énergie.',benefits:['Repère ce qui te vide.','Pose des limites claires.','Garde du temps pour tes projets.'],problem:'Tu te sens épuisé ? Certaines distractions ou relations prennent toute ton énergie ?',result:'Fais le point sur ton entourage. Pose des limites saines. Réserve de la place à ce qui compte.',note:'Un outil de réflexion à adapter à ta vie. Cherche du soutien si une situation te met en danger.'}];
+/* ---- v93 · prix et promotions publiés depuis le tableau de bord ----------
+   /api/config.js est chargé AVANT ce fichier : les prix sont donc déjà bons
+   au premier rendu, sans clignotement. Si la requête a échoué, les prix
+   livrés avec le site restent en place. */
+const KH=(typeof window!=='undefined'&&window.__KH_CONFIG)||null;
+if(KH&&KH.produits){books.forEach(b=>{const p=KH.produits[b.id];if(!p)return;const prix=Number(p.prix);b.priceNormal=Number(p.prixNormal)||Number(b.price)||0;b.promo=!!p.promo&&b.priceNormal>prix;b.remise=Number(p.remise)||0;if(Number.isFinite(prix)&&prix>=0)b.price=prix;});}
+
+/* les promotions restent visibles partout, y compris dans les blocs écrits
+   avant cette version : on les décore après coup plutôt que de réécrire
+   chaque gabarit. */
+function appliquerPromos(){
+  const map=new Map();
+  books.forEach(b=>{if(b.promo&&b.priceNormal>b.price)map.set(String(b.price),b);});
+  if(!map.size)return;
+  document.querySelectorAll('.price-num[data-xaf],.price[data-xaf]').forEach(el=>{
+    const b=map.get(String(el.dataset.xaf));
+    if(!b)return;
+    const hote=el.parentElement;
+    if(!hote||hote.querySelector('.price-strike'))return;
+    const barre=document.createElement('s');
+    barre.className='price-strike';
+    barre.textContent=new Intl.NumberFormat('fr-FR').format(b.priceNormal).replace(/[\u202f\u00a0]/g,' ');
+    hote.insertBefore(barre,el);
+    if(!hote.querySelector('.promo-badge')){
+      const badge=document.createElement('span');
+      badge.className='promo-badge';
+      badge.textContent='−'+b.remise+' %';
+      badge.title='Promotion en cours';
+      hote.appendChild(badge);
+    }
+  });
+}
+
 
 // Jeu d'icônes SVG : aucun emoji, tout hérite de la couleur du texte.
 const ICONS={
@@ -63,7 +96,7 @@ const ic=(name,cls='')=>ICONS[name].replace('class="ic"',cls?'class="ic '+cls+'"
 const social=[{name:'Facebook',url:'https://www.facebook.com/kheops.set',caption:'Des idées pour avancer chaque jour.',icon:ic('facebook'),color:'facebook'},{name:'Instagram',url:'https://www.instagram.com/kheopset.motivation/',caption:'Une dose de motivation dans ton fil.',icon:ic('instagram'),color:'instagram'},{name:'YouTube',url:'https://www.youtube.com/@kheopset.motivation',caption:'Des vidéos pour voir plus loin.',icon:ic('youtube'),color:'youtube'},{name:'Groupe WhatsApp',url:'https://wa.me/237654172703?text=Bonjour%20Kheops%20Set%2C%20je%20souhaite%20rejoindre%20votre%20groupe%20WhatsApp.%20Pouvez-vous%20m%E2%80%99indiquer%20comment%20faire%20%3F',caption:'Demande à rejoindre le groupe.',icon:ic('whatsapp'),color:'whatsapp'}];
 const routes=new URLSearchParams(location.search),route=routes.get('page')||'accueil',id=routes.get('id');const url=(p)=>p==='accueil'?'?page=accueil':`?page=${p}`;const bookUrl=b=>`${url('livre')}&id=${b.id}`;/* Les boutons d'achat ouvrent la passerelle Chariow via /api/pay (clé côté serveur).
    Ouvert en file:// (fichier autonome), on retombe sur la page de commande du site. */
-const payUrl=b=>location.protocol==='file:'?`${url('commande')}&id=${b.id}`:`/api/pay?p=${b.id}`;const price=b=>`<span class="price" data-xaf="${b.price}">${b.price===0?'Gratuit':new Intl.NumberFormat('fr-FR').format(b.price)+' FCFA'}</span>`;
+const payUrl=b=>location.protocol==='file:'?`${url('commande')}&id=${b.id}`:`/api/pay?p=${b.id}`;const price=b=>`${b.promo&&b.priceNormal>b.price?`<s class="price-strike">${new Intl.NumberFormat('fr-FR').format(b.priceNormal)} FCFA</s> `:''}<span class="price" data-xaf="${b.price}">${b.price===0?'Gratuit':new Intl.NumberFormat('fr-FR').format(b.price)+' FCFA'}</span>${b.promo&&b.remise?` <span class="promo-badge">−${b.remise} %</span>`:''}`;
 
 const header=`<header class="site-head"><div class="sh-veil" data-close></div><div class="nav-pill"><a href="${url('accueil')}" class="brand sh-brand" aria-label="Kheops Set, accueil"><span class="brand-swap"><img class="brandmark bm-noir" src="./assets/web/logo-mark-noir.webp" alt="Kheops Set" width="34" height="30"><img class="brandmark bm-blanc" src="./assets/web/logo-mark-blanc.webp" alt="" width="34" height="30"></span></a><nav class="sh-nav" aria-label="Navigation principale"><a href="${url('boutique')}">Les livres</a><a href="${url('aide')}#acheter">Comment acheter</a><a href="${url('communaute')}">La communauté</a><a href="${url('apropos')}">Notre histoire</a><a href="${url('contact')}">Contact</a></nav><div class="sh-right"><div class="sh-cur"><button class="sh-cur-btn" type="button" data-cur-btn aria-expanded="false" aria-haspopup="listbox" aria-controls="cur-menu" aria-label="Devise des prix : XAF"><b data-cur-code>XAF</b><i class="sh-cur-chev" aria-hidden="true"></i></button><ul class="sh-cur-menu" id="cur-menu" role="listbox" aria-label="Choisir la devise" data-cur-menu hidden><li role="option" tabindex="-1" data-cur-opt="XAF" aria-selected="true"><b>XAF</b><span>Franc CFA</span><em aria-hidden="true">${ic("check")}</em></li><li role="option" tabindex="-1" data-cur-opt="EUR" aria-selected="false"><b>EUR</b><span>Euro</span><em aria-hidden="true">${ic("check")}</em></li><li role="option" tabindex="-1" data-cur-opt="USD" aria-selected="false"><b>USD</b><span>Dollar</span><em aria-hidden="true">${ic("check")}</em></li></ul><select id="currency" hidden aria-hidden="true" tabindex="-1"><option>XAF</option><option>EUR</option><option>USD</option></select></div><a class="sh-cta" href="${url('boutique')}"><span class="sh-cta-long">Découvrir les livres</span><span class="sh-cta-short">La boutique</span>${ic('arrowUR')}</a><button class="sh-menu" aria-expanded="false" aria-controls="sh-panel" aria-label="Ouvrir le menu"><span class="sh-burger" aria-hidden="true"><i></i><i></i></span></button></div></div><div class="sh-panel" id="sh-panel"><nav aria-label="Menu"><a href="${url('boutique')}">Les livres</a><a href="${url('aide')}#acheter">Comment acheter</a><a href="${url('communaute')}">La communauté</a><a href="${url('apropos')}">Notre histoire</a><a href="${url('contact')}">Contact</a></nav><div class="sh-panel-foot"><a href="https://whatsapp.com/channel/0029Vb74oCJ8kyyJA7NS151K" target="_blank" rel="noopener">Le canal WhatsApp ${ic('arrowUR')}</a><a href="${url('aide')}">Comment acheter ${ic('arrowUR')}</a></div></div></header>`;
 const footer=`<footer class="site-footer"><div class="foot-panel"><div class="foot-glow" aria-hidden="true"></div><div class="foot-inner">
@@ -1230,6 +1263,25 @@ const views={accueil:home,boutique:shop,livre:product,communaute:community,aprop
   const titles={accueil:'Accueil',boutique:'Les livres',livre:book?('Fiche — '+book.title):'Fiche produit',aide:'Comment acheter',communaute:'La communauté',apropos:'Notre histoire',contact:'Contact',commande:book?('Commande — '+book.title):'Commande',legal:'Informations légales'};
   const path=route==='accueil'?'/':(route==='livre'&&book?'/livre/'+book.id:'/'+route);
   try{gtag('event','page_view',{page_title:titles[route]||'Page',page_location:location.origin+path,page_path:path})}catch{}
+})();
+
+// — Compteur du tableau de bord (v93) --------------------------------------
+// Même page vue que celle envoyée à GA4, mais chez nous : sans cookie, sans
+// adresse IP, avec un identifiant de visite tiré au hasard pour la session.
+(function(){
+  if(!/^https?:$/.test(location.protocol))return;
+  if(/[?&]ga=0(&|$)/.test(location.search))return;
+  try{
+    let sid=sessionStorage.getItem('kh_sid');
+    if(!sid){sid=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);sessionStorage.setItem('kh_sid',sid);}
+    const ref=document.referrer||'';
+    let source='direct';
+    if(ref&&ref.indexOf(location.host)===-1){try{source=new URL(ref).hostname.replace(/^www\./,'')}catch{}}
+    else if(/[?&]utm_source=/.test(location.search)){const m=location.search.match(/[?&]utm_source=([a-z0-9.\-_]+)/i);if(m)source=m[1];}
+    const corps=JSON.stringify({page:(route==='accueil'?'/':(route==='livre'&&book?'/livre/'+book.id:'/'+route)),source,appareil:matchMedia('(max-width:800px)').matches?'mobile':'ordinateur',session:sid});
+    if(navigator.sendBeacon){navigator.sendBeacon('/api/hit',new Blob([corps],{type:'application/json'}));}
+    else{fetch('/api/hit',{method:'POST',headers:{'Content-Type':'application/json'},body:corps,keepalive:true}).catch(()=>{});}
+  }catch(e){}
 })();
 // — Une page s'ouvre TOUJOURS en haut -------------------------------------
 // Le navigateur, lui, restaure la position au rechargement et au retour
@@ -2829,3 +2881,17 @@ function initCheckout(){
   form.addEventListener('input', barre3);
   barre3();
 }
+
+/* ---- v93 · les prix barrés suivent chaque rendu de page ---- */
+(function(){
+  if (typeof document === 'undefined') return;
+  const cible = document.querySelector('#app');
+  if (!cible) return;
+  let trame = 0;
+  const poser = () => {
+    cancelAnimationFrame(trame);
+    trame = requestAnimationFrame(() => { try { appliquerPromos(); } catch (e) {} });
+  };
+  poser();
+  if ('MutationObserver' in window) new MutationObserver(poser).observe(cible, { childList: true, subtree: true });
+})();

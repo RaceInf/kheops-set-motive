@@ -9,6 +9,7 @@
    ========================================================================== */
 
 const { cfg, json, readRaw, createCheckout, fail } = require('./_chariow');
+const store = require('./_store');
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 
@@ -159,6 +160,24 @@ module.exports = async function checkout(req, res) {
   const emailOk = mail.value;
   const phoneOk = tel.value;
 
+  /* Le panier : quelqu'un a rempli le formulaire et cliqué. C'est l'information
+     la plus utile du tableau de bord — la personne est allée au bout, elle
+     n'a pas encore payé. Aucune donnée de carte, aucun IP : juste de quoi
+     rappeler la personne si elle le souhaite. */
+  try {
+    await store.ajouteLead({
+      date: new Date().toISOString(),
+      produit: product,
+      prenom: firstOk,
+      nom: lastOk,
+      email: emailOk,
+      telephone: phoneOk,
+      pays: codePays,
+      etape: 'formulaire',
+      statut: 'panier',
+    });
+  } catch (e) { console.log('[panier] non enregistré : ' + (e && e.message)); }
+
   /* Pas de clé / pas d'identifiant produit ? Si un lien de paiement direct
      existe, on y va quand même : l'acheteur ne doit jamais rester bloqué. */
   if (!cfg.apiKey || !cfg.products[product].id) {
@@ -180,6 +199,22 @@ module.exports = async function checkout(req, res) {
 
     if (out.step === 'payment') {
       if (!out.url) return json(res, 502, { error: 'Lien de paiement indisponible.' });
+      /* la personne est passée sur la passerelle : on la suit dans le tableau de bord */
+      try {
+        await store.ajouteVente({
+          date: new Date().toISOString(),
+          source: 'passerelle',
+          id: out.purchaseId || '',
+          email: emailOk,
+          nom: firstOk + ' ' + lastOk,
+          telephone: phoneOk,
+          produit: product,
+          montant: 0,
+          devise: cfg.currency || 'XAF',
+          paye: false,
+          evenement: 'checkout.ouvert',
+        });
+      } catch (e) {}
       let u;
       try { u = new URL(out.url); } catch { return json(res, 502, { error: 'Lien de paiement indisponible.' }); }
       if (u.protocol !== 'https:') return json(res, 502, { error: 'Lien de paiement invalide.' });

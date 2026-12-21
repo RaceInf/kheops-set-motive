@@ -34,7 +34,12 @@ function main() {
     '/api/pay': require('./dist/api/pay'),
     '/api/checkout': require('./dist/api/checkout'),
     '/api/webhook/chariow': require('./dist/api/webhook/chariow'),
+    '/api/config': require('./dist/api/config'),
+    '/api/config.js': require('./dist/api/config'),
+    '/api/hit': require('./dist/api/hit'),
+    '/api/admin': require('./dist/api/admin'),
   };
+  const aliases = { '/admin': '/admin.html' };
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -47,17 +52,21 @@ function main() {
       req.query.p = 'web/' + url.pathname.slice('/assets/web/'.length);
       return routes['/api/img'](req, res);
     }
-    if (routes[url.pathname]) {
+    const cleRoute = routes[url.pathname] ? url.pathname
+      : (url.pathname.startsWith('/api/admin') ? '/api/admin'
+      : (url.pathname === '/api/config' || url.pathname === '/api/config.js' ? '/api/config' : null));
+    if (cleRoute) {
       let body = '';
       req.on('data', (c) => { body += c; });
       req.on('end', () => {
         req.rawBody = Buffer.from(body);
         try { req.body = body ? JSON.parse(body) : {}; } catch { req.body = {}; }
-        routes[url.pathname](req, res);
+        routes[cleRoute](req, res);
       });
       return;
     }
-    const file = path.join(dist, url.pathname === '/' ? 'index.html' : url.pathname);
+    const demande = aliases[url.pathname] || url.pathname;
+    const file = path.join(dist, demande === '/' ? 'index.html' : demande);
     if (!file.startsWith(dist) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.writeHead(404); return res.end('Not found');
     }
@@ -151,6 +160,20 @@ function main() {
         ok(cards === 3, 'la boutique affiche les trois guides', String(cards));
         const pv2 = await page.evaluate(() => (window.dataLayer || []).filter((x) => x[0] === 'event' && x[1] === 'page_view').map((x) => x[2].page_path));
         ok(pv2.length === 1 && pv2[0] === '/boutique', 'GA suit la page boutique', JSON.stringify(pv2));
+
+        /* ---- 5. le tableau de bord et la configuration, depuis dist/ ---- */
+        const conf = await fetch(base + '/api/config');
+        const confJson = await conf.json();
+        ok(conf.status === 200 && confJson.produits.capital.prix === 7990, 'la configuration des prix est servie', String(conf.status));
+        const confJs = await (await fetch(base + '/api/config.js')).text();
+        ok(/window\.__KH_CONFIG=/.test(confJs), 'le script de configuration précède le site');
+        const gate = await fetch(base + '/admin');
+        const gateHtml = await gate.text();
+        ok(gate.status === 200 && /Tableau de bord/.test(gateHtml), 'le tableau de bord est servi sur /admin', String(gate.status));
+        const hit = await fetch(base + '/api/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page: '/', source: 'test', appareil: 'ordinateur', session: 's1' }) });
+        ok(hit.status === 204, 'la mesure maison accepte une visite', String(hit.status));
+        const sansCle = await fetch(base + '/api/admin/leads');
+        ok(sansCle.status === 401, 'les paniers sont fermés sans mot de passe', String(sansCle.status));
 
         ok(errors.length === 0, 'aucune erreur JavaScript dans le site déployé', errors.slice(0, 2).join(' | '));
       } finally {

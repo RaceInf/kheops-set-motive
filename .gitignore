@@ -1,5 +1,8 @@
 .env
 .env.local
-data/
+data/*
+!data/config.json
 node_modules/
 *.log
+# captures de travail à la racine du projet (elles vivent dans kheops/)
+/*.png
