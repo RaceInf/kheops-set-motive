@@ -145,6 +145,9 @@
           <button class="btn or" id="enregistrer" type="button">Publier sur le site</button>
           <span class="aide">Le site lit ces prix dans la minute (cache de 60 s). Une promotion affiche le prix réel barré et la remise.</span>
         </div>
+        <p class="aide" id="avert-stockage" style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#fdeceb;color:#b23a25;font-weight:700" hidden>
+          Stockage non branché : sans base Redis, un prix publié disparaîtrait au redémarrage. Ajoutez l’intégration <strong>Upstash Redis</strong> dans Vercel (elle pose <code>KV_REST_API_URL</code> et <code>KV_REST_API_TOKEN</code>), puis redéployez.
+        </p>
       </section>
     </div>
 
@@ -195,7 +198,7 @@
   const dateCourte = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day:'2-digit', month:'short' }); } catch (e) { return '—'; } };
   const heure = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }); } catch (e) { return iso || '—'; } };
 
-  let etat = { config: null, jours: 14 };
+  let etat = { config: null, jours: 14, stockage: 'memoire' };
 
   function message(txt, genre) {
     const m = $('#msg-general');
@@ -214,6 +217,7 @@
   /* ---------------- porte ---------------- */
   async function verifierSession() {
     const { corps } = await api('session');
+    etat.stockage = corps.stockage || 'memoire';
     $('#badge-stockage').className = 'badge ' + (corps.stockage === 'redis' ? 'vert' : 'rouge');
     $('#badge-stockage').textContent = corps.stockage === 'redis' ? 'stockage connecté' : 'stockage non branché';
     if (corps.connecte) { entrer(); return; }
@@ -368,6 +372,13 @@
     hote.innerHTML = '';
     Object.keys(corps.config.produits).forEach((id) => hote.appendChild(ligneProduit(id, corps.config.produits[id])));
     $('#etat-boutique').textContent = 'Dernière publication : ' + heure(corps.config.misAJour);
+    const pret = etat.stockage === 'redis';
+    $('#enregistrer').disabled = !pret;
+    $('#enregistrer').title = pret ? '' : 'Stockage non branché';
+    $('#avert-stockage').hidden = pret;
+    if (!pret) {
+      message('Les prix ne peuvent pas encore être publiés : le stockage n’est pas branché. Ajoutez l’intégration Upstash Redis dans Vercel, puis redéployez.', 'err');
+    }
   }
 
   $('#enregistrer').addEventListener('click', async () => {

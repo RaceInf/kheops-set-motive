@@ -135,6 +135,14 @@ module.exports = async function admin(req, res) {
       return json(res, 200, { configure: store.disponible() ? 'redis' : 'memoire', config: await store.lireConfig() });
     }
     if (methode === 'PUT' || methode === 'POST') {
+      /* Sans base, un prix publié vivrait dans la mémoire d'une seule instance
+         et disparaîtrait au redémarrage : on refuse plutôt que de mentir. */
+      if (!store.disponible()) {
+        return json(res, 409, {
+          error: 'Le stockage n’est pas branché : les prix ne seraient pas conservés. Ajoutez l’intégration Upstash Redis dans Vercel (elle pose KV_REST_API_URL et KV_REST_API_TOKEN), puis redéployez.',
+          code: 'no_storage',
+        });
+      }
       const corps = await lireCorps(req);
       const propre = await store.ecrireConfig(corps && corps.produits ? corps : { produits: corps.produits || corps });
       return json(res, 200, { ok: true, config: propre, vitrine: store.vitrine(propre) });

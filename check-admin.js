@@ -296,6 +296,38 @@ async function main() {
     r = await post('/api/admin/logout', {}, cookie);
     ok(r.status === 200 && /Max-Age=0/.test(r.headers.get('set-cookie') || ''),
       'la déconnexion efface le cookie', r.headers.get('set-cookie') || '');
+    /* ---- 10. sans base, on refuse de publier au lieu de mentir ---- */
+    const envMemoire = Object.assign({}, process.env, {
+      PORT: String(port + 1), ADMIN_PASSWORD: MOT_DE_PASSE, CHARIOW_API_KEY: '',
+      CHARIOW_LOG_DIR: journal,
+    });
+    delete envMemoire.KV_REST_API_URL; delete envMemoire.KV_REST_API_TOKEN;
+    delete envMemoire.UPSTASH_REDIS_REST_URL; delete envMemoire.UPSTASH_REDIS_REST_TOKEN;
+    const nu = spawn(process.execPath, [path.join(__dirname, 'tools/server.js')], {
+      env: envMemoire, stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    await new Promise((res, rej) => {
+      nu.stdout.on('data', (d) => { if (String(d).includes('Site prêt')) res(); });
+      setTimeout(() => rej(new Error('serveur sans base : démarrage')), 15000);
+    });
+    try {
+      const N = 'http://127.0.0.1:' + (port + 1);
+      const ses = await (await fetch(N + '/api/admin/session')).json();
+      ok(ses.stockage === 'memoire', 'sans Redis, le tableau de bord l’annonce', JSON.stringify(ses));
+      const rep = await fetch(N + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: MOT_DE_PASSE }) });
+      const ckNu = (rep.headers.get('set-cookie') || '').match(/kh_admin=[^;]+/)[0];
+      const essai = await fetch(N + '/api/admin/catalogue', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: ckNu },
+        body: JSON.stringify({ produits: { capital: { prix: 1000 } } }),
+      });
+      const corpsEssai = await essai.json();
+      ok(essai.status === 409 && /Upstash/.test(corpsEssai.error || ''),
+        'sans Redis, publier un prix est refusé avec le mode d’emploi', essai.status + ' ' + (corpsEssai.error || '').slice(0, 60));
+      const lecture = await (await fetch(N + '/api/config')).json();
+      ok(lecture.produits.capital.prix === 7990, 'les prix livrés restent affichés quand la base manque', String(lecture.produits.capital.prix));
+    } finally {
+      nu.kill();
+    }
   } finally {
     srv.kill();
     base.serveur.close();
