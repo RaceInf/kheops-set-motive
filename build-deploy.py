@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Construit le dossier `dist/` prêt à téléverser sur Vercel.
+
+Le connecteur Vercel n'accepte que du **texte** : aucun fichier binaire
+(webp, png, jpg, ico) ne peut être téléversé. Les images sont donc embarquées
+en base64 dans une fonction `api/img.js`, et `vercel.json` réécrit
+`/assets/...` vers cette fonction. Les URL publiques ne changent pas :
+`/assets/web/capital-hi.webp` reste `/assets/web/capital-hi.webp`, avec un
+en-tête de cache immuable en plus.
+
+Usage : python3 build-deploy.py   →   dist/
+"""
+import base64
+import json
+import pathlib
+import shutil
+
+root = pathlib.Path('/home/user/kheops')
+dist = root / 'dist'
+if dist.exists():
+    shutil.rmtree(dist)
+dist.mkdir()
+
+# --- fichiers texte servis tels quels -------------------------------------
+for name in ('index.html', 'style.css', 'app.js', 'covers.js', 'chariow.config.js'):
+    shutil.copy(root / name, dist / name)
+
+# --- fonctions ------------------------------------------------------------
+(dist / 'api' / 'webhook').mkdir(parents=True)
+for src, dst in (('_chariow.js', 'api/_chariow.js'),
+                 ('pay.js', 'api/pay.js'),
+                 ('checkout.js', 'api/checkout.js'),
+                 ('webhook/chariow.js', 'api/webhook/chariow.js')):
+    shutil.copy(root / 'api' / src, dist / dst)
+
+# --- images embarquées ----------------------------------------------------
+referenced = """capital-hi.webp code-hi.webp protocole-hi.webp mascot-hi.webp
+logo-mark-noir.webp logo-mark-blanc.webp facebook.webp instagram.webp
+youtube.webp og-kheops.jpg apple-touch-icon.png favicon.ico""".split()
+
+types = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon'}
+images = {}
+for name in referenced:
+    f = root / 'assets' / 'web' / name
+    assert f.exists(), f
+    images['web/' + name] = {
+        'type': types[f.suffix],
+        'b64': base64.b64encode(f.read_bytes()).decode(),
+    }
+total = sum(len(v['b64']) for v in images.values())
+print(f'{len(images)} images embarquées — {total // 1024} Ko de base64')
+
+img_js = """'use strict';
+/* ==========================================================================
+   GET /api/img?p=web/<fichier>
+   Sert les images du site depuis une table base64 : le connecteur de
+   déploiement n'accepte que des fichiers texte, donc les binaires voyagent
+   dans ce module et vercel.json réécrit /assets/... ici.
+   Les URL publiques restent /assets/web/<fichier>, avec un cache immuable.
+   ========================================================================== */
+
+const IMAGES =
+""" + json.dumps(images, ensure_ascii=False, separators=(',', ':')) + """;
+
+module.exports = function img(req, res) {
+  if ((req.method || 'GET') !== 'GET' && (req.method || 'GET') !== 'HEAD') {
+    res.statusCode = 405;
+    res.setHeader('Allow', 'GET, HEAD');
+    return res.end();
+  }
+  const q = req.query || {};
+  let p = String(q.p || '').replace(/^\\/+/, '');
+  if (p.startsWith('assets/')) p = p.slice('assets/'.length);
+  const hit = IMAGES[p];
+  if (!hit) {
+    res.statusCode = 404;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.end('Not found');
+  }
+  const body = Buffer.from(hit.b64, 'base64');
+  res.statusCode = 200;
+  res.setHeader('Content-Type', hit.type);
+  res.setHeader('Content-Length', body.length);
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.end(body);
+};
+"""
+(dist / 'api' / 'img.js').write_text(img_js)
+
+# --- configuration Vercel -------------------------------------------------
+vercel = {
+    'rewrites': [
+        {'source': '/assets/:path*', 'destination': '/api/img?p=:path*'},
+    ],
+    'headers': [
+        {'source': '/index.html', 'headers': [{'key': 'Cache-Control', 'value': 'public, max-age=0, must-revalidate'}]},
+    ],
+}
+(dist / 'vercel.json').write_text(json.dumps(vercel, indent=2) + '\n')
+
+print('dist/ prêt :', len(list(dist.rglob('*'))), 'entrées')
+for f in sorted(dist.rglob('*')):
+    if f.is_file():
+        print(f'  {f.stat().st_size:>9} {f.relative_to(dist)}')

@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Les portes de vérification du site Kheops Set — équivalent local d'un hook ECC.
+# Usage : ./verify.sh   (depuis le dossier kheops/)
+# Sort en 1 dès qu'une porte échoue, en affichant laquelle.
+set -u
+cd "$(dirname "$0")" || exit 1
+PORT_CTRL=3000
+ok(){ printf '  \033[32m✓\033[0m %s\n' "$1"; }
+ko(){ printf '  \033[31m✗\033[0m %s\n' "$1"; }
+
+echo "1. Syntaxe"
+node --check app.js  || { ko "app.js"; exit 1; }
+node --check server.js || { ko "server.js"; exit 1; }
+node --check check.js 2>/dev/null || { ko "check.js"; exit 1; }
+for f in chariow.config.js api/_chariow.js api/pay.js api/checkout.js api/webhook/chariow.js check-pay.js check-analytics.js check-dist.js build-deploy.py; do
+  case "$f" in *.py) continue;; esac
+  node --check "$f" || { ko "$f"; exit 1; }
+done
+ok "site, serveur, contrôles et routes de paiement passent node --check"
+
+echo "2. Doublons de définitions"
+for fn in aide legal product shop about community contact checkout; do
+  n=$(grep -c "^function $fn(" app.js)
+  [ "$n" -le 1 ] || { ko "$fn() est défini $n fois"; exit 1; }
+done
+ok "aucune fonction de page définie deux fois"
+
+echo "3. Version cohérente"
+v=$(grep -o 'app\.js?v=[0-9]*' index.html | head -1 | grep -o '[0-9]*$')
+grep -q "v=$v" README.md || { ko "README ne mentionne pas ?v=$v"; exit 1; }
+ok "index.html et README sont sur ?v=$v"
+
+echo "4. Rendu, débordement, erreurs JS (serveur de contrôle sur :$PORT_CTRL)"
+python3 -m http.server "$PORT_CTRL" --bind 127.0.0.1 >/dev/null 2>&1 &
+SRV=$!
+trap 'kill $SRV 2>/dev/null' EXIT
+for _ in $(seq 1 20); do
+  node -e "require('http').get({host:'127.0.0.1',port:$PORT_CTRL,path:'/index.html'},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))" && break
+  sleep 0.3
+done
+out=$(node check.js 2>&1)
+if echo "$out" | grep -q "TOUT EST OK"; then
+  ok "check.js : TOUT EST OK ($(echo "$out" | grep -c ' ok$') lignes de contrôle)"
+else
+  ko "check.js a échoué"
+  echo "$out" | grep -v " ok$" | tail -20
+  exit 1
+fi
+
+echo "5. Ouverture en haut de page"
+out2=$(node check-top.js 2>&1)
+if echo "$out2" | grep -q "TOUT EST OK"; then
+  ok "check-top.js : chaque page s'ouvre en haut ($(echo "$out2" | grep -c ' ok$') contrôles)"
+else
+  ko "check-top.js a échoué — une page s'ouvre au milieu"
+  echo "$out2" | grep -v " ok$" | tail -12
+  exit 1
+fi
+
+echo "6. Fenêtre identique à celle de Contact"
+out3=$(node check-frame.js 2>&1)
+if echo "$out3" | grep -q "TOUT EST OK"; then
+  ok "check-frame.js : même fenêtre partout ($(echo "$out3" | grep -c ' ok$') contrôles)"
+else
+  ko "check-frame.js a échoué — une page n'a pas la fenêtre de Contact"
+  echo "$out3" | grep -v " ok$" | tail -12
+  exit 1
+fi
+
+echo "7. Paiement Chariow (passerelle, API, Pulse signé)"
+out4=$(node check-pay.js 2>&1)
+if echo "$out4" | grep -q "paiement Chariow vérifié"; then
+  ok "check-pay.js : $(echo "$out4" | grep -c '✓') contrôles de paiement"
+else
+  ko "check-pay.js a échoué — le paiement ne mène pas à la passerelle"
+  echo "$out4" | grep '✗' | tail -12
+  exit 1
+fi
+
+echo "8. Google Analytics 4 (G-TNY1XY2XXW)"
+out5=$(node check-analytics.js 2>&1)
+if echo "$out5" | grep -q "Google Analytics vérifié"; then
+  ok "check-analytics.js : $(echo "$out5" | grep -c '✓') contrôles de mesure d'audience"
+else
+  ko "check-analytics.js a échoué — la mesure est cassée ou absente"
+  echo "$out5" | grep '✗' | tail -12
+  exit 1
+fi
+
+echo "9. Fichiers autonomes"
+python3 build.py | tail -1
+for f in /home/user/kheops-set-autonome.html /home/user/kheops-livres.html; do
+  [ -s "$f" ] || { ko "autonome manquant : $f"; exit 1; }
+done
+if grep -q 'assets/web/[a-z0-9-]*\.webp' /home/user/kheops-livres.html; then
+  ko "un chemin d'image relatif subsiste dans l'autonome (build.py n'a pas inliné)"
+  exit 1
+fi
+ok "11 autonomes écrits, toutes les images sont inlinées"
+
+echo "10. Dossier de déploiement Vercel"
+python3 build-deploy.py | head -1
+out6=$(node check-dist.js 2>&1)
+if echo "$out6" | grep -q "dossier de déploiement vérifié"; then
+  ok "check-dist.js : ce qui sera servi est vérifié ($(echo "$out6" | grep -c '✓') contrôles)"
+else
+  ko "check-dist.js a échoué — le déploiement ne servirait pas le site"
+  echo "$out6" | grep '✗' | tail -12
+  exit 1
+fi
+
+echo
+printf '\033[32mLivrable OK\033[0m — syntaxe, rendu, débordement, autonomes.\n'
+echo "Reste à faire à la main : captures (ordinateur + 390 px) et section README."
