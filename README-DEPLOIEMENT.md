@@ -32,7 +32,8 @@ En local, `debug_mode` s'active tout seul sur `localhost`/`127.0.0.1`
 ## Vérifier avant de livrer
 
 ```bash
-./verify.sh        # 10 portes : syntaxe, rendu, fenêtre, paiement, GA, autonomes, dist
+./verify.sh                     # 10 portes, hors ligne
+node check-live.js <url>        # 26 contrôles sur le site réellement déployé
 ```
 
 La dernière porte construit `dist/` (version 100 % texte du site, images en base64
