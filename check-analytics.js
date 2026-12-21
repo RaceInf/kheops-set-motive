@@ -51,7 +51,7 @@ async function main() {
 
   /* ---------- 3. ce que la page envoie vraiment ---------- */
   const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kheops-ga-'));
-  const srv = spawn(process.execPath, [path.join(root, 'server.js')], {
+  const srv = spawn(process.execPath, [path.join(root, 'tools/server.js')], {
     env: Object.assign({}, process.env, { PORT: String(PORT), CHARIOW_LOG_DIR: logDir }),
     stdio: ['ignore', 'pipe', 'pipe'],
   });

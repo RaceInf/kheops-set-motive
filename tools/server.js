@@ -3,16 +3,16 @@
    En production sur Vercel, api/*.js sont servis directement : ce fichier ne
    sert qu'au développement, aux contrôles et à l'aperçu.
 
-   node server.js   →   http://localhost:4173 */
+   node tools/server.js   →   http://localhost:4173 */
 
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const root = __dirname;
-const pay = require('./api/pay');
-const checkout = require('./api/checkout');
-const webhook = require('./api/webhook/chariow');
+const root = path.join(__dirname, '..');
+const pay = require('../api/pay');
+const checkout = require('../api/checkout');
+const webhook = require('../api/webhook/chariow');
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -27,7 +27,7 @@ const types = {
 };
 
 const ALLOWED = new Set([
-  '/', '/index.html', '/style.css', '/app.js', '/covers.js',
+  '/', '/index.html', '/style.css', '/assets/js/app.js', '/assets/js/covers.js',
   '/assets/web/capital.webp', '/assets/web/code.webp', '/assets/web/protocole.webp',
   '/assets/web/mascot.webp', '/assets/web/mascot-hi.webp',
   '/assets/web/logo-mark-noir.webp', '/assets/web/logo-mark-blanc.webp',

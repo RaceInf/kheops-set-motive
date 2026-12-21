@@ -43,8 +43,8 @@ function main() {
     res.json = (o) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(o)); return res; };
 
     /* réécriture équivalente à vercel.json */
-    if (url.pathname.startsWith('/assets/')) {
-      req.query.p = url.pathname.slice('/assets/'.length);
+    if (url.pathname.startsWith('/assets/web/')) {
+      req.query.p = 'web/' + url.pathname.slice('/assets/web/'.length);
       return routes['/api/img'](req, res);
     }
     if (routes[url.pathname]) {
@@ -70,11 +70,11 @@ function main() {
     try {
       /* ---- 1. ce que le dossier contient ---- */
       const files = fs.readdirSync(dist, { recursive: true }).filter((f) => fs.statSync(path.join(dist, f)).isFile());
-      ok(files.includes('index.html') && files.includes('style.css') && files.includes('app.js'), 'HTML, CSS et JS sont bien dans dist/');
+      ok(files.includes('index.html') && files.includes('style.css') && files.includes('assets/js/app.js'), 'HTML, CSS et JS sont bien dans dist/');
       ok(files.some((f) => f.includes('api/pay.js')) && files.some((f) => f.includes('api/webhook/chariow.js')), 'les routes de paiement suivent le site');
       ok(files.includes('vercel.json'), 'vercel.json accompagne le dossier');
       const vj = JSON.parse(fs.readFileSync(path.join(dist, 'vercel.json'), 'utf8'));
-      ok(Array.isArray(vj.rewrites) && vj.rewrites.some((r) => r.source === '/assets/:path*'), 'la réécriture /assets → api/img est déclarée');
+      ok(Array.isArray(vj.rewrites) && vj.rewrites.some((r) => r.source === '/assets/web/:path*'), 'la réécriture /assets → api/img est déclarée');
       const binaries = files.filter((f) => /\.(webp|png|jpg|jpeg|ico)$/i.test(f));
       ok(binaries.length === 0, 'aucun fichier binaire (le connecteur ne sait téléverser que du texte)', binaries.join(', '));
 
@@ -88,7 +88,7 @@ function main() {
       ok(crypto.createHash('sha1').update(buf).digest('hex') === crypto.createHash('sha1').update(src).digest('hex'),
         'les octets servis sont identiques au fichier d\'origine', buf.length + ' o contre ' + src.length);
       ok(await fetch(base + '/assets/web/inconnu.webp').then((r) => r.status === 404), 'image inconnue → 404');
-      ok(await fetch(base + '/assets/../app.js').then((r) => r.status === 404 || r.headers.get('content-type') !== 'image/webp'), 'pas de traversée de dossier');
+      ok(await fetch(base + '/assets/web/../../index.html').then((r) => r.status === 404 || r.headers.get('content-type') !== 'image/webp'), 'pas de traversée de dossier');
 
       /* les douze images du site, une par une */
       const refs = ['capital-hi.webp', 'code-hi.webp', 'protocole-hi.webp', 'mascot-hi.webp', 'logo-mark-noir.webp',

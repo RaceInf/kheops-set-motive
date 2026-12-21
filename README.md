@@ -1360,3 +1360,25 @@ GA accepte donc la mesure ; elle remonte dans le rapport « Temps réel » en qu
 `check-analytics.js` (étape 8) : la balise est-elle dans `index.html` **et** dans les 11 autonomes ; le script est-il asynchrone ; une seule vue par page ; les bons chemins et titres sur cinq pages ; `?ga=0` coupe tout ; aucun email dans ce qui part ; aucune erreur JS ; la page s'affiche même quand Google est bloqué. Le contrôle tourne **hors ligne** (requêtes vers `googletagmanager` et `google-analytics` bloquées) et lit la file `dataLayer` : ce sont exactement les données qui partiraient. Les autres portes (`check.js`, `check-top.js`, `check-frame.js`) bloquent aussi GA, pour ne pas remplir les statistiques du client avec nos propres contrôles.
 
 **Contrôles** : `verify.sh` → Livrable OK — 9 portes, `check-analytics.js` 26 contrôles, `?v=87`.
+
+## v88 — les fichiers qui n'ont rien à faire à la racine
+
+Le dépôt GitHub est créé (`RaceInf/kheops-set-motive`) et Vercel le construit. Le premier build a révélé un piège de la plateforme :
+
+```
+Build complete — Using app.js as the root entrypoint.
+```
+
+Vercel avait pris `app.js` — notre script **navigateur** — pour le point d'entrée d'un **serveur Node**. Tout le site serait devenu une seule fonction serverless exécutant du code écrit pour un navigateur : `location is not defined`, page blanche. La règle de détection est simple : à la racine d'un projet sans framework, `index.js`, `server.js`, `app.js`, `main.js` sont des points d'entrée serveur, jamais des fichiers statiques.
+
+D'où le rangement, qui clarifie aussi l'arborescence :
+
+| Avant | Après |
+|---|---|
+| `app.js` | `assets/js/app.js` |
+| `covers.js` | `assets/js/covers.js` |
+| `server.js` (serveur de développement) | `tools/server.js` |
+
+`index.html`, `build.py`, `build-deploy.py`, `verify.sh`, `check-dist.js` et la liste blanche du serveur de développement suivent. La racine du dépôt ne contient plus que `index.html`, `style.css`, `api/`, `assets/`, la configuration et les portes de contrôle : Vercel sert bien un site statique et compile `api/` comme fonctions.
+
+**Contrôles** : `verify.sh` → Livrable OK, `?v=88`, 10 portes.

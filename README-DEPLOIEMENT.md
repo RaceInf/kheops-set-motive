@@ -1,6 +1,6 @@
 # Kheops Set — site (source prêt à déployer)
 
-Site statique (`index.html` + `app.js` + `style.css`) avec deux fonctions serverless
+Site statique (`index.html` +  `assets/js/app.js` + `style.css`) avec deux fonctions serverless
 dans `api/` pour le paiement Chariow. Aucune dépendance, aucun build : Vercel sert
 le dossier tel quel.
 
@@ -45,9 +45,9 @@ du dépôt qui est servie.
 | Chemin | Contenu |
 |---|---|
 | `index.html` | la page unique, avec la balise GA4 |
-| `app.js` | tout le site : pages, scènes des fenêtres, devise, commande |
+|  `assets/js/app.js` | tout le site : pages, scènes des fenêtres, devise, commande |
 | `style.css` | tout le style |
-| `covers.js` | les couvertures en base64 (autonomes) |
+|  `assets/js/covers.js` | les couvertures en base64 (autonomes) |
 | `assets/` | images servies telles quelles |
 | `api/pay.js` | `GET /api/pay?p=capital` → redirection vers la passerelle Chariow |
 | `api/checkout.js` | `POST /api/checkout` → session Chariow |

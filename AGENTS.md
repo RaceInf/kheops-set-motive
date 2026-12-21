@@ -184,3 +184,13 @@ Google Analytics 4, identifiant **`G-TNY1XY2XXW`**, sur les neuf pages et dans l
 - **Les contrôles ne parlent pas à Google.** `check.js`, `check-top.js`, `check-frame.js` et `check-analytics.js` remplacent `googletagmanager.com` et `google-analytics.com` par des réponses vides (`fulfill`), jamais `abort` — un `abort` produit un `Failed to load resource` que `check.js` compte comme erreur JS. Ne pas remplir les statistiques du client avec nos propres passages.
 - `node check-analytics.js` (étape 8) lit la file `dataLayer` : c'est exactement ce qui partirait vers GA. Ne pas livrer sans.
 - **L'URL du domaine n'est pas nécessaire** : `G-…` suffit, GA accepte n'importe quel domaine. L'URL ne sert qu'à la déclarer comme « URL du flux » dans GA4, plus tard.
+
+## 13. Rien qui ressemble à un serveur à la racine du dépôt (v88)
+
+Vercel détecte un point d'entrée Node sur `index.js`, `server.js`, `app.js`, `main.js` — même quand ce sont des fichiers de navigateur. Notre v87 était donc servie comme une fonction serverless exécutant `app.js` (`location is not defined`). D'où :
+
+- `assets/js/app.js`, `assets/js/covers.js` (navigateur) ;
+- `tools/server.js` (serveur de développement, jamais déployé comme site) ;
+- la racine ne garde que `index.html`, `style.css`, `api/`, `assets/`, la configuration et les `check*.js`.
+
+Ne jamais remettre ces noms à la racine. Après un changement de structure, vérifier le journal de build Vercel : il doit dire `Using index.html as the root entrypoint`, et le déploiement rester de type statique (`assets` servis en fichiers, pas en lambda).

@@ -22,8 +22,11 @@ if dist.exists():
 dist.mkdir()
 
 # --- fichiers texte servis tels quels -------------------------------------
-for name in ('index.html', 'style.css', 'app.js', 'covers.js', 'chariow.config.js'):
+for name in ('index.html', 'style.css', 'chariow.config.js'):
     shutil.copy(root / name, dist / name)
+(dist / 'assets' / 'js').mkdir(parents=True)
+for name in ('app.js', 'covers.js'):
+    shutil.copy(root / 'assets' / 'js' / name, dist / 'assets' / 'js' / name)
 
 # --- fonctions ------------------------------------------------------------
 (dist / 'api' / 'webhook').mkdir(parents=True)
@@ -92,7 +95,7 @@ module.exports = function img(req, res) {
 # --- configuration Vercel -------------------------------------------------
 vercel = {
     'rewrites': [
-        {'source': '/assets/:path*', 'destination': '/api/img?p=:path*'},
+        {'source': '/assets/web/:path*', 'destination': '/api/img?p=web/:path*'},
     ],
     'headers': [
         {'source': '/index.html', 'headers': [{'key': 'Cache-Control', 'value': 'public, max-age=0, must-revalidate'}]},

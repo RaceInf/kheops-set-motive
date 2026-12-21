@@ -9,8 +9,8 @@ ok(){ printf '  \033[32m✓\033[0m %s\n' "$1"; }
 ko(){ printf '  \033[31m✗\033[0m %s\n' "$1"; }
 
 echo "1. Syntaxe"
-node --check app.js  || { ko "app.js"; exit 1; }
-node --check server.js || { ko "server.js"; exit 1; }
+node --check assets/js/app.js  || { ko "assets/js/app.js"; exit 1; }
+node --check tools/server.js || { ko "tools/server.js"; exit 1; }
 node --check check.js 2>/dev/null || { ko "check.js"; exit 1; }
 for f in chariow.config.js api/_chariow.js api/pay.js api/checkout.js api/webhook/chariow.js check-pay.js check-analytics.js check-dist.js build-deploy.py; do
   case "$f" in *.py) continue;; esac
@@ -20,13 +20,13 @@ ok "site, serveur, contrôles et routes de paiement passent node --check"
 
 echo "2. Doublons de définitions"
 for fn in aide legal product shop about community contact checkout; do
-  n=$(grep -c "^function $fn(" app.js)
+  n=$(grep -c "^function $fn(" assets/js/app.js)
   [ "$n" -le 1 ] || { ko "$fn() est défini $n fois"; exit 1; }
 done
 ok "aucune fonction de page définie deux fois"
 
 echo "3. Version cohérente"
-v=$(grep -o 'app\.js?v=[0-9]*' index.html | head -1 | grep -o '[0-9]*$')
+v=$(grep -o 'assets/js/app\.js?v=[0-9]*' index.html | head -1 | grep -o '[0-9]*$')
 grep -q "v=$v" README.md || { ko "README ne mentionne pas ?v=$v"; exit 1; }
 ok "index.html et README sont sur ?v=$v"
 

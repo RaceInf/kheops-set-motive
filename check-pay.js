@@ -73,7 +73,7 @@ async function main() {
     PUBLIC_BASE_URL: 'https://kheops-set.test',
   });
 
-  const srv = spawn(process.execPath, [path.join(__dirname, 'server.js')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const srv = spawn(process.execPath, [path.join(__dirname, 'tools/server.js')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let dead = '';
   srv.stderr.on('data', (d) => { dead += d; });
   await new Promise((resolve, reject) => {
@@ -211,7 +211,7 @@ async function main() {
 
   /* ---- 5. avec un lien de paiement direct configuré ---- */
   const port2 = 4192;
-  const srv2 = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
+  const srv2 = spawn(process.execPath, [path.join(__dirname, 'tools/server.js')], {
     env: Object.assign({}, process.env, {
       PORT: String(port2),
       CHARIOW_LINK_CAPITAL: 'https://kheops-set.chariow.com/p/capital',
