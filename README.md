@@ -1449,3 +1449,20 @@ Deuxième défaut, plus sournois : la réponse d'erreur de Chariow contient `"da
 Faut-il vraiment demander ces informations sur le site, puisque Chariow les demande avant l'achat ? **Oui, il le faut — mais pas tout : quatre champs suffisent, et ce sont exactement ceux que Chariow exige pour ouvrir une session.** Sans eux l'API refuse (422) ; il n'y a pas de version « email seul ». Ce qui a été retiré, c'est tout le reste : pas de mot de passe, pas d'adresse postale, pas de carte, pas de compte.
 
 **Contrôles** : `check-pay.js` 39 contrôles, dont « téléphone transmis au format attendu », « sans téléphone : message clair et champ désigné », « refus Chariow sur phone.number : traduit et relié au champ téléphone », « le corps brut reste caché sans jeton ». `?v=90`.
+
+### v90 en ligne (vérifié le 18 décembre 2026)
+
+Production : `https://kheops-set-raceinferieure-3364s-projects.vercel.app`, `assets/js/app.js?v=90`.
+
+| Contrôle réel | Résultat |
+| --- | --- |
+| Formulaire rempli (4 champs) → clic « Commander » | redirection vers `https://checkout.orqex.com/cs_…?country=CM&phone=…`, page Orange Money / MTN Mobile Money / Crypto, pays Cameroun |
+| `POST /api/checkout` sans téléphone | 400 `{"error":"Indique ton numéro de téléphone : Chariow en a besoin pour la commande.","field":"phone"}` |
+| `POST /api/checkout` sans prénom | 400 `{"error":"Indique ton prénom.","field":"first_name"}` |
+| `POST /api/checkout` email invalide | 400 `{"error":"Cette adresse email n'est pas valide (exemple : nom@domaine.com).","field":"email"}` |
+| Webhook non signé | 401 `signature invalide` (le secret Pulse est bien lu) |
+| `/api/diag` sans jeton | 404 |
+| `node check-live.js` | 26 contrôles ✓ |
+| Parcours navigateur (Playwright) | 0 erreur JS, champs `first_name,last_name,email,phone`, focus remis sur le téléphone quand il manque |
+
+Captures : `captures-v90/en-ligne-commande-1440.png`, `en-ligne-commande-390.png`, `en-ligne-passerelle-1440.png`, `commande-erreur-1440.png`.
