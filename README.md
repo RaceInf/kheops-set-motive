@@ -1419,3 +1419,33 @@ Signalement du client : formulaire rempli, bouton « Commander », réponse *inf
 4. `CHARIOW_PULSE_SECRET` est accepté comme alias de `CHARIOW_WEBHOOK_SECRET` (c'est le nom affiché par Chariow, et c'est celui qui a été saisi).
 
 **Contrôles** : `check-pay.js` 33 contrôles, dont « le message exact de Chariow est relayé » et « le champ fautif est identifié ». `?v=89`.
+
+## v90 — « informations incomplètes » : la vraie cause était ailleurs
+
+Le message de la v89 était relu, mais la production renvoyait toujours un 422. Cette fois la réponse de Chariow a été lue en clair, grâce à une route de diagnostic protégée par jeton (`/api/diag?x-diag=…`), et la cause est nette :
+
+```json
+POST /v1/checkout   (product_id + email seuls)
+422 { "message": "The first name field is required. (and 4 more errors)",
+      "errors": { "first_name": […] , "last_name": […],
+                  "phone": […], "phone.number": […], "phone.country_code": […] } }
+```
+
+**Chariow n'ouvre pas de session avec un email seul : il exige aussi le prénom, le nom et le téléphone** (`phone: { number, country_code }`). Notre formule n'envoyait que prénom/nom/email quand ils étaient remplis, et le formulaire ne demandait **pas** de téléphone : une commande ne pouvait donc jamais aboutir.
+
+Deuxième défaut, plus sournois : la réponse d'erreur de Chariow contient `"data": []`. Un tableau vide est *vrai* en JavaScript, donc `out.data.data || out.data` prenait le tableau vide pour l'objet de réponse et effaçait le message d'erreur — d'où un `detail` vide côté diagnostic. Le déballage ne retient plus que les objets.
+
+### Ce qui change
+
+1. **Le formulaire demande les quatre informations que Chariow exige** : prénom, nom, adresse email, téléphone (WhatsApp). Elles partent toutes dans la session ; `country_code` vaut `CM` par défaut.
+2. **Validation en français, champ par champ**, côté navigateur *et* côté serveur, avec le même texte : « Indique ton prénom. », « Indique ton téléphone… », « Ce numéro ne semble pas complet (6 à 15 chiffres). » Le curseur revient dans le champ fautif (`aria-invalid`).
+3. **Les refus de Chariow sont traduits** quand ils sont en anglais (`phone.number` → « Indique ton numéro de téléphone, en chiffres… ») et **gardés tels quels** quand Chariow explique déjà en français. Le champ Chariow (`phone.number`) est ramené au champ du formulaire (`phone`).
+4. **Le prénom, le nom et l'email sont mémorisés** dans le navigateur (pas le téléphone… si : aussi), pour ne pas les retaper à la deuxième commande.
+5. `/api/pay?p=…&e=…` ne tente plus l'API avec un email seul — elle ne pouvait pas réussir ; il renvoie vers la page de commande avec l'email pré-rempli.
+6. **`/api/diag`** (protégée par `CHARIOW_DIAG_TOKEN` via l'en-tête `x-diag`, 404 sans jeton) montre ce que Chariow répond vraiment : boutique, produits, et trois variantes de session. Aucune clé n'y est renvoyée.
+
+### Réponse à la question du client
+
+Faut-il vraiment demander ces informations sur le site, puisque Chariow les demande avant l'achat ? **Oui, il le faut — mais pas tout : quatre champs suffisent, et ce sont exactement ceux que Chariow exige pour ouvrir une session.** Sans eux l'API refuse (422) ; il n'y a pas de version « email seul ». Ce qui a été retiré, c'est tout le reste : pas de mot de passe, pas d'adresse postale, pas de carte, pas de compte.
+
+**Contrôles** : `check-pay.js` 39 contrôles, dont « téléphone transmis au format attendu », « sans téléphone : message clair et champ désigné », « refus Chariow sur phone.number : traduit et relié au champ téléphone », « le corps brut reste caché sans jeton ». `?v=90`.

@@ -96,11 +96,13 @@ async function createCheckout(input) {
   /* On n'envoie une devise que si elle est explicitement configurée : sinon
      Chariow applique celle du produit, et il n'y a rien à contredire. */
   if (cfg.currency) payload.payment_currency = cfg.currency;
+  /* Chariow EXIGE first_name, last_name et phone { number, country_code } :
+     sans eux il répond 422 « The phone field is required ». On les envoie
+     donc dès qu'on les a, et le formulaire les demande. */
   if (first) payload.first_name = first;
   if (last) payload.last_name = last;
-  if (input.phone) {
-    payload.phone = { number: String(input.phone).replace(/[^\d+]/g, '').slice(0, 20), country_code: 'CM' };
-  }
+  const phone = String(input.phone || '').replace(/[^\d]/g, '').slice(0, 20);
+  if (phone) payload.phone = { number: phone, country_code: String(input.country_code || 'CM').toUpperCase().slice(0, 2) };
   const back = cfg.returnUrl(input.product);
   if (back) payload.redirect_url = back;
   if (input.ip) payload.customer_ip = input.ip;
@@ -120,9 +122,15 @@ async function createCheckout(input) {
     throw fail(502, 'Chariow injoignable', 'unreachable');
   }
 
-  /* Chariow répond { data: { step, payment, purchase } } ; on accepte aussi
-     la forme à plat pour ne pas casser si l'enveloppe change. */
-  const d = (out.data && out.data.data) || out.data || {};
+  /* Chariow répond { data: { step, payment, purchase } } quand tout va bien,
+     et { message, data: [], errors: {...} } quand il refuse. Le `data: []`
+     du refus est un tableau vide mais VRAI en JavaScript : le prendre pour
+     l'objet de réponse effaçait le message d'erreur. On ne déballe donc que
+     les objets. */
+  const wrap = out.data;
+  const d = (wrap && !Array.isArray(wrap) && wrap.data && !Array.isArray(wrap.data) && typeof wrap.data === 'object')
+    ? wrap.data
+    : (wrap && typeof wrap === 'object' ? wrap : {});
   if (out.status >= 400) {
     /* On garde une trace courte côté serveur : ni email, ni nom. */
     console.error('[chariow] ' + out.status + ' ' + JSON.stringify(sanitize(d)).slice(0, 500));
@@ -132,13 +140,15 @@ async function createCheckout(input) {
   if (out.status === 404) throw fail(502, 'produit introuvable chez Chariow', 'product_not_found', { field: '' });
   if (out.status === 422) {
     const e = describeError(d);
-    throw fail(422, e.message || 'Chariow n\'a pas accepté ces informations.', 'invalid', {
-      field: e.field, status: out.status, body: sanitize(d),
+    throw fail(422, frenchMessage(e.field, e.message), 'invalid', {
+      field: browserField(e.field), chariowField: e.field, status: out.status, body: sanitize(d),
     });
   }
   if (out.status >= 400) {
     const e = describeError(d);
-    throw fail(502, e.message || 'paiement refusé par Chariow', 'chariow_error', { field: e.field });
+    throw fail(502, frenchMessage(e.field, e.message) || 'paiement refusé par Chariow', 'chariow_error', {
+      field: browserField(e.field), chariowField: e.field,
+    });
   }
 
   const step = d.step || 'payment';
@@ -148,6 +158,41 @@ async function createCheckout(input) {
   /* Chariow n'accepte pas les produits à prix libre : on le signale au lieu
      d'afficher une erreur incompréhensible. */
   return { step, url, purchaseId, currency: (d.payment && d.payment.currency) || cfg.currency };
+}
+
+/* Chariow parle anglais et nomme ses champs en anglais. L'acheteur, lui,
+   lit du français et voit des champs qui portent d'autres noms : on traduit
+   le message ET on ramène le champ Chariow vers le champ du formulaire. */
+const FR = {
+  first_name: 'Indique ton prénom : Chariow en a besoin pour éditer le reçu.',
+  last_name: 'Indique ton nom.',
+  email: "Vérifie ton adresse email : le format n'est pas accepté (exemple : nom@domaine.com).",
+  phone: 'Indique ton numéro de téléphone : Chariow en a besoin pour la commande.',
+  'phone.number': 'Indique ton numéro de téléphone, en chiffres, sans espace ni +.',
+  'phone.country_code': "Précise l'indicatif du pays de ton téléphone (CM pour le Cameroun).",
+  payment_currency: "La devise demandée n'est pas acceptée par Chariow. Réessaie sans changer de devise.",
+  product_id: "Ce guide n'est pas encore disponible au paiement chez Chariow. Écris-nous sur WhatsApp.",
+  redirect_url: "L'adresse de retour après paiement a été refusée par Chariow.",
+  custom_metadata: "Les informations de suivi de la commande ont été refusées par Chariow.",
+};
+
+function frenchMessage(field, original) {
+  const msg = String(original || '').trim().slice(0, 200);
+  /* Si Chariow explique déjà en français (« adresse déjà utilisée… »), son
+     texte est plus précis que le nôtre : on le garde tel quel. Sinon on
+     traduit son refus en une phrase qui dit quoi corriger. */
+  if (msg && /[éèêëàâçùûôîïœ]|\b(est|sont|pas|déjà|champ|adresse|numéro|doit|requis|invalide|utilisé)\b/i.test(msg)) return msg;
+  if (field && FR[field]) return FR[field];
+  return msg;
+}
+
+/* Le champ Chariow « phone.number » correspond au champ « phone » du
+   formulaire : c'est là qu'il faut remettre le curseur. */
+function browserField(field) {
+  if (!field) return '';
+  if (field.indexOf('phone') === 0) return 'phone';
+  if (field === 'product_id' || field === 'payment_currency' || field === 'redirect_url') return '';
+  return field;
 }
 
 /* Chariow répond au format Laravel : { message, errors: { champ: ["texte"] } }.
@@ -211,4 +256,4 @@ function verifyPulse(rawBuffer, header, secret) {
   return { ok: crypto.timingSafeEqual(a, b), reason: crypto.timingSafeEqual(a, b) ? 'ok' : 'mismatch' };
 }
 
-module.exports = { cfg, json, redirect, readRaw, request, createCheckout, fail, verifyPulse, describeError };
+module.exports = { cfg, json, redirect, readRaw, request, createCheckout, fail, verifyPulse, describeError, frenchMessage, browserField };

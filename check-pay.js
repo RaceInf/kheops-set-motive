@@ -36,12 +36,33 @@ const mock = http.createServer((req, res) => {
     };
     if (req.method !== 'POST' || req.url !== '/v1/checkout') return send(404, { message: 'not found' });
     if (req.headers.authorization !== 'Bearer ' + KEY) return send(401, { message: 'clé invalide' });
+
+    /* La vraie API refuse une session sans prénom, nom, email et téléphone :
+       { message, data: [], errors: { "phone.number": ["…"] } }. On copie ce
+       comportement, sinon le contrôle ne prouverait rien. */
+    const manques = {};
+    if (!json.first_name) manques.first_name = ['The first name field is required.'];
+    if (!json.last_name) manques.last_name = ['The last name field is required.'];
+    if (!json.email) manques.email = ['The email field is required.'];
+    if (!json.phone || !json.phone.number) manques['phone.number'] = ['The phone.number field is required.'];
+    if (!json.phone || !json.phone.country_code) manques['phone.country_code'] = ['The phone.country code field is required.'];
+    if (Object.keys(manques).length) {
+      return send(422, { message: 'The ... field is required.', data: [], errors: manques });
+    }
+
     if (json.product_id === 'prd_capital') {
       return send(200, { data: { step: 'payment', purchase: { id: 'pur_cap_1' }, payment: { checkout_url: 'https://payment.chariow.com/c/abc123', currency: 'XAF' } } });
     }
     /* format réel de Chariow : enveloppe Laravel, erreurs par champ */
+    if (json.product_id === 'prd_code' && json.email === 'tel@mail.com') {
+      return send(422, {
+        message: 'The phone.number field must be numeric.',
+        data: [],
+        errors: { 'phone.number': ['The phone.number field must be numeric.'] },
+      });
+    }
     if (json.product_id === 'prd_code') {
-      return send(422, { message: 'The given data was invalid.', errors: { email: ['Cette adresse est déjà utilisée par une autre commande.'] } });
+      return send(422, { message: 'The given data was invalid.', data: [], errors: { email: ['Cette adresse est déjà utilisée par une autre commande.'] } });
     }
     if (json.product_id === 'prd_protocole') return send(200, { data: { step: 'completed', purchase: { id: 'pur_pro_1' } } });
     return send(404, { message: 'produit introuvable' });
@@ -94,20 +115,13 @@ async function main() {
     ok((r.headers.get('location') || '').startsWith('/index.html?page=commande'),
       'sans lien direct, on demande d\'abord prénom + email', r.headers.get('location'));
 
+    /* Chariow exige prénom, nom, email ET téléphone : un email seul ne peut
+       pas ouvrir une session. On garde l'email connu pour pré-remplir. */
     r = await raw(base + '/api/pay?p=capital&e=awa%40mail.com');
-    ok(r.status === 302 && r.headers.get('location') === 'https://payment.chariow.com/c/abc123',
-      'avec l\'email, session API puis passerelle', r.headers.get('location'));
-    ok(!(r.headers.get('location') || '').includes(KEY), 'la clé n\'apparaît pas dans l\'URL');
-
-    const last = seenRequests[seenRequests.length - 1];
-    ok(last && last.auth === 'Bearer ' + KEY, 'la clé part en en-tête Authorization côté serveur');
-    ok(last && last.body.payment_currency === 'XAF', 'devise envoyée (XAF)');
-    ok(last && last.body.custom_metadata && last.body.custom_metadata.offre === 'capital', 'custom_metadata.offre présent');
-    ok(last && /kheops-set\.test/.test(last.body.redirect_url || ''), 'redirect_url de retour configurée');
-
-    r = await raw(base + '/api/pay?p=protocole&e=awa%40mail.com');
-    ok(r.status === 302 && /etat=recu/.test(r.headers.get('location') || ''),
-      'guide gratuit : achat déjà finalisé → merci', r.headers.get('location'));
+    const loc = r.headers.get('location') || '';
+    ok(r.status === 302 && /page=commande/.test(loc) && /e=awa%40mail\.com/.test(loc),
+      'sans prénom ni téléphone : page de commande, email pré-rempli', loc);
+    ok(!loc.includes(KEY), 'la clé n\'apparaît pas dans l\'URL');
 
     r = await raw(base + '/api/pay?p=nimporte');
     ok(r.status === 302 && /page=boutique/.test(r.headers.get('location') || ''), 'produit inconnu → boutique');
@@ -116,26 +130,58 @@ async function main() {
     ok(r.status === 405, 'POST sur /api/pay refusé (405)', 'statut ' + r.status);
 
     /* ---- 2. formulaire de commande ---- */
-    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com' });
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '654172703' });
     let body = await r.json();
     ok(r.status === 200 && body.step === 'payment', 'formulaire : session créée', JSON.stringify(body).slice(0, 120));
     ok(/^https:\/\/payment\.chariow\.com\//.test(body.checkout_url || ''), 'formulaire : URL https de la passerelle');
 
-    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'D', email: 'pas-un-email' });
+    const last = seenRequests[seenRequests.length - 1];
+    ok(last && last.auth === 'Bearer ' + KEY, 'la clé part en en-tête Authorization côté serveur');
+    ok(last && last.body.payment_currency === 'XAF', 'devise envoyée (XAF)');
+    ok(last && last.body.custom_metadata && last.body.custom_metadata.offre === 'capital', 'custom_metadata.offre présent');
+    ok(last && /kheops-set\.test/.test(last.body.redirect_url || ''), 'redirect_url de retour configurée');
+
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'D', email: 'pas-un-email', phone: '654172703' });
     ok(r.status === 400, 'email invalide refusé (400)', 'statut ' + r.status);
 
-    r = await jsonBody(base + '/api/checkout', { product: 'zzz', first_name: 'A', last_name: 'B', email: 'a@b.co' });
+    r = await jsonBody(base + '/api/checkout', { product: 'zzz', first_name: 'A', last_name: 'B', email: 'a@b.co', phone: '654172703' });
     ok(r.status === 400, 'produit inconnu refusé (400)', 'statut ' + r.status);
 
-    r = await jsonBody(base + '/api/checkout', { product: 'code', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com' });
+    r = await jsonBody(base + '/api/checkout', { product: 'code', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com', phone: '654172703' });
     body = await r.json().catch(() => ({}));
     ok(r.status === 422, 'produit refusé par Chariow → 422 relayé', 'statut ' + r.status);
     ok(/déjà utilisée/.test(body.error || ''), 'le message exact de Chariow est relayé (plus de « informations incomplètes »)', JSON.stringify(body));
     ok(body.field === 'email', 'le champ fautif est identifié', JSON.stringify(body.field));
 
-    r = await jsonBody(base + '/api/checkout', { product: 'protocole', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com' });
+    r = await jsonBody(base + '/api/checkout', { product: 'protocole', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com', phone: '654172703' });
     body = await r.json();
     ok(r.status === 200 && body.step === 'completed', 'guide gratuit : step completed', JSON.stringify(body));
+
+    /* ce que Chariow exige vraiment part bien dans la requête */
+    const sent = seenRequests[seenRequests.length - 1].body;
+    ok(sent.first_name === 'Awa' && sent.last_name === 'D', 'prénom et nom transmis à Chariow');
+    ok(sent.phone && sent.phone.number === '654172703' && sent.phone.country_code === 'CM',
+      'téléphone transmis au format attendu { number, country_code }', JSON.stringify(sent.phone));
+
+    /* téléphone oublié côté formulaire : refus net, en français, sans appeler Chariow */
+    const avant = seenRequests.length;
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com' });
+    body = await r.json();
+    ok(r.status === 400 && body.field === 'phone' && /téléphone/i.test(body.error || ''),
+      'sans téléphone : message clair et champ désigné', JSON.stringify(body));
+    ok(seenRequests.length === avant, 'sans téléphone : aucun appel inutile à Chariow');
+
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: '', last_name: 'D', email: 'awa@mail.com', phone: '654172703' });
+    body = await r.json();
+    ok(r.status === 400 && body.field === 'first_name' && /prénom/i.test(body.error || ''),
+      'sans prénom : message clair et champ désigné', JSON.stringify(body));
+
+    /* refus de Chariow portant sur un champ imbriqué : traduit et relié au bon champ */
+    r = await jsonBody(base + '/api/checkout', { product: 'code', first_name: 'Awa', last_name: 'D', email: 'tel@mail.com', phone: '654172703' });
+    body = await r.json();
+    ok(r.status === 422 && body.field === 'phone' && /chiffres/i.test(body.error || ''),
+      'refus Chariow sur phone.number : traduit et relié au champ téléphone', JSON.stringify(body));
+    ok(!('detail' in body), 'le corps brut de Chariow reste caché sans jeton de diagnostic');
 
     /* ---- 3. Pulse (webhook) ---- */
     const event = JSON.stringify({
@@ -241,7 +287,7 @@ async function main() {
       'produit non branché : retour à la page de commande');
 
     r = await jsonBody('http://127.0.0.1:' + port2 + '/api/checkout', {
-      product: 'capital', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com',
+      product: 'capital', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com', phone: '654172703',
     });
     const body = await r.json();
     ok(r.status === 200 && body.step === 'direct' && /chariow\.com/.test(body.checkout_url || ''),

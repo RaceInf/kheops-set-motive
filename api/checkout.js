@@ -34,15 +34,24 @@ module.exports = async function checkout(req, res) {
   const email = String(body.email || '').trim();
   const phone = String(body.phone || '').trim();
 
-  if (!cfg.has(product)) return json(res, 400, { error: 'Livre introuvable.' });
-  if (first.length < 1 || first.length > 60 || last.length > 60) {
-    return json(res, 400, { error: 'Vérifie ton nom.' });
+  /* Ce que Chariow exige pour créer une session : prénom, nom, email et
+     téléphone (number + country_code). On le vérifie ici, avec un message
+     qui dit exactement quoi corriger et quel champ remettre en avant. */
+  if (!cfg.has(product)) {
+    return json(res, 400, { error: 'Livre introuvable. Retourne à la boutique pour choisir ton guide.', field: '' });
   }
+  if (!first) return json(res, 400, { error: 'Indique ton prénom.', field: 'first_name' });
+  if (first.length > 50) return json(res, 400, { error: 'Ton prénom est trop long (50 caractères maximum).', field: 'first_name' });
+  if (!last) return json(res, 400, { error: 'Indique ton nom.', field: 'last_name' });
+  if (last.length > 50) return json(res, 400, { error: 'Ton nom est trop long (50 caractères maximum).', field: 'last_name' });
+  if (!email) return json(res, 400, { error: 'Indique ton adresse email : le guide arrive à cette adresse.', field: 'email' });
   if (!EMAIL.test(email) || email.length > 160) {
-    return json(res, 400, { error: 'Vérifie ton email.' });
+    return json(res, 400, { error: "Cette adresse email n'est pas valide (exemple : nom@domaine.com).", field: 'email' });
   }
-  if (phone && !/^[+\d][\d\s().-]{5,19}$/.test(phone)) {
-    return json(res, 400, { error: 'Vérifie ton numéro de téléphone.' });
+  const digits = phone.replace(/\D/g, '');
+  if (!digits) return json(res, 400, { error: 'Indique ton numéro de téléphone : Chariow en a besoin pour la commande.', field: 'phone' });
+  if (digits.length < 6 || digits.length > 15) {
+    return json(res, 400, { error: 'Ce numéro de téléphone ne semble pas complet (6 à 15 chiffres).', field: 'phone' });
   }
 
   /* Pas de clé / pas d'identifiant produit ? Si un lien de paiement direct
@@ -59,6 +68,7 @@ module.exports = async function checkout(req, res) {
   try {
     const out = await createCheckout({
       product, first_name: first, last_name: last, email, phone,
+      country_code: String(body.country_code || 'CM'),
       origin: String(body.origin || 'commande').slice(0, 40),
       ip: clientIp(req),
     });
