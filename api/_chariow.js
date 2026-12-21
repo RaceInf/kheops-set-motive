@@ -132,7 +132,9 @@ async function createCheckout(input) {
   if (out.status === 404) throw fail(502, 'produit introuvable chez Chariow', 'product_not_found', { field: '' });
   if (out.status === 422) {
     const e = describeError(d);
-    throw fail(422, e.message || 'Chariow n\'a pas accepté ces informations.', 'invalid', { field: e.field });
+    throw fail(422, e.message || 'Chariow n\'a pas accepté ces informations.', 'invalid', {
+      field: e.field, status: out.status, body: sanitize(d),
+    });
   }
   if (out.status >= 400) {
     const e = describeError(d);

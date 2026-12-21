@@ -82,11 +82,15 @@ module.exports = async function checkout(req, res) {
       return json(res, 429, { error: 'Trop de tentatives. Attends une minute.' }, { 'Retry-After': '60' });
     }
     if (code === 422) {
-      return json(res, 422, {
+      const body = {
         error: e.message || 'Chariow n\'a pas accepté ces informations.',
         field: (e.detail && e.detail.field) || '',
         code: 'invalid',
-      });
+      };
+      /* diagnostic : uniquement avec le jeton, sinon silence */
+      const h = req.headers || {};
+      if (cfg.diagToken && h['x-diag'] === cfg.diagToken) body.detail = e.detail || null;
+      return json(res, 422, body);
     }
     if (code === 503) return json(res, 503, { error: 'Le paiement est en cours de configuration. Réessaie bientôt.' });
     return json(res, 502, { error: e.message || 'Le service de paiement est momentanément indisponible.', code: e.code || 'chariow' });

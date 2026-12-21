@@ -40,6 +40,9 @@ const config = {
   apiKey: clean(process.env.CHARIOW_API_KEY),
   /* Le secret du Pulse s'appelle CHARIOW_WEBHOOK_SECRET dans notre doc et
      CHARIOW_PULSE_SECRET dans le tableau de bord Chariow : on accepte les deux. */
+  /* Jeton facultatif : présent, il permet de lire le corps brut des erreurs
+     Chariow pour diagnostiquer (en-tête x-diag). Absent, rien ne fuit. */
+  diagToken: clean(process.env.CHARIOW_DIAG_TOKEN),
   webhookSecret: clean(process.env.CHARIOW_WEBHOOK_SECRET) || clean(process.env.CHARIOW_PULSE_SECRET),
   /* Devise : vide par défaut — on laisse Chariow facturer dans la devise du
      produit. Envoyer une devise que le compte ne gère pas provoque un 422. */
