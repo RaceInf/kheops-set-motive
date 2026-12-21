@@ -1382,3 +1382,40 @@ D'où le rangement, qui clarifie aussi l'arborescence :
 `index.html`, `build.py`, `build-deploy.py`, `verify.sh`, `check-dist.js` et la liste blanche du serveur de développement suivent. La racine du dépôt ne contient plus que `index.html`, `style.css`, `api/`, `assets/`, la configuration et les portes de contrôle : Vercel sert bien un site statique et compile `api/` comme fonctions.
 
 **Contrôles** : `verify.sh` → Livrable OK, `?v=88`, 10 portes.
+
+### 8. En ligne, et ce que Vercel a appris au passage
+
+| | |
+|---|---|
+| Site | https://kheops-set-raceinferieure-3364s-projects.vercel.app |
+| Dépôt | https://github.com/RaceInf/kheops-set-motive (`main`) |
+| Projet Vercel | `kheops-set` (`prj_ZTNIxsTP0M52m135qlE003ABfzMr`) — chaque commit sur `main` redéploie |
+| Porte en ligne | `node check-live.js <url>` — 26 contrôles, dont les vrais envois à Google |
+
+Trois pièges rencontrés en production, tous corrigés dans `vercel.json` :
+
+1. **Le point d'entrée Node** (v88) : `app.js` à la racine faisait de tout le site une fonction serverless. D'où `assets/js/app.js`.
+2. **Le mode « service »** : sans `builds` explicites, Vercel refusait de construire (`No entrypoint found`). `vercel.json` déclare donc chaque famille de fichiers : `api/**/*.js` en `@vercel/node`, `index.html`, `style.css` et `assets/**` en `@vercel/static`.
+3. **Les routes des fonctions** : avec `builds`, une fonction répond à `/api/pay.js`, pas à `/api/pay`. Les trois routes sont réécrites explicitement (`routes`), puis `handle: filesystem` sert le reste.
+
+Et un réglage de compte, pas de code : la protection de déploiement (Vercel Authentication) renvoyait tous les visiteurs — et Google — vers une page de connexion. Elle est désactivée sur ce projet ; sans cela, aucun site `*.vercel.app` de ce compte n'est public.
+
+## v89 — « informations incomplètes » : le vrai message de Chariow
+
+Signalement du client : formulaire rempli, bouton « Commander », réponse *informations incomplètes*. Ce texte était le nôtre : Chariow renvoyait bien une erreur précise, mais au format **Laravel** —
+
+```json
+{ "message": "The given data was invalid.",
+  "errors": { "email": ["Cette adresse est déjà utilisée…"] } }
+```
+
+— et notre lecture d'erreur ne connaissait que `message` et `errors` sous forme de **liste**. Le message vivait dans `errors`, un objet indexé par champ : on ne le voyait pas, on ne relayait donc qu'un fallback.
+
+### Ce qui change
+
+1. `describeError()` lit les deux formes (objet par champ et liste) et renvoie **le message exact + le champ fautif**. Le message est affiché tel quel, et le curseur revient dans le champ concerné (`aria-invalid` posé au passage).
+2. Le journal serveur garde une trace courte et **expurgée** (`email`, `name`, `phone`, `token`, `key` remplacés par `[masqué]`).
+3. La charge utile envoyée à Chariow est **minimale** : plus de `payment_currency` implicite (une devise que le compte ne gère pas provoque précisément un 422) ; la devise n'est envoyée que si `CHARIOW_CURRENCY` est définie.
+4. `CHARIOW_PULSE_SECRET` est accepté comme alias de `CHARIOW_WEBHOOK_SECRET` (c'est le nom affiché par Chariow, et c'est celui qui a été saisi).
+
+**Contrôles** : `check-pay.js` 33 contrôles, dont « le message exact de Chariow est relayé » et « le champ fautif est identifié ». `?v=89`.

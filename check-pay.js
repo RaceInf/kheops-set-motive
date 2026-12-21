@@ -39,7 +39,10 @@ const mock = http.createServer((req, res) => {
     if (json.product_id === 'prd_capital') {
       return send(200, { data: { step: 'payment', purchase: { id: 'pur_cap_1' }, payment: { checkout_url: 'https://payment.chariow.com/c/abc123', currency: 'XAF' } } });
     }
-    if (json.product_id === 'prd_code') return send(422, { message: 'Indique une adresse email valide.' });
+    /* format réel de Chariow : enveloppe Laravel, erreurs par champ */
+    if (json.product_id === 'prd_code') {
+      return send(422, { message: 'The given data was invalid.', errors: { email: ['Cette adresse est déjà utilisée par une autre commande.'] } });
+    }
     if (json.product_id === 'prd_protocole') return send(200, { data: { step: 'completed', purchase: { id: 'pur_pro_1' } } });
     return send(404, { message: 'produit introuvable' });
   });
@@ -127,6 +130,8 @@ async function main() {
     r = await jsonBody(base + '/api/checkout', { product: 'code', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com' });
     body = await r.json().catch(() => ({}));
     ok(r.status === 422, 'produit refusé par Chariow → 422 relayé', 'statut ' + r.status);
+    ok(/déjà utilisée/.test(body.error || ''), 'le message exact de Chariow est relayé (plus de « informations incomplètes »)', JSON.stringify(body));
+    ok(body.field === 'email', 'le champ fautif est identifié', JSON.stringify(body.field));
 
     r = await jsonBody(base + '/api/checkout', { product: 'protocole', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com' });
     body = await r.json();

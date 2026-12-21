@@ -38,8 +38,12 @@ const config = {
   /* Où joindre l'API. Surchargeable pour les tests (CHARIOW_API_BASE). */
   apiBase: (clean(process.env.CHARIOW_API_BASE) || 'https://api.chariow.com/v1').replace(/\/+$/, ''),
   apiKey: clean(process.env.CHARIOW_API_KEY),
-  webhookSecret: clean(process.env.CHARIOW_WEBHOOK_SECRET),
-  currency: clean(process.env.CHARIOW_CURRENCY) || 'XAF',
+  /* Le secret du Pulse s'appelle CHARIOW_WEBHOOK_SECRET dans notre doc et
+     CHARIOW_PULSE_SECRET dans le tableau de bord Chariow : on accepte les deux. */
+  webhookSecret: clean(process.env.CHARIOW_WEBHOOK_SECRET) || clean(process.env.CHARIOW_PULSE_SECRET),
+  /* Devise : vide par défaut — on laisse Chariow facturer dans la devise du
+     produit. Envoyer une devise que le compte ne gère pas provoque un 422. */
+  currency: clean(process.env.CHARIOW_CURRENCY),
   publicBase,
   products,
 

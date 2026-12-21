@@ -91,9 +91,11 @@ async function createCheckout(input) {
   const payload = {
     product_id: p.id,
     email,
-    payment_currency: cfg.currency,
     custom_metadata: { offre: input.product, source: String(input.origin || 'site').slice(0, 40) },
   };
+  /* On n'envoie une devise que si elle est explicitement configurée : sinon
+     Chariow applique celle du produit, et il n'y a rien à contredire. */
+  if (cfg.currency) payload.payment_currency = cfg.currency;
   if (first) payload.first_name = first;
   if (last) payload.last_name = last;
   if (input.phone) {
@@ -121,11 +123,21 @@ async function createCheckout(input) {
   /* Chariow répond { data: { step, payment, purchase } } ; on accepte aussi
      la forme à plat pour ne pas casser si l'enveloppe change. */
   const d = (out.data && out.data.data) || out.data || {};
-  if (out.status === 429) throw fail(429, 'trop de tentatives', 'rate_limited', d);
-  if (out.status === 401 || out.status === 403) throw fail(502, 'clé Chariow refusée', 'bad_key', d);
-  if (out.status === 404) throw fail(502, 'produit introuvable chez Chariow', 'product_not_found', d);
-  if (out.status === 422) throw fail(422, firstMessage(d) || 'informations incomplètes', 'invalid', d);
-  if (out.status >= 400) throw fail(502, firstMessage(d) || 'paiement refusé par Chariow', 'chariow_error', d);
+  if (out.status >= 400) {
+    /* On garde une trace courte côté serveur : ni email, ni nom. */
+    console.error('[chariow] ' + out.status + ' ' + JSON.stringify(sanitize(d)).slice(0, 500));
+  }
+  if (out.status === 429) throw fail(429, 'trop de tentatives', 'rate_limited', { field: '' });
+  if (out.status === 401 || out.status === 403) throw fail(502, 'clé Chariow refusée', 'bad_key', { field: '' });
+  if (out.status === 404) throw fail(502, 'produit introuvable chez Chariow', 'product_not_found', { field: '' });
+  if (out.status === 422) {
+    const e = describeError(d);
+    throw fail(422, e.message || 'Chariow n\'a pas accepté ces informations.', 'invalid', { field: e.field });
+  }
+  if (out.status >= 400) {
+    const e = describeError(d);
+    throw fail(502, e.message || 'paiement refusé par Chariow', 'chariow_error', { field: e.field });
+  }
 
   const step = d.step || 'payment';
   const url = (d.payment && d.payment.checkout_url) || d.checkout_url || '';
@@ -136,14 +148,48 @@ async function createCheckout(input) {
   return { step, url, purchaseId, currency: (d.payment && d.payment.currency) || cfg.currency };
 }
 
-function firstMessage(d) {
-  if (!d) return '';
-  if (typeof d.message === 'string') return d.message.slice(0, 160);
-  if (Array.isArray(d.errors) && d.errors.length) {
-    const e = d.errors[0];
-    return String((e && (e.message || e.detail)) || '').slice(0, 160);
+/* Chariow répond au format Laravel : { message, errors: { champ: ["texte"] } }.
+   On en tire le premier message lisible ET le champ fautif, pour pouvoir
+   l'afficher tel quel et remettre le curseur dans le bon champ. */
+function describeError(d) {
+  const cut = (v) => (typeof v === 'string' ? v.trim().slice(0, 200) : '');
+  if (!d || typeof d !== 'object') return { message: '', field: '' };
+  if (d.errors && typeof d.errors === 'object' && !Array.isArray(d.errors)) {
+    const key = Object.keys(d.errors)[0];
+    if (key) {
+      const first = Array.isArray(d.errors[key]) ? d.errors[key][0] : d.errors[key];
+      const msg = cut(typeof first === 'string' ? first : (first && (first.message || first.detail)));
+      if (msg) return { message: msg, field: key };
+    }
   }
-  return '';
+  if (Array.isArray(d.errors) && d.errors.length) {
+    const e = d.errors[0] || {};
+    const msg = cut(typeof e === 'string' ? e : (e.message || e.detail));
+    if (msg) return { message: msg, field: cut(e.field || e.param) };
+  }
+  for (const k of ['error', 'message', 'detail']) {
+    const v = d[k];
+    if (typeof v === 'string' && v.trim()) return { message: cut(v), field: '' };
+    if (v && typeof v === 'object' && typeof v.message === 'string') return { message: cut(v.message), field: cut(v.field) };
+  }
+  if (typeof d.raw === 'string') return { message: cut(d.raw), field: '' };
+  return { message: '', field: '' };
+}
+
+/* Pour les journaux : les clés, jamais les valeurs personnelles. */
+function sanitize(d) {
+  const out = {};
+  const walk = (obj, depth) => {
+    if (!obj || typeof obj !== 'object' || depth > 2) return;
+    for (const k of Object.keys(obj).slice(0, 8)) {
+      const v = obj[k];
+      if (/email|name|phone|card|token|key/i.test(k)) out[k] = '[masqué]';
+      else if (v && typeof v === 'object') { out[k] = Array.isArray(v) ? '[liste]' : {}; walk(v, depth + 1); }
+      else out[k] = String(v).slice(0, 80);
+    }
+  };
+  walk(d, 0);
+  return out;
 }
 
 function fail(status, message, code, detail) {
@@ -163,4 +209,4 @@ function verifyPulse(rawBuffer, header, secret) {
   return { ok: crypto.timingSafeEqual(a, b), reason: crypto.timingSafeEqual(a, b) ? 'ok' : 'mismatch' };
 }
 
-module.exports = { cfg, json, redirect, readRaw, request, createCheckout, fail, verifyPulse, firstMessage };
+module.exports = { cfg, json, redirect, readRaw, request, createCheckout, fail, verifyPulse, describeError };

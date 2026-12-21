@@ -1241,7 +1241,7 @@ const form=document.querySelector('#checkout-form');try{const saved=localStorage
 form?.addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#checkout-status'),btn=form.querySelector('button');btn.disabled=true;status.textContent='Préparation de ta commande…';const data=new FormData(form);const mail=String(data.get('email')||'').trim();try{localStorage.setItem('kheops-email',mail)}catch{}
 try{const response=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product:id,first_name:data.get('first_name'),last_name:data.get('last_name'),email:mail,origin:'commande'})});const result=await response.json().catch(()=>({}))
 if(result&&result.checkout_url){const u=new URL(result.checkout_url,location.href);if(u.protocol!=='https:')throw Error('Lien de paiement invalide.');status.textContent='Redirection vers la page de paiement Chariow…';location.assign(u.href);return}
-if(!response.ok)throw Error(result.error||'Commande momentanément indisponible.')
+if(!response.ok){if(result.field&&form.elements[result.field]){const f=form.elements[result.field];f.focus();f.setAttribute('aria-invalid','true')}throw Error(result.error||'Commande momentanément indisponible.')}
 if(result.step==='completed')status.textContent='Ta commande gratuite est confirmée. Vérifie ton email ou ton espace client Chariow.'
 else if(result.step==='already_purchased')status.textContent='Tu possèdes déjà ce guide. Retrouve-le dans ton espace client Chariow.'
 else throw Error('Réponse inattendue. Contacte-nous.')}catch(err){status.textContent=err.message||'Service indisponible. Réessaie bientôt.'}finally{btn.disabled=false}});

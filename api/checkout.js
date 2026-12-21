@@ -81,9 +81,15 @@ module.exports = async function checkout(req, res) {
     if (code === 429) {
       return json(res, 429, { error: 'Trop de tentatives. Attends une minute.' }, { 'Retry-After': '60' });
     }
-    if (code === 422) return json(res, 422, { error: e.message || 'Informations incomplètes.' });
+    if (code === 422) {
+      return json(res, 422, {
+        error: e.message || 'Chariow n\'a pas accepté ces informations.',
+        field: (e.detail && e.detail.field) || '',
+        code: 'invalid',
+      });
+    }
     if (code === 503) return json(res, 503, { error: 'Le paiement est en cours de configuration. Réessaie bientôt.' });
-    return json(res, 502, { error: 'Le service de paiement est momentanément indisponible.' });
+    return json(res, 502, { error: e.message || 'Le service de paiement est momentanément indisponible.', code: e.code || 'chariow' });
   }
 };
 
