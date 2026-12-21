@@ -1513,3 +1513,20 @@ Il quitte le bas du formulaire pour passer **au-dessus des champs**, dans un enc
 - `check-form.js` : **39 contrôles** dans un vrai navigateur (Chromium), dont 7 emails refusés un par un, la correction en un clic, la longueur par pays, l'absence de débordement en 390 px et zéro erreur JS.
 - `check-pay.js` : **47 contrôles** (pays, longueur, champ piège, chiffres dans le prénom).
 - `verify.sh` gagne une étape **10. Formulaire d'achat** ; la livraison reste « Livrable OK ». `?v=91`.
+
+### v91 en ligne (vérifié le 18 décembre 2026)
+
+Production : `assets/js/app.js?v=91`, page `/index.html?page=commande&id=capital`.
+
+| Ce qui a été fait pour de vrai (Playwright sur la prod) | Résultat |
+| --- | --- |
+| Email `awa.diallo@gmial.com` (faute de frappe) | « Cette adresse ressemble à une faute de frappe. » + bouton **Utiliser awa.diallo@gmail.com** ; le clic remplace bien la valeur |
+| `0700000000` avec pays Cameroun | « Un numéro Cameroun commence par 2 ou 6 (exemple : 6 54 17 27 03). » |
+| Même numéro après choix « Côte d'Ivoire +225 » | erreur effacée, champ accepté |
+| Prénom / nom corrects | coche verte, fond du champ rassurant |
+| Formulaire complet → « Continuer vers le paiement » | ouvre `https://checkout.orqex.com/cs_…?country=CM&phone=654172703` |
+| Écran 390 px, formulaire vide envoyé | quatre messages sous les champs, récapitulatif en haut, **0 px de débordement** |
+| Erreurs JavaScript | 0 |
+| `node check-live.js` | 26 contrôles ✓ (GA4 intact, chemins, titres) |
+
+Captures : `captures-v91/commande-1440.png`, `commande-erreurs-1440.png`, `commande-390.png`, `commande-erreurs-390.png`, `en-ligne-commande-1440.png`, `en-ligne-erreurs-1440.png`, `en-ligne-erreurs-390.png`, `en-ligne-passerelle-1440.png`.
