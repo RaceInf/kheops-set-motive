@@ -141,43 +141,80 @@ async function main() {
     ok(last && last.body.custom_metadata && last.body.custom_metadata.offre === 'capital', 'custom_metadata.offre présent');
     ok(last && /kheops-set\.test/.test(last.body.redirect_url || ''), 'redirect_url de retour configurée');
 
-    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'D', email: 'pas-un-email', phone: '654172703' });
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'pas-un-email', phone: '654172703' });
     ok(r.status === 400, 'email invalide refusé (400)', 'statut ' + r.status);
 
-    r = await jsonBody(base + '/api/checkout', { product: 'zzz', first_name: 'A', last_name: 'B', email: 'a@b.co', phone: '654172703' });
+    r = await jsonBody(base + '/api/checkout', { product: 'zzz', first_name: 'A', last_name: 'Bamba', email: 'a@b.co', phone: '654172703' });
     ok(r.status === 400, 'produit inconnu refusé (400)', 'statut ' + r.status);
 
-    r = await jsonBody(base + '/api/checkout', { product: 'code', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com', phone: '654172703' });
+    r = await jsonBody(base + '/api/checkout', { product: 'code', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '654172703' });
     body = await r.json().catch(() => ({}));
     ok(r.status === 422, 'produit refusé par Chariow → 422 relayé', 'statut ' + r.status);
     ok(/déjà utilisée/.test(body.error || ''), 'le message exact de Chariow est relayé (plus de « informations incomplètes »)', JSON.stringify(body));
     ok(body.field === 'email', 'le champ fautif est identifié', JSON.stringify(body.field));
 
-    r = await jsonBody(base + '/api/checkout', { product: 'protocole', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com', phone: '654172703' });
+    r = await jsonBody(base + '/api/checkout', { product: 'protocole', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '654172703' });
     body = await r.json();
     ok(r.status === 200 && body.step === 'completed', 'guide gratuit : step completed', JSON.stringify(body));
 
     /* ce que Chariow exige vraiment part bien dans la requête */
     const sent = seenRequests[seenRequests.length - 1].body;
-    ok(sent.first_name === 'Awa' && sent.last_name === 'D', 'prénom et nom transmis à Chariow');
+    ok(sent.first_name === 'Awa' && sent.last_name === 'Diallo', 'prénom et nom transmis à Chariow');
     ok(sent.phone && sent.phone.number === '654172703' && sent.phone.country_code === 'CM',
       'téléphone transmis au format attendu { number, country_code }', JSON.stringify(sent.phone));
 
     /* téléphone oublié côté formulaire : refus net, en français, sans appeler Chariow */
     const avant = seenRequests.length;
-    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com' });
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com' });
     body = await r.json();
     ok(r.status === 400 && body.field === 'phone' && /téléphone/i.test(body.error || ''),
       'sans téléphone : message clair et champ désigné', JSON.stringify(body));
     ok(seenRequests.length === avant, 'sans téléphone : aucun appel inutile à Chariow');
 
-    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: '', last_name: 'D', email: 'awa@mail.com', phone: '654172703' });
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: '', last_name: 'Diallo', email: 'awa@mail.com', phone: '654172703' });
     body = await r.json();
     ok(r.status === 400 && body.field === 'first_name' && /prénom/i.test(body.error || ''),
       'sans prénom : message clair et champ désigné', JSON.stringify(body));
 
+    /* le pays choisi compte : la longueur du numéro est vérifiée pays par pays */
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '070000000000', country_code: 'CI' });
+    body = await r.json();
+    ok(r.status === 400 && body.field === 'phone' && /Ivoire/.test(body.error || ''),
+      'numéro camerounais envoyé avec le pays Côte d’Ivoire : refusé, pays nommé', JSON.stringify(body));
+
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '0700000000', country_code: 'CI' });
+    ok(r.status === 200, 'numéro ivoirien de 10 chiffres accepté', 'statut ' + r.status);
+
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '65417270', country_code: 'CM' });
+    body = await r.json();
+    ok(r.status === 400 && body.field === 'phone' && /Cameroun/.test(body.error || '') && /9/.test(body.error || ''),
+      'numéro camerounais trop court : le nombre de chiffres est dit', JSON.stringify(body));
+
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '654172703', country_code: 'ZZ' });
+    body = await r.json();
+    ok(r.status === 400 && body.field === 'country_code', 'pays inconnu refusé (country_code)', JSON.stringify(body));
+
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa2', last_name: 'Diallo', email: 'awa@mail.com', phone: '654172703' });
+    body = await r.json();
+    ok(r.status === 400 && body.field === 'first_name' && /chiffres/.test(body.error || ''),
+      'prénom contenant un chiffre refusé', JSON.stringify(body));
+
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@gmail', phone: '654172703' });
+    body = await r.json();
+    ok(r.status === 400 && body.field === 'email' && /point/.test(body.error || ''),
+      'email sans point dans le domaine refusé, avec la raison', JSON.stringify(body));
+
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@@mail.com', phone: '654172703' });
+    body = await r.json();
+    ok(r.status === 400 && body.field === 'email' && /deux @/.test(body.error || ''),
+      'email avec deux @ refusé, avec la raison', JSON.stringify(body));
+
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '654172703', ap_hp: 'robot' });
+    body = await r.json();
+    ok(r.status === 400 && /refusé/.test(body.error || ''), 'champ piège rempli : envoi refusé', JSON.stringify(body));
+
     /* refus de Chariow portant sur un champ imbriqué : traduit et relié au bon champ */
-    r = await jsonBody(base + '/api/checkout', { product: 'code', first_name: 'Awa', last_name: 'D', email: 'tel@mail.com', phone: '654172703' });
+    r = await jsonBody(base + '/api/checkout', { product: 'code', first_name: 'Awa', last_name: 'Diallo', email: 'tel@mail.com', phone: '654172703' });
     body = await r.json();
     ok(r.status === 422 && body.field === 'phone' && /chiffres/i.test(body.error || ''),
       'refus Chariow sur phone.number : traduit et relié au champ téléphone', JSON.stringify(body));
@@ -287,7 +324,7 @@ async function main() {
       'produit non branché : retour à la page de commande');
 
     r = await jsonBody('http://127.0.0.1:' + port2 + '/api/checkout', {
-      product: 'capital', first_name: 'Awa', last_name: 'D', email: 'awa@mail.com', phone: '654172703',
+      product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '654172703',
     });
     const body = await r.json();
     ok(r.status === 200 && body.step === 'direct' && /chariow\.com/.test(body.checkout_url || ''),

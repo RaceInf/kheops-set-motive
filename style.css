@@ -3185,3 +3185,72 @@ body.menu-locked{overflow:hidden}
 /* ---------- v86 · bandeau d'état sur la page de commande ---------- */
 .checkout-note{margin:0 0 18px;padding:13px 15px;border-radius:14px;border:1px solid #eadfc4;background:#fbf5e6;color:#3b3226;font-size:13.5px;line-height:1.5}
 .checkout-note b{display:block;margin-bottom:2px;font-family:var(--font-head,inherit);font-size:14px;letter-spacing:-.01em}
+
+/* ==========================================================================
+   v91 · formulaire de commande : vérification et lisibilité
+   Rien ne grossit : c'est le contraste, l'encadrement et la couleur qui
+   attirent l'œil sur le message « pourquoi ces informations ».
+   ========================================================================== */
+
+/* ---------- le message à faire remarquer ---------- */
+.co-why{position:relative;display:grid;grid-template-columns:34px 1fr;gap:13px;align-items:start;
+  margin:2px 0 4px;padding:15px 17px 15px 19px;border-radius:14px;overflow:hidden;
+  border:1px solid #e3cf9f;background:linear-gradient(180deg,#fdf7e9,#faf0d9);
+  box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(150,118,60,.09)}
+.co-why::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;
+  background:linear-gradient(180deg,#d3ac63,#a97f36)}
+.co-why-i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  background:#171817;color:#f3dcab;box-shadow:0 4px 10px rgba(23,24,23,.18)}
+.co-why-i svg{width:18px;height:18px;stroke-width:2;color:#f7e6bb}
+.co-why b{display:block;margin:0 0 3px;font-family:var(--font-head,inherit);font-size:11px;
+  font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#8a6a2f}
+.co-why span{display:block;font-size:13px;line-height:1.55;color:#4a3d28}
+.co-why strong{font-weight:700;color:#2b2117}
+
+/* ---------- champs, erreurs, état correct ---------- */
+.co-field{display:grid;gap:7px}
+.co-field>label{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#2b2b28;line-height:1.4}
+.co-field input,.co-field select{border:1px solid #deddd5;border-radius:9px;background:#fff;padding:13px;
+  font:inherit;font-size:15px;color:#1b1c1a;width:100%;transition:border-color .15s,box-shadow .15s,background .15s}
+.co-field input::placeholder{color:#a9aaa4}
+.co-field input:focus,.co-field select:focus{outline:none;border-color:#b38d4e;box-shadow:0 0 0 3px rgba(179,141,78,.18)}
+.co-field.is-bad input,.co-field.is-bad select{border-color:#c0402f;background:#fff7f5;box-shadow:0 0 0 3px rgba(192,64,47,.12)}
+.co-field.is-ok input{border-color:#3c7d5e;background:#f8fdfa}
+.co-field.is-ok .co-tick{opacity:1;transform:scale(1)}
+.co-tick{width:15px;height:15px;color:#3c7d5e;opacity:0;transform:scale(.6);transition:.18s;margin-left:6px;vertical-align:-2px}
+.co-err{display:grid;grid-template-columns:15px 1fr;gap:7px;align-items:start;margin:0;font-size:12.5px;
+  line-height:1.45;color:#9c2c1c;font-weight:600}
+.co-err[hidden]{display:none}
+.co-err svg{width:15px;height:15px;margin-top:1px}
+.co-err button{grid-column:2;justify-self:start;margin-top:2px;padding:6px 10px;border-radius:8px;
+  border:1px solid #d9c79c;background:#fffdf7;color:#6c5322;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.co-err button:hover{background:#fbf3e0}
+.co-hint{margin:0;font-size:11.5px;line-height:1.45;color:#8d8e88}
+
+/* téléphone : indicatif + numéro sur une ligne */
+.co-phone{display:grid;grid-template-columns:minmax(0,40%) minmax(0,60%);gap:8px}
+.co-phone select{appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888a84' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;background-size:11px;font-size:14px}
+.co-phone input{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+/* ---------- récapitulatif d'erreurs, en haut du formulaire ---------- */
+.co-alert{display:grid;grid-template-columns:16px 1fr;gap:9px;align-items:start;margin:0;padding:12px 14px;
+  border-radius:12px;border:1px solid #e7b6ad;background:#fdeeeb;color:#8f2718;font-size:12.5px;
+  line-height:1.5;font-weight:600}
+.co-alert[hidden]{display:none}
+.co-alert svg{width:16px;height:16px;margin-top:1px}
+
+/* ---------- champ piège : invisible pour l'humain, pas pour un robot ---------- */
+.co-trap{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+
+@media(max-width:420px){
+  /* sur un téléphone, l'icône reste à gauche du texte : empilée, l'encadré
+     prenait un tiers de l'écran avant le premier champ */
+  .co-why{grid-template-columns:28px 1fr;gap:8px;padding:13px 14px 13px 16px}
+  .co-why-i{width:28px;height:28px}
+  .co-why-i svg{width:15px;height:15px}
+  /* le nom du pays ne doit pas être tronqué : sur un téléphone, l'indicatif
+     passe au-dessus du numéro, chacun sur toute la largeur */
+  .co-phone{grid-template-columns:1fr;gap:7px}
+  .co-phone select{font-size:13.5px}
+}

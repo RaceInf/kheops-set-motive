@@ -1466,3 +1466,50 @@ Production : `https://kheops-set-raceinferieure-3364s-projects.vercel.app`, `ass
 | Parcours navigateur (Playwright) | 0 erreur JS, champs `first_name,last_name,email,phone`, focus remis sur le téléphone quand il manque |
 
 Captures : `captures-v90/en-ligne-commande-1440.png`, `en-ligne-commande-390.png`, `en-ligne-passerelle-1440.png`, `commande-erreur-1440.png`.
+
+## v91 — le formulaire vérifie le remplissage, et le dit
+
+Demande du client : un formulaire « vraiment parfait » au niveau de la vérification et de la sécurité, qui tienne compte des **plusieurs pays** d'où viennent les acheteurs, et un message « pourquoi ces informations » qui se remarque — **sans grossir la police**.
+
+### 1. Ce qui est vérifié, et où
+
+Les mêmes règles existent **deux fois** : dans le navigateur (retour immédiat) et dans `api/checkout.js` (personne ne peut contourner la page en appelant la route directement). `check-form.js` vérifie que les deux listes de pays ne divergent pas.
+
+| Champ | Ce qui est refusé | Ce que la personne lit |
+| --- | --- | --- |
+| Prénom / Nom | vide, 1 lettre, plus de 50, un chiffre, un symbole | « Le prénom ne contient pas de chiffres. » — tirets et apostrophes acceptés (`N’Guessan-Diallo`) |
+| Email | espace, `@` manquant, deux `@`, point en trop, domaine sans point, terminaison d'une lettre, caractère interdit | le message nomme la faute exacte, pas « email invalide » |
+| Email (faute de frappe) | `gmial.com`, `gmail.co`, `hotmial.com`, `yaho.com`, `outlok.com`, `icloud.con`… (29 domaines) | « Cette adresse ressemble à une faute de frappe. » + **bouton « Utiliser awa@gmail.com »** en un clic |
+| Téléphone | numéro trop court/long **pour le pays choisi**, même chiffre répété, préfixe impossible | « Un numéro Cameroun compte 9 chiffres (exemple : 6 54 17 27 03). » |
+| Anti-robot | champ piège invisible (`ap_hp`) rempli | « Envoi refusé. Recharge la page et réessaie. » |
+
+**38 pays** avec indicatif et longueur attendue : Cameroun (défaut), Côte d'Ivoire, Sénégal, Mali, Burkina, Bénin, Togo, Guinée, Gabon, Congo, RD Congo, Tchad, Centrafrique, Rwanda, Nigeria, Ghana, Kenya, Maroc, Algérie, Tunisie, France, Belgique, Suisse, Luxembourg, Canada, États-Unis, Haïti, Brésil, Royaume-Uni, Allemagne, Espagne, Italie, Portugal, Pays-Bas, Chine, Inde, Émirats, Arabie saoudite. Un numéro saisi avec l'indicatif (`+237 654…`) ou avec le zéro initial (France, Côte d'Ivoire) est reconnu et nettoyé.
+
+### 2. Comment l'erreur est signalée (les gens ne lisent pas)
+
+Quatre niveaux, sans agressivité :
+
+1. **Sous le champ** : fond rosé, bordure rouge, icône triangle et une phrase qui dit quoi corriger — reliée au champ par `aria-describedby`.
+2. **Curseur remis** dans le premier champ fautif, avec `aria-invalid` et défilement doux jusqu'à lui.
+3. **Récapitulatif en haut du formulaire** (`role="alert"`) : « Deux informations à corriger : nom, téléphone. »
+4. **Marque verte** dès qu'un champ devient correct (la personne sait qu'elle avance).
+
+Le bouton **reste actif** : un bouton grisé laisse croire que le site est cassé. Et une panne réseau affiche « Connexion interrompue : rien n'a été débité » — jamais une faute de saisie inventée.
+
+### 3. Le message « pourquoi ces informations »
+
+Il quitte le bas du formulaire pour passer **au-dessus des champs**, dans un encadré qui se distingue sans grossir :
+
+- fond crème dégradé qui tranche sur le panneau, **filet vertical or de 4 px** à gauche ;
+- pastille noire avec un cadenas ;
+- intitulé en petites capitales espacées : **POURQUOI CES QUATRE INFORMATIONS ?** ;
+- phrases clés en gras : *directement chez Chariow*, *éditer ton reçu*, *t'envoyer le PDF*, *aucune donnée de carte* ;
+- et la police reste à **13 px**, plus petite que le corps de texte des champs : c'est le contraste qui attire l'œil, pas la taille.
+
+`check-form.js` mesure tout ça : le fond diffère du panneau, le filet fait 4 px, la police ne dépasse pas 14 px, et l'encadré est bien **avant** les champs.
+
+### Contrôles
+
+- `check-form.js` : **39 contrôles** dans un vrai navigateur (Chromium), dont 7 emails refusés un par un, la correction en un clic, la longueur par pays, l'absence de débordement en 390 px et zéro erreur JS.
+- `check-pay.js` : **47 contrôles** (pays, longueur, champ piège, chiffres dans le prénom).
+- `verify.sh` gagne une étape **10. Formulaire d'achat** ; la livraison reste « Livrable OK ». `?v=91`.

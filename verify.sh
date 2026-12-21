@@ -98,7 +98,17 @@ if grep -q 'assets/web/[a-z0-9-]*\.webp' /home/user/kheops-livres.html; then
 fi
 ok "11 autonomes écrits, toutes les images sont inlinées"
 
-echo "10. Dossier de déploiement Vercel"
+echo "10. Formulaire d'achat (vérification du remplissage, 390 px)"
+out9=$(node check-form.js 2>&1)
+if echo "$out9" | grep -q "formulaire vérifié"; then
+  ok "check-form.js : remplissage vérifié ($(echo "$out9" | grep -c '✓') contrôles)"
+else
+  ko "check-form.js a échoué — le formulaire laisserait passer une saisie fausse"
+  echo "$out9" | grep '✗' | tail -12
+  exit 1
+fi
+
+echo "11. Dossier de déploiement Vercel"
 python3 build-deploy.py | head -1
 out6=$(node check-dist.js 2>&1)
 if echo "$out6" | grep -q "dossier de déploiement vérifié"; then

@@ -937,7 +937,7 @@ function checkout(){
   const note=etat==='retour'?`<p class="checkout-note" role="status"><b>Paiement transmis à Chariow.</b> La confirmation arrive par email dans les secondes qui suivent ; le PDF part à la même adresse. Rien reçu d'ici une heure ? Écris-nous.</p>`
     :etat==='recu'?`<p class="checkout-note" role="status"><b>Commande confirmée.</b> Le guide est déjà parti sur ton adresse email.</p>`
     :etat==='deja'?`<p class="checkout-note" role="status"><b>Tu possèdes déjà ce guide.</b> Retrouve-le dans ton espace client Chariow, ou écris-nous et on te le renvoie.</p>`:'';
-  return `<section class="section checkout"><div><span class="eyebrow">Ta commande</span><h1>Encore un pas<br>et tu y es.</h1><p>Remplis tes informations. Le paiement, si nécessaire, sera traité sur la page sécurisée de Chariow.</p><a href="${bookUrl(b)}">${ic('arrowL')} Retour au guide</a></div><div class="checkout-panel">${note}<div class="checkout-product"><img src="${b.image}" alt=""><div><small>TON GUIDE</small><h3>${b.title}</h3><strong>${price(b)}</strong></div></div><form id="checkout-form" novalidate><label>Prénom<input name="first_name" autocomplete="given-name" required maxlength="50" aria-describedby="checkout-help"></label><label>Nom<input name="last_name" autocomplete="family-name" required maxlength="50"></label><label>Adresse email<input name="email" type="email" inputmode="email" autocomplete="email" required maxlength="160" placeholder="nom@domaine.com"></label><label>Téléphone (WhatsApp)<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="6 54 17 27 03"></label><button class="pill gold" type="submit">${b.price?'Continuer vers le paiement':'Obtenir le guide'}</button><p id="checkout-help">Ces quatre informations partent directement chez Chariow : elles servent à éditer ton reçu et à t'envoyer le PDF. Rien d'autre n'est demandé.</p><p>Le prix final et la devise de débit sont fixés par Chariow au moment du paiement. Les conversions affichées ici sont indicatives.</p><p role="status" id="checkout-status" aria-live="polite"></p></form></div></section>`;
+  return `<section class="section checkout"><div><span class="eyebrow">Ta commande</span><h1>Encore un pas<br>et tu y es.</h1><p>Remplis tes informations. Le paiement, si nécessaire, sera traité sur la page sécurisée de Chariow.</p><a href="${bookUrl(b)}">${ic('arrowL')} Retour au guide</a></div><div class="checkout-panel">${note}<div class="checkout-product"><img src="${b.image}" alt=""><div><small>TON GUIDE</small><h3>${b.title}</h3><strong>${price(b)}</strong></div></div><form id="checkout-form" novalidate><p class="co-why" id="checkout-why"><span class="co-why-i" aria-hidden="true">${ic('lock')}</span><span><b>Pourquoi ces quatre informations&nbsp;?</b>Prénom, nom, email et téléphone partent <strong>directement chez Chariow</strong>, notre encaisseur&nbsp;: ils servent à <strong>éditer ton reçu</strong> et à <strong>t'envoyer le PDF</strong>. Rien d'autre n'est demandé et <strong>aucune donnée de carte</strong> ne passe par ce site.</span></p><p class="co-alert" id="checkout-alert" role="alert" hidden></p><div class="co-field" data-field="first_name"><label for="co-first_name">Prénom${tick()}</label><input id="co-first_name" name="first_name" autocomplete="given-name" enterkeyhint="next" spellcheck="false" required maxlength="50" aria-describedby="co-first_name-err"><p class="co-err" id="co-first_name-err" hidden></p></div><div class="co-field" data-field="last_name"><label for="co-last_name">Nom${tick()}</label><input id="co-last_name" name="last_name" autocomplete="family-name" enterkeyhint="next" spellcheck="false" required maxlength="50" aria-describedby="co-last_name-err"><p class="co-err" id="co-last_name-err" hidden></p></div><div class="co-field" data-field="email"><label for="co-email">Adresse email${tick()}</label><input id="co-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" required maxlength="160" placeholder="nom@domaine.com" aria-describedby="co-email-err"><p class="co-err" id="co-email-err" hidden></p></div><div class="co-field" data-field="phone"><label for="co-phone">Téléphone (WhatsApp)${tick()}</label><div class="co-phone"><select id="co-country" name="country_code" aria-label="Indicatif du pays">${countryOptions()}</select><input id="co-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" enterkeyhint="done" required maxlength="20" placeholder="6 54 17 27 03" aria-describedby="co-phone-err co-phone-hint"></div><p class="co-hint" id="co-phone-hint">${phoneHint('CM')}</p><p class="co-err" id="co-phone-err" hidden></p></div><div class="co-trap" aria-hidden="true"><label for="co-ap_hp">Ne pas remplir<input id="co-ap_hp" name="ap_hp" tabindex="-1" autocomplete="off"></label></div><button class="pill gold" type="submit">${b.price?'Continuer vers le paiement':'Obtenir le guide'}</button><p class="co-hint">Le prix final et la devise de débit sont fixés par Chariow au moment du paiement. Les conversions affichées ici sont indicatives.</p><p role="status" id="checkout-status" aria-live="polite"></p></form></div></section>`;
 }
 function aide(){
   const wa='https://wa.me/237654172703?text='+encodeURIComponent('Bonjour Kheops Set, j’ai une question sur une commande.');
@@ -1237,23 +1237,7 @@ document.addEventListener('click',event=>{
 const carousel=document.querySelector('#carousel');document.querySelector('#prev')?.addEventListener('click',()=>carousel.scrollBy({left:-350,behavior:'smooth'}));document.querySelector('#next')?.addEventListener('click',()=>carousel.scrollBy({left:350,behavior:'smooth'}));
 if('IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const o=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');o.unobserve(e.target)}}),{threshold:.08});document.querySelectorAll('.reveal').forEach(el=>o.observe(el))}
 let rates=null,current='XAF';const select=document.querySelector('#currency');async function changeCurrency(){current=select.value;try{localStorage.setItem('kheops-currency',current)}catch{}if(!rates){try{const r=await fetch('https://api.frankfurter.dev/v2/rates?base=XAF&quotes=EUR,USD',{signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();rates=Object.fromEntries((await r.json()).filter(x=>['EUR','USD'].includes(x.quote)&&x.rate>0).map(x=>[x.quote,x]))}catch{rates=null}}document.querySelectorAll('.price-num').forEach(e=>{const x=Number(e.dataset.xaf);e.textContent=(current==='XAF'||!rates?.[current]?new Intl.NumberFormat('fr-FR').format(x):'≈ '+new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(x*rates[current].rate)).replace(/[\u202f\u00a0]/g,' ')});document.querySelectorAll('.price-cur').forEach(e=>{e.textContent=current==='XAF'||!rates?.[current]?'FCFA':current});document.querySelectorAll('.price').forEach(e=>{const x=Number(e.dataset.xaf);e.textContent=(x===0?'Gratuit':current==='XAF'||!rates?.[current]?new Intl.NumberFormat('fr-FR').format(x)+' FCFA':'≈ '+new Intl.NumberFormat('fr-FR',{style:'currency',currency:current}).format(x*rates[current].rate)).replace(/[\u202f\u00a0]/g,' ')});{const rateInfo=document.querySelector('#rate-info');if(rateInfo)rateInfo.textContent=current==='XAF'?'Prix en XAF. Conversions indicatives.':rates?.[current]?`Taux indicatif du ${rates[current].date} · Frankfurter · Tu paies dans ta devise.`:'Taux indisponible. Prix affichés en XAF.'}{const L=document.querySelector('.dev-legend');if(L){const F=(v,c)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:c,currencyDisplay:'narrowSymbol',maximumFractionDigits:c==='XAF'?0:2}).format(v).replace(/[\u202f\u00a0]/g,' ');const put=(k,txt)=>{const e=L.querySelector('[data-dev-'+k+']');if(e){e.textContent=txt;e.classList.toggle('is-off',txt==='—')}};put('xaf',F(7990,'XAF').replace('XAF','FCFA'));put('eur',rates?.EUR?'≈ '+F(7990*rates.EUR.rate,'EUR'):'—');put('usd',rates?.USD?'≈ '+F(7990*rates.USD.rate,'USD'):'—')}}}try{let s=localStorage.getItem('kheops-currency');if(['XAF','EUR','USD'].includes(s))select.value=s}catch{}select.addEventListener('change',changeCurrency);changeCurrency();
-const form=document.querySelector('#checkout-form');try{const fromUrl=routes.get('e')||'';const saved=fromUrl||localStorage.getItem('kheops-email');if(form&&saved&&!form.email.value)form.email.value=saved;const who=JSON.parse(localStorage.getItem('kheops-client')||'{}');if(form){if(who.first_name&&!form.first_name.value)form.first_name.value=who.first_name;if(who.last_name&&!form.last_name.value)form.last_name.value=who.last_name;if(who.phone&&!form.phone.value)form.phone.value=who.phone}}catch{}
-const markField=(name,on)=>{const f=form?.elements[name];if(!f)return;if(on)f.setAttribute('aria-invalid','true');else f.removeAttribute('aria-invalid')};
-const showFieldError=(name,msg)=>{const status=document.querySelector('#checkout-status');const f=form?.elements[name];status.textContent=msg;if(f){f.focus();markField(name,true)}return false};
-form?.addEventListener('input',e=>{if(e.target&&e.target.name)markField(e.target.name,false)});
-form?.addEventListener('submit',async e=>{e.preventDefault();const status=document.querySelector('#checkout-status'),btn=form.querySelector('button');const data=new FormData(form);const mail=String(data.get('email')||'').trim();const prenom=String(data.get('first_name')||'').trim();const nom=String(data.get('last_name')||'').trim();const tel=String(data.get('phone')||'').trim();const chiffres=tel.replace(/\D/g,'');
-/* on vérifie tout de suite, avec le même texte que le serveur : pas d'aller-retour inutile et jamais de message vague */
-if(!prenom){showFieldError('first_name','Indique ton prénom.');return}
-if(!nom){showFieldError('last_name','Indique ton nom.');return}
-if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mail)){showFieldError('email',"Cette adresse email n'est pas valide (exemple : nom@domaine.com).");return}
-if(chiffres.length<6||chiffres.length>15){showFieldError('phone','Ce numéro de téléphone ne semble pas complet (6 à 15 chiffres).');return}
-btn.disabled=true;status.textContent='Préparation de ta commande…';try{localStorage.setItem('kheops-email',mail);localStorage.setItem('kheops-client',JSON.stringify({first_name:prenom,last_name:nom,phone:tel}))}catch{}
-try{const response=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product:id,first_name:prenom,last_name:nom,email:mail,phone:chiffres,country_code:'CM',origin:'commande'})});const result=await response.json().catch(()=>({}))
-if(result&&result.checkout_url){const u=new URL(result.checkout_url,location.href);if(u.protocol!=='https:')throw Error('Lien de paiement invalide.');status.textContent='Redirection vers la page de paiement Chariow…';location.assign(u.href);return}
-if(!response.ok){if(result.field&&form.elements[result.field]){const f=form.elements[result.field];f.focus();f.setAttribute('aria-invalid','true')}throw Error(result.error||'Commande momentanément indisponible.')}
-if(result.step==='completed')status.textContent='Ta commande gratuite est confirmée. Vérifie ton email ou ton espace client Chariow.'
-else if(result.step==='already_purchased')status.textContent='Tu possèdes déjà ce guide. Retrouve-le dans ton espace client Chariow.'
-else throw Error('Réponse inattendue. Contacte-nous.')}catch(err){status.textContent=err.message||'Service indisponible. Réessaie bientôt.'}finally{btn.disabled=false}});
+initCheckout();
 
 // Navigation flottante et texte progressif au défilement, avec accès réduit aux animations.
 // (l'ouverture en haut et les ancres sont gérées juste après le rendu)
@@ -2393,3 +2377,375 @@ if(featuresBento){
  },{threshold:.3});
  stages.forEach(s=>io.observe(s));
 })();
+
+/* ==========================================================================
+   v91 — vérification du formulaire d'achat, avant tout envoi.
+
+   Objectif : qu'une personne qui remplit mal — mauvais email, numéro d'un
+   autre pays, prénom avec des chiffres — le sache tout de suite, en français,
+   à côté du champ, avec le curseur remis au bon endroit. Le serveur refait
+   les mêmes vérifications : le navigateur n'est jamais cru sur parole.
+
+   Le site reçoit des acheteurs de plusieurs pays : l'indicatif se choisit,
+   et la longueur du numéro est vérifiée pays par pays.
+   ========================================================================== */
+
+function countries(){
+  return [
+    {c:'CM',n:'Cameroun',d:'+237',min:9,max:9,pre:/^[26]/,ex:'6 54 17 27 03'},
+    {c:'CI',n:'Côte d’Ivoire',d:'+225',min:8,max:10,ex:'07 00 00 00 00'},
+    {c:'SN',n:'Sénégal',d:'+221',min:9,max:9,pre:/^7/,ex:'77 000 00 00'},
+    {c:'ML',n:'Mali',d:'+223',min:8,max:8,ex:'70 00 00 00'},
+    {c:'BF',n:'Burkina Faso',d:'+226',min:8,max:8,ex:'70 00 00 00'},
+    {c:'BJ',n:'Bénin',d:'+229',min:8,max:10,ex:'97 00 00 00'},
+    {c:'TG',n:'Togo',d:'+228',min:8,max:8,ex:'90 00 00 00'},
+    {c:'GN',n:'Guinée',d:'+224',min:9,max:9,ex:'620 00 00 00'},
+    {c:'GA',n:'Gabon',d:'+241',min:8,max:9,ex:'06 00 00 00'},
+    {c:'CG',n:'Congo',d:'+242',min:9,max:9,ex:'06 000 00 00'},
+    {c:'CD',n:'RD Congo',d:'+243',min:9,max:9,ex:'81 000 00 00'},
+    {c:'TD',n:'Tchad',d:'+235',min:8,max:8,ex:'66 00 00 00'},
+    {c:'CF',n:'Centrafrique',d:'+236',min:8,max:8,ex:'70 00 00 00'},
+    {c:'RW',n:'Rwanda',d:'+250',min:9,max:9,ex:'78 000 00 00'},
+    {c:'NG',n:'Nigeria',d:'+234',min:10,max:10,ex:'80 0000 0000'},
+    {c:'GH',n:'Ghana',d:'+233',min:9,max:10,ex:'24 000 0000'},
+    {c:'KE',n:'Kenya',d:'+254',min:9,max:9,ex:'71 000 00 00'},
+    {c:'MA',n:'Maroc',d:'+212',min:9,max:9,pre:/^[67]/,ex:'6 00 00 00 00'},
+    {c:'DZ',n:'Algérie',d:'+213',min:9,max:9,ex:'5 00 00 00 00'},
+    {c:'TN',n:'Tunisie',d:'+216',min:8,max:8,ex:'20 000 000'},
+    {c:'FR',n:'France',d:'+33',min:9,max:9,ex:'6 00 00 00 00'},
+    {c:'BE',n:'Belgique',d:'+32',min:8,max:9,ex:'470 00 00 00'},
+    {c:'CH',n:'Suisse',d:'+41',min:9,max:9,ex:'76 000 00 00'},
+    {c:'LU',n:'Luxembourg',d:'+352',min:9,max:9,ex:'621 000 000'},
+    {c:'CA',n:'Canada',d:'+1',min:10,max:10,ex:'514 000 0000'},
+    {c:'US',n:'États-Unis',d:'+1',min:10,max:10,ex:'415 000 0000'},
+    {c:'HT',n:'Haïti',d:'+509',min:8,max:8,ex:'34 00 00 00'},
+    {c:'BR',n:'Brésil',d:'+55',min:10,max:11,ex:'11 90000 0000'},
+    {c:'GB',n:'Royaume-Uni',d:'+44',min:10,max:10,ex:'7400 000000'},
+    {c:'DE',n:'Allemagne',d:'+49',min:10,max:11,ex:'151 0000 0000'},
+    {c:'ES',n:'Espagne',d:'+34',min:9,max:9,ex:'600 000 000'},
+    {c:'IT',n:'Italie',d:'+39',min:9,max:10,ex:'320 000 0000'},
+    {c:'PT',n:'Portugal',d:'+351',min:9,max:9,ex:'910 000 000'},
+    {c:'NL',n:'Pays-Bas',d:'+31',min:9,max:9,ex:'6 0000 0000'},
+    {c:'CN',n:'Chine',d:'+86',min:11,max:11,ex:'130 0000 0000'},
+    {c:'IN',n:'Inde',d:'+91',min:10,max:10,ex:'90000 00000'},
+    {c:'AE',n:'Émirats arabes unis',d:'+971',min:9,max:9,ex:'50 000 0000'},
+    {c:'SA',n:'Arabie saoudite',d:'+966',min:9,max:9,ex:'50 000 0000'}
+  ];
+}
+
+function countryOf(code){
+  var list = countries();
+  for (var i = 0; i < list.length; i++) if (list[i].c === code) return list[i];
+  return list[0];
+}
+
+function countryOptions(){
+  return countries().map(function(c){
+    return '<option value="' + c.c + '"' + (c.c === 'CM' ? ' selected' : '') + '>' + c.n + ' ' + c.d + '</option>';
+  }).join('');
+}
+
+function phoneHint(code){
+  var c = countryOf(code);
+  var n = c.min === c.max ? String(c.min) : c.min + ' à ' + c.max;
+  return 'Exemple : ' + c.ex + ' — ' + n + ' chiffres, sans le ' + c.d + '.';
+}
+
+function tick(){ return ic('check', 'co-tick'); }
+
+function warnIcon(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 4.1 21 20H3z"/><path d="M12 9.6v4.6"/><path d="M12 17.2v.1"/></svg>';
+}
+
+/* ---------- règles de vérification (partagées avec api/checkout.js) ---------- */
+
+/* Les fautes de domaine les plus fréquentes : on les reconnaît pour proposer
+   la bonne adresse au lieu de refuser sèchement. */
+function emailFixes(){
+  return {
+    'gmial.com':'gmail.com','gmai.com':'gmail.com','gmil.com':'gmail.com','gmaill.com':'gmail.com',
+    'gmail.co':'gmail.com','gmail.con':'gmail.com','gmail.cm':'gmail.com','gmailcom':'gmail.com',
+    'gmail.fr':'gmail.com','gmail.om':'gmail.com','gnail.com':'gmail.com','gmaill.fr':'gmail.com',
+    'hotmial.com':'hotmail.com','hotmai.com':'hotmail.com','hotmail.con':'hotmail.com','hotmail.co':'hotmail.com',
+    'yaho.com':'yahoo.com','yahou.com':'yahoo.com','yahoo.con':'yahoo.com','yahoo.co':'yahoo.com',
+    'outlok.com':'outlook.com','outllok.com':'outlook.com','outlook.con':'outlook.com',
+    'icloud.con':'icloud.com','icloud.co':'icloud.com','iclod.com':'icloud.com',
+    'protonmai.com':'protonmail.com','proton.con':'proton.com','orange.con':'orange.fr','wanadoo.con':'wanadoo.fr'
+  };
+}
+
+function checkEmail(raw){
+  var v = String(raw == null ? '' : raw).replace(/[\u00a0\u202f\s]+/g, '').toLowerCase();
+  if (!v) return { ok:false, msg:'Indique ton adresse email : le guide arrive à cette adresse.' };
+  if (/[\s]/.test(String(raw))) return { ok:false, msg:'Il y a un espace dans l’adresse : retire-le.', fix:v };
+  if (v.length > 160) return { ok:false, msg:'Cette adresse est trop longue (160 caractères maximum).' };
+  var at = v.split('@');
+  if (at.length === 1) return { ok:false, msg:'Il manque le @ dans l’adresse (exemple : nom@domaine.com).' };
+  if (at.length > 2) return { ok:false, msg:'Il y a deux @ : il n’en faut qu’un seul.' };
+  var local = at[0], domain = at[1];
+  if (!local) return { ok:false, msg:'Il manque ton nom devant le @.' };
+  if (!domain) return { ok:false, msg:'Il manque le domaine après le @ (exemple : gmail.com).' };
+  if (/^\.|\.$|\.\./.test(local)) return { ok:false, msg:'Il y a un point en trop dans la partie avant le @.' };
+  if (domain.indexOf('.') === -1) return { ok:false, msg:'Il manque le point dans le domaine (exemple : gmail.com).' };
+  if (/^\.|\.$|\.\./.test(domain) || /^-|-$/.test(domain)) return { ok:false, msg:'Le domaine est écrit bizarrement : vérifie les points et les tirets.' };
+  if (domain.indexOf('_') !== -1) return { ok:false, msg:'Un domaine ne contient pas de tiret bas ( _ ).' };
+  var tld = domain.split('.').pop();
+  if (!/^[a-z]{2,24}$/.test(tld)) return { ok:false, msg:'La fin de l’adresse doit faire au moins deux lettres (exemple : .com, .fr, .cm).' };
+  if (!/^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/.test(local)) {
+    return { ok:false, msg:'Cette adresse contient un caractère qui n’existe pas dans un email (espace, virgule, accent…).' };
+  }
+  var fixes = emailFixes();
+  if (fixes[domain]) {
+    return {
+      ok:false,
+      msg:'Cette adresse ressemble à une faute de frappe.',
+      fix: local + '@' + fixes[domain]
+    };
+  }
+  return { ok:true, value:v };
+}
+
+function checkName(raw, what){
+  var v = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+  if (!v) return { ok:false, msg:'Indique ton ' + what + '.' };
+  if (v.length < 2) return { ok:false, msg:'Le ' + what + ' est trop court : deux lettres au minimum.' };
+  if (v.length > 50) return { ok:false, msg:'Le ' + what + ' est trop long (50 caractères maximum).' };
+  if (/[0-9]/.test(v)) return { ok:false, msg:'Le ' + what + ' ne contient pas de chiffres.' };
+  if (!/^[\p{L}\p{M}][\p{L}\p{M}\s'’.-]*$/u.test(v)) {
+    return { ok:false, msg:'Seules les lettres, les tirets et les apostrophes sont acceptés (pas de symbole).' };
+  }
+  return { ok:true, value:v };
+}
+
+function checkPhone(raw, code){
+  var c = countryOf(code);
+  var digits = String(raw == null ? '' : raw).replace(/[^0-9]/g, '');
+  if (!digits) return { ok:false, msg:'Indique ton numéro de téléphone : Chariow en a besoin pour la commande.' };
+  var dial = c.d.replace('+', '');
+  /* numéro saisi avec l'indicatif, ou avec le zéro initial du pays */
+  if (digits.length > c.max && digits.indexOf(dial) === 0) digits = digits.slice(dial.length);
+  if (digits.length === c.max + 1 && digits.charAt(0) === '0') digits = digits.slice(1);
+  var n = c.min === c.max ? String(c.min) : c.min + ' à ' + c.max;
+  if (digits.length < c.min || digits.length > c.max) {
+    return { ok:false, msg:'Un numéro ' + c.n + ' compte ' + n + ' chiffres (exemple : ' + c.ex + ').' };
+  }
+  if (/^([0-9])\1+$/.test(digits)) return { ok:false, msg:'Ce numéro ne peut pas être fait du même chiffre répété.' };
+  if (c.pre && !c.pre.test(digits)) {
+    return { ok:false, msg:'Un numéro ' + c.n + ' commence par ' + String(c.pre).replace(/[\^\$\/\[\]]/g, '').split('').join(' ou ') + ' (exemple : ' + c.ex + ').' };
+  }
+  return { ok:true, value:digits };
+}
+
+/* ---------- affichage des messages ---------- */
+
+function initCheckout(){
+  var form = document.querySelector('#checkout-form');
+  if (!form) return;
+
+  var status = document.querySelector('#checkout-status');
+  var alertBox = document.querySelector('#checkout-alert');
+  var btn = form.querySelector('button[type=submit]');
+  var pays = form.elements['country_code'];
+  var touched = {};
+
+  function box(name){ return form.querySelector('[data-field="' + name + '"]'); }
+  function input(name){ return form.elements[name]; }
+  function errBox(name){ return document.querySelector('#co-' + name + '-err'); }
+
+  function clear(name){
+    var b = box(name), e = errBox(name), f = input(name);
+    if (b) b.classList.remove('is-bad');
+    if (e) { e.hidden = true; e.textContent = ''; }
+    if (f) f.removeAttribute('aria-invalid');
+  }
+
+  function markOk(name, yes){
+    var b = box(name);
+    if (!b) return;
+    b.classList.toggle('is-ok', !!yes);
+  }
+
+  /* Un message sous le champ : icône, phrase précise, et si on peut deviner
+     la correction, un bouton qui l'applique en un clic. */
+  function fail(name, msg, fix){
+    var b = box(name), e = errBox(name), f = input(name);
+    if (b) { b.classList.add('is-bad'); b.classList.remove('is-ok'); }
+    if (f) f.setAttribute('aria-invalid', 'true');
+    if (!e) return;
+    e.hidden = false;
+    e.innerHTML = warnIcon() + '<span>' + msg + '</span>' +
+      (fix ? '<button type="button" data-use="' + name + '" data-value="' + fix.replace(/"/g, '&quot;') + '">Utiliser ' + fix + '</button>' : '');
+  }
+
+  function validate(name, quiet){
+    var v;
+    if (name === 'first_name') v = checkName(input('first_name').value, 'prénom');
+    else if (name === 'last_name') v = checkName(input('last_name').value, 'nom');
+    else if (name === 'email') v = checkEmail(input('email').value);
+    else if (name === 'phone') v = checkPhone(input('phone').value, pays.value);
+    else return { ok:true };
+    if (v.ok) { clear(name); markOk(name, !!String(input(name).value).trim()); return v; }
+    markOk(name, false);
+    if (!quiet) fail(name, v.msg, v.fix);
+    return v;
+  }
+
+  function hint(){
+    var h = document.querySelector('#co-phone-hint');
+    if (h) h.textContent = phoneHint(pays.value);
+  }
+
+  /* ---- pré-remplissage : email de l'adresse ou du dernier essai ---- */
+  try {
+    var fromUrl = routes.get('e') || '';
+    var saved = fromUrl || localStorage.getItem('kheops-email');
+    if (saved && !input('email').value) input('email').value = saved;
+    var who = JSON.parse(localStorage.getItem('kheops-client') || '{}');
+    if (who.first_name && !input('first_name').value) input('first_name').value = who.first_name;
+    if (who.last_name && !input('last_name').value) input('last_name').value = who.last_name;
+    if (who.phone && !input('phone').value) input('phone').value = who.phone;
+    if (who.country_code && pays.querySelector('option[value="' + who.country_code + '"]')) pays.value = who.country_code;
+  } catch (e) {}
+  hint();
+
+  /* ---- vérification au fil de la saisie, sans harceler ---- */
+  ['first_name', 'last_name', 'email', 'phone'].forEach(function(name){
+    var f = input(name);
+    if (!f) return;
+    f.addEventListener('blur', function(){
+      if (!String(f.value).trim()) { clear(name); markOk(name, false); return; }
+      touched[name] = true;
+      validate(name);
+    });
+    f.addEventListener('input', function(){
+      if (box(name) && box(name).classList.contains('is-bad')) validate(name);
+      else if (/^\S+@\S+\.\S{2,}$/.test(String(input('email').value)) && name === 'email') validate('email');
+      /* le champ était correct : on retire la marque dès qu'on le modifie */
+      if (name !== 'email' && !(box(name) && box(name).classList.contains('is-bad'))) markOk(name, false);
+    });
+  });
+
+  pays.addEventListener('change', function(){
+    hint();
+    if (String(input('phone').value).trim()) validate('phone');
+  });
+
+  /* ---- bouton « Utiliser … » sur une faute de domaine ---- */
+  form.addEventListener('click', function(ev){
+    var b = ev.target.closest ? ev.target.closest('button[data-use]') : null;
+    if (!b) return;
+    ev.preventDefault();
+    var name = b.getAttribute('data-use');
+    input(name).value = b.getAttribute('data-value');
+    validate(name);
+    input('phone').blur();
+    status.textContent = 'Adresse corrigée : vérifie-la, puis continue.';
+  });
+
+  /* ---- envoi ---- */
+  form.addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    if (form.dataset.busy === '1') return;
+
+    var champs = ['first_name', 'last_name', 'email', 'phone'];
+    var faux = [];
+    champs.forEach(function(name){
+      var v = validate(name, false);
+      if (!v.ok) faux.push(name);
+    });
+
+    if (faux.length) {
+      var noms = { first_name:'prénom', last_name:'nom', email:'email', phone:'téléphone' };
+      var liste = faux.map(function(n){ return noms[n]; }).join(', ');
+      if (alertBox) {
+        alertBox.hidden = false;
+        alertBox.innerHTML = warnIcon() + '<span>' +
+          (faux.length === 1 ? 'Une information à corriger' : 'Des informations à corriger (' + faux.length + ')') +
+          ' : ' + liste + '. Le détail est écrit sous chaque champ, en rouge.</span>';
+      }
+      var first = input(faux[0]);
+      first.focus();
+      if (first.scrollIntoView) first.scrollIntoView({ block:'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      status.textContent = '';
+      return;
+    }
+
+    if (alertBox) alertBox.hidden = true;
+
+    /* champ piège : seul un robot le remplit */
+    if (String(form.elements['ap_hp'] && form.elements['ap_hp'].value || '').trim()) {
+      status.textContent = 'Envoi refusé. Recharge la page et réessaie.';
+      return;
+    }
+
+    var data = new FormData(form);
+    var mail = String(data.get('email') || '').trim();
+    var prenom = String(data.get('first_name') || '').trim();
+    var nom = String(data.get('last_name') || '').trim();
+    var tel = String(data.get('phone') || '').trim();
+    var code = String(data.get('country_code') || 'CM');
+
+    try {
+      localStorage.setItem('kheops-email', mail);
+      localStorage.setItem('kheops-client', JSON.stringify({ first_name:prenom, last_name:nom, phone:tel, country_code:code }));
+    } catch (e) {}
+
+    form.dataset.busy = '1';
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    status.textContent = 'Préparation de ta commande…';
+
+    try {
+      var response = await fetch('/api/checkout', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({
+          product:id, first_name:prenom, last_name:nom, email:mail,
+          phone:tel, country_code:code, origin:'commande'
+        })
+      });
+      var result = await response.json().catch(function(){ return {}; });
+
+      if (result && result.checkout_url) {
+        var u = new URL(result.checkout_url, location.href);
+        if (u.protocol !== 'https:') throw new Error('Lien de paiement invalide.');
+        status.textContent = 'Redirection vers la page de paiement Chariow…';
+        location.assign(u.href);
+        return;
+      }
+
+      if (response.status === 429) {
+        status.textContent = 'Trop de tentatives d’affilée. Attends une minute, puis réessaie.';
+        return;
+      }
+
+      if (!response.ok) {
+        /* le serveur désigne le champ fautif : on l'encadre et on écrit le message dessous */
+        var champ = result && result.field;
+        if (champ && input(champ)) {
+          fail(champ, result.error || 'Vérifie cette information.', result.fix);
+          input(champ).focus();
+          if (alertBox) {
+            alertBox.hidden = false;
+            alertBox.innerHTML = warnIcon() + '<span>Une information à corriger : le détail est écrit sous le champ concerné.</span>';
+          }
+        }
+        throw new Error((result && result.error) || 'Commande momentanément indisponible. Réessaie dans un instant.');
+      }
+
+      if (result.step === 'completed') status.textContent = 'Ta commande gratuite est confirmée. Vérifie ton email ou ton espace client Chariow.';
+      else if (result.step === 'already_purchased') status.textContent = 'Tu possèdes déjà ce guide. Retrouve-le dans ton espace client Chariow.';
+      else throw new Error('Réponse inattendue de Chariow. Écris-nous sur WhatsApp : +237 654 172 703.');
+    } catch (err) {
+      /* une panne réseau n'est pas une faute de saisie : on le dit clairement */
+      var m = String(err && err.message || '');
+      if (/Failed to fetch|NetworkError|Load failed/i.test(m)) m = 'Connexion interrompue : rien n’a été débité. Vérifie ton réseau et réessaie.';
+      status.textContent = m || 'Service indisponible. Réessaie dans un instant.';
+    } finally {
+      form.dataset.busy = '';
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+    }
+  });
+}

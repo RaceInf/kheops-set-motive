@@ -24,8 +24,8 @@ async function main() {
   /* ---- 1. le HTML servi ---- */
   const html = await fetch(base + '/').then((r) => r.text());
   ok(/G-TNY1XY2XXW/.test(html), 'la balise Google Analytics est dans la page servie');
-  ok(html.includes('assets/js/app.js?v=90'), 'la page charge bien la v90 du script', (html.match(/assets.js.app[.]js[?]v=[0-9]+/) || [])[0]);
-  ok(html.includes('style.css?v=90'), 'la feuille de style est versionnée');
+  ok(html.includes('assets/js/app.js?v=91'), 'la page charge bien la v91 du script', (html.match(/assets.js.app[.]js[?]v=[0-9]+/) || [])[0]);
+  ok(html.includes('style.css?v=91'), 'la feuille de style est versionnée');
   ok(!/404|Not Found/i.test(html.slice(0, 400)), 'ce n\'est pas une page d\'erreur Vercel');
 
   /* ---- 2. les fichiers statiques ---- */

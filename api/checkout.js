@@ -12,6 +12,80 @@ const { cfg, json, readRaw, createCheckout, fail } = require('./_chariow');
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 
+/* Les pays proposés par le formulaire, avec la longueur attendue du numéro
+   national : « code ISO : mini : maxi : nom ». C'est la même liste que dans
+   assets/js/app.js (le navigateur la détaille, le serveur la fait respecter) ;
+   check-form.js vérifie que les deux ne divergent pas. */
+const PAYS_BRUT =
+  'CM:9:9:Cameroun,CI:8:10:Côte d’Ivoire,SN:9:9:Sénégal,ML:8:8:Mali,BF:8:8:Burkina Faso,' +
+  'BJ:8:10:Bénin,TG:8:8:Togo,GN:9:9:Guinée,GA:8:9:Gabon,CG:9:9:Congo,CD:9:9:RD Congo,' +
+  'TD:8:8:Tchad,CF:8:8:Centrafrique,RW:9:9:Rwanda,NG:10:10:Nigeria,GH:9:10:Ghana,' +
+  'KE:9:9:Kenya,MA:9:9:Maroc,DZ:9:9:Algérie,TN:8:8:Tunisie,FR:9:9:France,BE:8:9:Belgique,' +
+  'CH:9:9:Suisse,LU:9:9:Luxembourg,CA:10:10:Canada,US:10:10:États-Unis,HT:8:8:Haïti,' +
+  'BR:10:11:Brésil,GB:10:10:Royaume-Uni,DE:10:11:Allemagne,ES:9:9:Espagne,IT:9:10:Italie,' +
+  'PT:9:9:Portugal,NL:9:9:Pays-Bas,CN:11:11:Chine,IN:10:10:Inde,AE:9:9:Émirats arabes unis,' +
+  'SA:9:9:Arabie saoudite';
+
+const PAYS = PAYS_BRUT.split(',').reduce((acc, ligne) => {
+  const [code, min, max, nom] = ligne.split(':');
+  acc[code] = { min: Number(min), max: Number(max), nom };
+  return acc;
+}, {});
+
+const NOM_CHAMP = { first_name: 'prénom', last_name: 'nom', email: 'email', phone: 'téléphone', country_code: 'pays' };
+
+/* Mêmes règles que dans assets/js/app.js — le serveur ne fait jamais confiance
+   au navigateur : quelqu'un peut appeler /api/checkout sans passer par la page. */
+function nettoie(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, max || 160);
+}
+
+function verifieNom(v, quoi) {
+  if (!v) return { ok: false, msg: 'Indique ton ' + quoi + '.', field: null };
+  if (v.length < 2) return { ok: false, msg: 'Le ' + quoi + ' est trop court : deux lettres au minimum.' };
+  if (v.length > 50) return { ok: false, msg: 'Le ' + quoi + ' est trop long (50 caractères maximum).' };
+  if (/[0-9]/.test(v)) return { ok: false, msg: 'Le ' + quoi + ' ne contient pas de chiffres.' };
+  if (!/^[\p{L}\p{M}][\p{L}\p{M}\s'’.\-]*$/u.test(v)) {
+    return { ok: false, msg: 'Seules les lettres, les tirets et les apostrophes sont acceptés dans le ' + quoi + '.' };
+  }
+  return { ok: true, value: v };
+}
+
+function verifieEmail(v) {
+  if (!v) return { ok: false, msg: 'Indique ton adresse email : le guide arrive à cette adresse.', field: 'email' };
+  if (/\s/.test(v)) return { ok: false, msg: 'Il y a un espace dans l’adresse email : retire-le.' };
+  if (v.length > 160) return { ok: false, msg: 'Cette adresse email est trop longue (160 caractères maximum).' };
+  const parts = v.split('@');
+  if (parts.length === 1) return { ok: false, msg: 'Il manque le @ dans l’adresse email (exemple : nom@domaine.com).' };
+  if (parts.length > 2) return { ok: false, msg: 'Il y a deux @ dans l’adresse : il n’en faut qu’un seul.' };
+  if (!parts[0]) return { ok: false, msg: 'Il manque ton nom devant le @ de l’adresse email.' };
+  if (!parts[1]) return { ok: false, msg: 'Il manque le domaine après le @ (exemple : gmail.com).' };
+  if (/^\.|\.$|\.\./.test(parts[0])) return { ok: false, msg: 'Il y a un point en trop avant le @ de l’adresse email.' };
+  if (parts[1].indexOf('.') === -1) return { ok: false, msg: 'Il manque le point dans le domaine (exemple : gmail.com).' };
+  if (!/^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/.test(parts[0])) {
+    return { ok: false, msg: 'Cette adresse email contient un caractère qui n’existe pas dans un email (espace, virgule, accent…).' };
+  }
+  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(parts[1])) {
+    return { ok: false, msg: 'Le domaine de l’adresse email est écrit bizarrement : vérifie les points et les tirets.' };
+  }
+  if (!/^[a-z]{2,24}$/.test(parts[1].split('.').pop())) {
+    return { ok: false, msg: 'La fin de l’adresse email doit faire au moins deux lettres (exemple : .com, .fr, .cm).' };
+  }
+  return { ok: true, value: v.toLowerCase() };
+}
+
+function verifieTelephone(digits, code) {
+  const p = PAYS[code];
+  if (!p) return { ok: false, msg: 'Choisis ton pays dans la liste : le numéro doit correspondre à l’indicatif.', field: 'country_code' };
+  if (!digits) return { ok: false, msg: 'Indique ton numéro de téléphone : Chariow en a besoin pour la commande.', field: 'phone' };
+  const attendu = p.min === p.max ? String(p.min) : p.min + ' à ' + p.max;
+  if (digits.length < p.min || digits.length > p.max) {
+    return { ok: false, msg: 'Un numéro ' + p.nom + ' compte ' + attendu + ' chiffres.', field: 'phone' };
+  }
+  if (/^(\d)\1+$/.test(digits)) return { ok: false, msg: 'Ce numéro ne peut pas être fait du même chiffre répété.', field: 'phone' };
+  return { ok: true, value: digits };
+}
+
 module.exports = async function checkout(req, res) {
   if ((req.method || 'POST') !== 'POST') {
     return json(res, 405, { error: 'Méthode non autorisée.' }, { Allow: 'POST' });
@@ -33,26 +107,33 @@ module.exports = async function checkout(req, res) {
   const last = String(body.last_name || '').trim();
   const email = String(body.email || '').trim();
   const phone = String(body.phone || '').trim();
+  const codePays = String(body.country_code || 'CM').trim().toUpperCase();
 
   /* Ce que Chariow exige pour créer une session : prénom, nom, email et
-     téléphone (number + country_code). On le vérifie ici, avec un message
-     qui dit exactement quoi corriger et quel champ remettre en avant. */
+     téléphone (number + country_code). On refait ici TOUTES les vérifications
+     du formulaire : quelqu'un peut appeler cette route directement. Chaque
+     refus nomme le champ fautif, pour que le navigateur y remette le curseur. */
   if (!cfg.has(product)) {
     return json(res, 400, { error: 'Livre introuvable. Retourne à la boutique pour choisir ton guide.', field: '' });
   }
-  if (!first) return json(res, 400, { error: 'Indique ton prénom.', field: 'first_name' });
-  if (first.length > 50) return json(res, 400, { error: 'Ton prénom est trop long (50 caractères maximum).', field: 'first_name' });
-  if (!last) return json(res, 400, { error: 'Indique ton nom.', field: 'last_name' });
-  if (last.length > 50) return json(res, 400, { error: 'Ton nom est trop long (50 caractères maximum).', field: 'last_name' });
-  if (!email) return json(res, 400, { error: 'Indique ton adresse email : le guide arrive à cette adresse.', field: 'email' });
-  if (!EMAIL.test(email) || email.length > 160) {
-    return json(res, 400, { error: "Cette adresse email n'est pas valide (exemple : nom@domaine.com).", field: 'email' });
+  /* champ piège : invisible pour un humain, rempli par les robots */
+  if (String(body.ap_hp == null ? '' : body.ap_hp).trim()) {
+    return json(res, 400, { error: 'Envoi refusé. Recharge la page et réessaie.', field: '' });
   }
-  const digits = phone.replace(/\D/g, '');
-  if (!digits) return json(res, 400, { error: 'Indique ton numéro de téléphone : Chariow en a besoin pour la commande.', field: 'phone' });
-  if (digits.length < 6 || digits.length > 15) {
-    return json(res, 400, { error: 'Ce numéro de téléphone ne semble pas complet (6 à 15 chiffres).', field: 'phone' });
-  }
+
+  const nom = verifieNom(first, 'prénom');
+  if (!nom.ok) return json(res, 400, { error: nom.msg, field: 'first_name' });
+  const nomFamille = verifieNom(last, 'nom');
+  if (!nomFamille.ok) return json(res, 400, { error: nomFamille.msg, field: 'last_name' });
+  const mail = verifieEmail(email);
+  if (!mail.ok) return json(res, 400, { error: mail.msg, field: mail.field || 'email' });
+  const tel = verifieTelephone(phone.replace(/\D/g, ''), codePays);
+  if (!tel.ok) return json(res, 400, { error: tel.msg, field: tel.field || 'phone' });
+
+  const firstOk = nom.value;
+  const lastOk = nomFamille.value;
+  const emailOk = mail.value;
+  const phoneOk = tel.value;
 
   /* Pas de clé / pas d'identifiant produit ? Si un lien de paiement direct
      existe, on y va quand même : l'acheteur ne doit jamais rester bloqué. */
@@ -67,8 +148,8 @@ module.exports = async function checkout(req, res) {
 
   try {
     const out = await createCheckout({
-      product, first_name: first, last_name: last, email, phone,
-      country_code: String(body.country_code || 'CM'),
+      product, first_name: firstOk, last_name: lastOk, email: emailOk, phone: phoneOk,
+      country_code: codePays,
       origin: String(body.origin || 'commande').slice(0, 40),
       ip: clientIp(req),
     });
