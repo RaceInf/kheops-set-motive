@@ -3254,3 +3254,114 @@ body.menu-locked{overflow:hidden}
   .co-phone{grid-template-columns:1fr;gap:7px}
   .co-phone select{font-size:13.5px}
 }
+
+/* ==========================================================================
+   v92 · formulaire de commande — design épuré
+   Boîte unique par champ, coche à droite, barre de progression discrète,
+   sélecteur de pays intégré au champ téléphone. Aucune couleur ajoutée à la
+   palette : le laiton du site, l'encre, et deux rouges/verts de service.
+   ========================================================================== */
+
+.co-form{display:grid;gap:14px;margin-top:22px;counter-reset:co}
+
+/* progression : 3 px, informative, jamais décorative */
+.co-progress{height:3px;border-radius:3px;background:#eae7dd;overflow:hidden;margin:0 0 4px}
+.co-progress span{display:block;height:100%;width:0;border-radius:3px;
+  background:linear-gradient(90deg,#d3ac63,#a97f36);transition:width .4s cubic-bezier(.2,.85,.25,1)}
+
+/* ---------- le message « pourquoi » ---------- */
+.checkout .co-why{position:relative;display:grid;grid-template-columns:34px 1fr;gap:13px;align-items:start;
+  margin:0;padding:15px 17px 15px 19px;border-radius:15px;overflow:hidden;
+  border:1px solid #e4d2a8;background:linear-gradient(180deg,#fdf8ec,#faf0da);
+  box-shadow:inset 0 1px 0 #fff,0 6px 18px rgba(150,118,60,.07)}
+.co-why::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#d3ac63,#a97f36)}
+.co-why-i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  background:#171817;color:#f7e6bb;box-shadow:0 4px 10px rgba(23,24,23,.16)}
+.co-why-i svg{width:17px;height:17px;stroke-width:1.9;color:#f7e6bb}
+.checkout .co-why b{display:block;margin:0 0 3px;font-family:var(--font-head,inherit);font-size:11px;
+  font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#8a6a2f}
+.checkout .co-why span{font-size:13px;line-height:1.55;color:#4a3d28}
+.co-why strong{font-weight:700;color:#2b2117}
+
+/* ---------- champs ---------- */
+.co-form .co-field{display:grid;gap:6px}
+.checkout .co-form .co-field>label{display:block;font-size:11.5px;font-weight:700;letter-spacing:.04em;
+  text-transform:uppercase;color:#7c7d76;line-height:1.4}
+.co-in{position:relative;display:flex;align-items:center;background:#fff;border:1px solid #e3e0d7;
+  border-radius:12px;transition:border-color .18s,box-shadow .18s,background .18s}
+.co-in:hover{border-color:#d7d2c4}
+.co-in:focus-within{border-color:#b38d4e;box-shadow:0 0 0 4px rgba(179,141,78,.14)}
+.checkout .co-in input{flex:1 1 auto;min-width:0;width:100%;border:0;background:transparent;
+  padding:13px 40px 13px 14px;font:inherit;font-size:15px;color:#1b1c1a;border-radius:12px}
+.co-in input::placeholder{color:#b0b1ab}
+.co-in input:focus{outline:none;box-shadow:none}
+
+/* téléphone : pays + numéro dans la même boîte, séparés par un filet */
+.co-in-phone select{flex:0 0 auto;max-width:52%;border:0;border-right:1px solid #ece9df;
+  background:transparent;color:#3d3e39;font:inherit;font-size:13.5px;font-weight:600;
+  padding:13px 30px 13px 13px;border-radius:12px 0 0 12px;appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23949a90' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;background-size:10px}
+.co-in-phone select:focus{outline:none;background-color:#fdf8ec}
+.co-in-phone input{font-variant-numeric:tabular-nums;letter-spacing:.03em}
+
+/* coche à droite, dans la boîte */
+.co-mark{position:absolute;right:12px;width:18px;height:18px;display:grid;place-items:center;
+  color:#2f7d5b;opacity:0;transform:scale(.72);transition:opacity .2s,transform .2s;pointer-events:none}
+.co-mark .co-tick{width:17px;height:17px}
+.co-field.is-ok .co-mark{opacity:1;transform:scale(1)}
+.co-field.is-ok .co-in{border-color:#bfd9cb;background:#fbfdfc}
+.co-field.is-bad .co-in{border-color:#d0563f;background:#fffafa;box-shadow:0 0 0 4px rgba(208,86,63,.10)}
+.co-field.is-bad .co-in:focus-within{box-shadow:0 0 0 4px rgba(208,86,63,.16)}
+
+/* messages */
+.checkout .co-form .co-err{display:grid;grid-template-columns:15px 1fr;gap:7px;align-items:start;
+  margin:0;font-size:12.5px;line-height:1.45;color:#a33522;font-weight:600}
+.co-err[hidden]{display:none}
+.co-err svg{width:15px;height:15px;margin-top:1px;flex:none}
+.co-err svg circle,.co-err svg path{stroke-linecap:round}
+.checkout .co-form .co-hint{margin:0;font-size:11.5px;line-height:1.5;color:#94958e}
+.checkout .co-form .co-fine{margin:2px 0 0;font-size:11px;line-height:1.55;color:#9b9c95}
+
+/* proposition de correction : une puce discrète, jamais une erreur */
+.checkout .co-form .co-suggest{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;
+  font-size:12px;line-height:1.4;color:#6b6c65}
+.co-suggest[hidden]{display:none}
+.co-suggest b{color:#3a3b36;font-weight:700}
+.co-suggest button{border:1px solid #dccba1;background:#fffdf7;color:#6c5322;font:inherit;font-size:11.5px;
+  font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer;transition:background .15s}
+.co-suggest button:hover{background:#fbf2df}
+
+/* récapitulatif d'erreurs */
+.checkout .co-form .co-alert{display:grid;grid-template-columns:16px 1fr;gap:9px;align-items:start;margin:0;
+  padding:11px 13px;border-radius:11px;border:1px solid #ecc1b7;background:#fdf1ee;color:#93301c;
+  font-size:12.5px;line-height:1.5;font-weight:600}
+.co-alert[hidden]{display:none}
+.co-alert svg{width:16px;height:16px;margin-top:1px;flex:none}
+
+.co-form .co-trap{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+
+/* bouton : pleine largeur, très légèrement surélevé au survol */
+.checkout .co-form .co-submit{width:100%;justify-content:center;margin-top:2px;
+  transition:transform .18s,box-shadow .18s,filter .18s}
+.checkout .co-form .co-submit:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(169,127,54,.28)}
+.checkout .co-form .co-submit:disabled{opacity:.72;transform:none;filter:saturate(.7)}
+.checkout .co-form #checkout-status{margin:0;font-size:12.5px;line-height:1.5;color:#6b6c65;min-height:1em}
+.checkout .co-form #checkout-status:not(:empty){color:#3a3b36}
+
+@media(max-width:420px){
+  .checkout .co-why{grid-template-columns:28px 1fr;gap:8px;padding:13px 14px 13px 16px}
+  .co-why-i{width:28px;height:28px}
+  .co-why-i svg{width:15px;height:15px}
+  .co-in-phone{flex-wrap:wrap}
+  .co-in-phone select{max-width:100%;flex:1 1 100%;border-right:0;border-bottom:1px solid #ece9df;
+    border-radius:12px 12px 0 0;background-position:right 14px center}
+  .co-in-phone input{border-radius:0 0 12px 12px}
+}
+
+/* Les messages de la v92 sont en display:grid plus spécifique que [hidden] :
+   sans cette règle, un emplacement vide resterait visible. */
+.checkout .co-form .co-err[hidden],
+.checkout .co-form .co-alert[hidden],
+.checkout .co-form .co-suggest[hidden],
+.checkout .co-form .co-hint[hidden]{display:none}

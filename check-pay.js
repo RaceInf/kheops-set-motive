@@ -215,15 +215,22 @@ async function main() {
     ok(r.status === 400 && body.field === 'email' && /point/.test(body.error || ''),
       'email sans point dans le domaine refusé, avec la raison', JSON.stringify(body));
 
-    /* domaine mal orthographié : le serveur propose la correction, comme le formulaire */
+    /* une adresse bien formée passe, même si le domaine ressemble à une faute :
+       la suggestion est une affaire de navigateur, jamais un refus */
     r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@gmial.com', phone: '654172703' });
+    ok(r.status === 200, 'adresse bien formée au domaine suspect : acceptée (suggestion non bloquante)', 'statut ' + r.status);
+
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail..com', phone: '654172703' });
     body = await r.json();
-    ok(r.status === 400 && body.field === 'email' && body.fix === 'awa@gmail.com',
-      'faute de frappe sur le domaine : refusée, la bonne adresse est proposée', JSON.stringify(body));
+    ok(r.status === 400 && /deux points/.test(body.error || ''), 'double point dans le domaine refusé', JSON.stringify(body));
+
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@-mail.com', phone: '654172703' });
+    body = await r.json();
+    ok(r.status === 400 && /caractère interdit/.test(body.error || ''), 'étiquette de domaine invalide refusée', JSON.stringify(body));
 
     r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@@mail.com', phone: '654172703' });
     body = await r.json();
-    ok(r.status === 400 && body.field === 'email' && /deux @/.test(body.error || ''),
+    ok(r.status === 400 && body.field === 'email' && /plusieurs @/.test(body.error || ''),
       'email avec deux @ refusé, avec la raison', JSON.stringify(body));
 
     r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '654172703', ap_hp: 'robot' });

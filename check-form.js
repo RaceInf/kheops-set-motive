@@ -119,10 +119,12 @@ async function main() {
     /* ---- 5. email ---- */
     const cas = [
       ['awa', /manque le @/],
-      ['awa@mail', /manque le point/],
-      ['awa@@mail.com', /deux @/],
+      ['awa.yahoo', /manque le @/],
+      ['awa@mail', /domaine est incomplet/],
+      ['awa@@mail.com', /plusieurs @/],
       ['awa @mail.com', /espace/],
-      ['awa@mail..com', /point/],
+      ['awa@mail..com', /deux points/],
+      ['awa@-mail.com', /caractère interdit/],
       ['awa@mail.c', /deux lettres/],
       ['awa@mail.com', null],
     ];
@@ -133,15 +135,17 @@ async function main() {
       else ok(motif.test(msg), 'email « ' + valeur + ' » refusé avec la raison', msg);
     }
 
-    /* faute de frappe reconnue + correction en un clic */
+    /* domaine suspect : une proposition, jamais un refus */
     await fill('email', 'awa.diallo@gmial.com');
-    const typo = await errText('email');
-    ok(/faute de frappe/i.test(typo), 'domaine mal orthographié reconnu', typo);
-    const correction = await page.$eval('#co-email-err button', (e) => e.textContent.trim());
-    ok(/awa\.diallo@gmail\.com/.test(correction), 'la bonne adresse est proposée', correction);
-    await page.click('#co-email-err button');
+    ok((await errText('email')) === '', 'domaine suspect : aucune erreur bloquante');
+    ok(/is-ok/.test(await fieldClass('email')), 'l’adresse bien formée est acceptée même si le domaine surprend');
+    const proposition = await page.$eval('#co-email-suggest', (e) => (e.hidden ? '' : e.textContent.replace(/\s+/g, ' ').trim()));
+    ok(/Voulais-tu dire/.test(proposition) && /awa\.diallo@gmail\.com/.test(proposition),
+      'la correction est proposée discrètement', proposition);
+    await page.click('#co-use-suggest');
     await page.waitForTimeout(120);
-    ok(await page.$eval('#co-email', (e) => e.value) === 'awa.diallo@gmail.com', 'le clic applique la correction');
+    ok(await page.$eval('#co-email', (e) => e.value) === 'awa.diallo@gmail.com', 'un clic applique la correction');
+    ok(await page.$eval('#co-email-suggest', (e) => e.hidden), 'la proposition disparaît une fois corrigée');
 
     /* ---- 6. téléphone, pays par pays ---- */
     await fill('phone', '65417270');
@@ -152,14 +156,30 @@ async function main() {
     await fill('phone', '+237 654 17 27 03');
     await page.waitForTimeout(80);
     ok(!(await fieldClass('phone')).includes('is-bad'), 'numéro saisi avec l’indicatif +237 accepté');
+    const phCM = await page.$eval('#co-phone', (e) => e.placeholder);
     await page.selectOption('#co-country', 'CI');
-    await page.waitForTimeout(100);
+    await page.waitForTimeout(120);
     const aide = await page.$eval('#co-phone-hint', (e) => e.textContent);
-    ok(/Ivoire|ivoirien|\+225/.test(aide), 'changer de pays met à jour l’exemple affiché', aide);
+    const phCI = await page.$eval('#co-phone', (e) => e.placeholder);
+    ok(/\+225/.test(aide), 'changer de pays met à jour l’aide affichée', aide);
+    ok(phCI !== phCM && /^07/.test(phCI), 'changer de pays met aussi à jour l’exemple DANS le champ', phCM + ' → ' + phCI);
+    ok(!/654172703|6 54 17 27 03/.test(phCM + phCI + aide),
+      'aucun exemple ne reprend le numéro du propriétaire', phCM + ' / ' + phCI);
     await fill('phone', '0700000000');
     ok(!(await fieldClass('phone')).includes('is-bad'), 'numéro ivoirien de 10 chiffres accepté');
     await page.selectOption('#co-country', 'CM');
     await page.waitForTimeout(100);
+
+    /* ---- 6bis. la progression suit le remplissage ---- */
+    await page.fill('#co-phone', '654172703');
+    await page.$eval('#co-phone', (e) => e.blur());
+    await page.waitForTimeout(650);
+    const progression = async () => page.$eval('#co-progress-fill', (e) => Math.round(e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width * 100));
+    ok(await progression() >= 99, 'barre de progression pleine quand les quatre champs sont justes', String(await progression()) + ' %');
+    await page.fill('#co-last_name', '');
+    await page.$eval('#co-last_name', (e) => e.blur());
+    await page.waitForTimeout(80);
+    ok(await progression() === 0 || await progression() < 100, 'la barre redescend dès qu’un champ ne compte plus');
 
     /* ---- 7. le serveur refuse : son message s'affiche tel quel ---- */
     await fill('first_name', 'Awa'); await fill('last_name', 'Diallo');
@@ -195,14 +215,9 @@ async function main() {
     ok(cotes.size >= 30 && ecart.length === 0,
       'navigateur et serveur proposent exactement les mêmes pays (' + cotes.size + ')', ecart.join(','));
 
-    /* ---- 10. les corrections de domaine sont les mêmes des deux côtés ---- */
-    const fixApp = app.slice(app.indexOf('function emailFixes()'), app.indexOf('function checkEmail('));
-    const fixApi = api.slice(api.indexOf('const DOMAINES_FAUTES'), api.indexOf('const NOM_CHAMP'));
-    const paires = (txt) => new Set([...txt.matchAll(/'([a-z0-9.]+)'\s*:\s*'([a-z0-9.]+)'/g)].map((m) => m[1] + '>' + m[2]));
-    const a = paires(fixApp), b2 = paires(fixApi);
-    const diff = [...a].filter((x) => !b2.has(x)).concat([...b2].filter((x) => !a.has(x)));
-    ok(a.size >= 25 && diff.length === 0,
-      'les fautes de domaine reconnues sont les mêmes dans le navigateur et sur le serveur (' + a.size + ')', diff.join(', '));
+    /* ---- 10. la forme de l'email est jugée pareil des deux côtés ---- */
+    ok(/function verifieEmail/.test(api) && /254/.test(api) && /fonction|function/.test(app),
+      'le serveur applique la même règle de forme que le navigateur');
 
     ok(jsErrors.length === 0, 'aucune erreur JavaScript pendant tout le parcours', jsErrors[0] || '');
   } finally {

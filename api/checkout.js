@@ -34,19 +34,6 @@ const PAYS = PAYS_BRUT.split(',').reduce((acc, ligne) => {
   return acc;
 }, {});
 
-/* Mêmes corrections de domaine que le formulaire : une faute de frappe sur
-   le domaine, c'est un PDF payé qui n'arrive jamais. */
-const DOMAINES_FAUTES = {
-  'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmil.com': 'gmail.com', 'gmaill.com': 'gmail.com',
-  'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmailcom': 'gmail.com',
-  'gmail.fr': 'gmail.com', 'gmail.om': 'gmail.com', 'gnail.com': 'gmail.com', 'gmaill.fr': 'gmail.com',
-  'hotmial.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmail.co': 'hotmail.com',
-  'yaho.com': 'yahoo.com', 'yahou.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'yahoo.co': 'yahoo.com',
-  'outlok.com': 'outlook.com', 'outllok.com': 'outlook.com', 'outlook.con': 'outlook.com',
-  'icloud.con': 'icloud.com', 'icloud.co': 'icloud.com', 'iclod.com': 'icloud.com',
-  'protonmai.com': 'protonmail.com', 'proton.con': 'proton.com', 'orange.con': 'orange.fr', 'wanadoo.con': 'wanadoo.fr'
-};
-
 const NOM_CHAMP = { first_name: 'prénom', last_name: 'nom', email: 'email', phone: 'téléphone', country_code: 'pays' };
 
 /* Mêmes règles que dans assets/js/app.js — le serveur ne fait jamais confiance
@@ -66,36 +53,40 @@ function verifieNom(v, quoi) {
   return { ok: true, value: v };
 }
 
-function verifieEmail(v) {
-  if (!v) return { ok: false, msg: 'Indique ton adresse email : le guide arrive à cette adresse.', field: 'email' };
-  if (/\s/.test(v)) return { ok: false, msg: 'Il y a un espace dans l’adresse email : retire-le.' };
-  if (v.length > 160) return { ok: false, msg: 'Cette adresse email est trop longue (160 caractères maximum).' };
-  const parts = v.split('@');
-  if (parts.length === 1) return { ok: false, msg: 'Il manque le @ dans l’adresse email (exemple : nom@domaine.com).' };
-  if (parts.length > 2) return { ok: false, msg: 'Il y a deux @ dans l’adresse : il n’en faut qu’un seul.' };
-  if (!parts[0]) return { ok: false, msg: 'Il manque ton nom devant le @ de l’adresse email.' };
-  if (!parts[1]) return { ok: false, msg: 'Il manque le domaine après le @ (exemple : gmail.com).' };
-  if (/^\.|\.$|\.\./.test(parts[0])) return { ok: false, msg: 'Il y a un point en trop avant le @ de l’adresse email.' };
-  if (parts[1].indexOf('.') === -1) return { ok: false, msg: 'Il manque le point dans le domaine (exemple : gmail.com).' };
-  if (!/^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/.test(parts[0])) {
-    return { ok: false, msg: 'Cette adresse email contient un caractère qui n’existe pas dans un email (espace, virgule, accent…).' };
+function verifieEmail(brut) {
+  /* Même règle que le formulaire : on refuse ce qui est FAUX (forme), jamais
+     ce qui est seulement SUSPECT (un domaine mal orthographié). Une adresse
+     bien formée passe, même si elle ressemble à une faute de frappe. */
+  const v = String(brut == null ? '' : brut).trim();
+  if (!v) return { ok: false, field: 'email', msg: 'Indique ton adresse email : le guide y sera envoyé.' };
+  if (/\s/.test(v)) return { ok: false, field: 'email', msg: 'Une adresse email ne contient pas d’espace.' };
+  if (v.length > 254) return { ok: false, field: 'email', msg: 'Cette adresse est trop longue (254 caractères au maximum).' };
+  const ats = v.split('@').length - 1;
+  if (ats === 0) return { ok: false, field: 'email', msg: 'Il manque le @ dans cette adresse (exemple : prenom.nom@exemple.com).' };
+  if (ats > 1) return { ok: false, field: 'email', msg: 'Il y a plusieurs @ dans cette adresse : il n’en faut qu’un seul.' };
+  const at = v.lastIndexOf('@');
+  const local = v.slice(0, at);
+  const domain = v.slice(at + 1);
+  if (!local) return { ok: false, field: 'email', msg: 'Il manque la partie avant le @ (ton nom, par exemple).' };
+  if (local.length > 64) return { ok: false, field: 'email', msg: 'La partie avant le @ est trop longue (64 caractères au maximum).' };
+  if (!/^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/.test(local)) {
+    return { ok: false, field: 'email', msg: 'Avant le @, seuls les lettres, chiffres, points, tirets et _ sont acceptés (pas d’espace, ni virgule, ni accent).' };
   }
-  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(parts[1])) {
-    return { ok: false, msg: 'Le domaine de l’adresse email est écrit bizarrement : vérifie les points et les tirets.' };
+  if (!domain) return { ok: false, field: 'email', msg: 'Il manque le domaine après le @ (exemple : gmail.com).' };
+  const labels = domain.split('.');
+  if (labels.length < 2) return { ok: false, field: 'email', msg: 'Le domaine est incomplet : il manque le point et la fin (exemple : gmail.com).' };
+  for (const lab of labels) {
+    if (!lab) return { ok: false, field: 'email', msg: 'Il y a deux points qui se suivent dans le domaine.' };
+    if (lab.length > 63) return { ok: false, field: 'email', msg: 'Une partie du domaine est trop longue (63 caractères au maximum).' };
+    if (!/^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$/.test(lab)) {
+      return { ok: false, field: 'email', msg: 'Le domaine contient un caractère interdit : seuls les lettres, chiffres et tirets sont acceptés.' };
+    }
   }
-  if (!/^[a-z]{2,24}$/.test(parts[1].split('.').pop())) {
-    return { ok: false, msg: 'La fin de l’adresse email doit faire au moins deux lettres (exemple : .com, .fr, .cm).' };
+  const tld = labels[labels.length - 1];
+  if (!/^[A-Za-z]{2,24}$/.test(tld) && !/^xn--[A-Za-z0-9-]{2,}$/i.test(tld)) {
+    return { ok: false, field: 'email', msg: 'La fin de l’adresse doit faire au moins deux lettres (exemple : .com, .fr, .cm).' };
   }
-  const faute = DOMAINES_FAUTES[parts[1]];
-  if (faute) {
-    return {
-      ok: false,
-      msg: 'Cette adresse ressemble à une faute de frappe sur le domaine.',
-      field: 'email',
-      fix: parts[0] + '@' + faute,
-    };
-  }
-  return { ok: true, value: v.toLowerCase() };
+  return { ok: true, field: 'email', value: local + '@' + domain.toLowerCase() };
 }
 
 function verifieTelephone(brut, code) {
@@ -159,7 +150,7 @@ module.exports = async function checkout(req, res) {
   const nomFamille = verifieNom(last, 'nom');
   if (!nomFamille.ok) return json(res, 400, { error: nomFamille.msg, field: 'last_name' });
   const mail = verifieEmail(email);
-  if (!mail.ok) return json(res, 400, { error: mail.msg, field: mail.field || 'email', fix: mail.fix || undefined });
+  if (!mail.ok) return json(res, 400, { error: mail.msg, field: 'email' });
   const tel = verifieTelephone(phone, codePays);
   if (!tel.ok) return json(res, 400, { error: tel.msg, field: tel.field || 'phone' });
 

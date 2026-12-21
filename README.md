@@ -1530,3 +1530,35 @@ Production : `assets/js/app.js?v=91`, page `/index.html?page=commande&id=capital
 | `node check-live.js` | 26 contrôles ✓ (GA4 intact, chemins, titres) |
 
 Captures : `captures-v91/commande-1440.png`, `commande-erreurs-1440.png`, `commande-390.png`, `commande-erreurs-390.png`, `en-ligne-commande-1440.png`, `en-ligne-erreurs-1440.png`, `en-ligne-erreurs-390.png`, `en-ligne-passerelle-1440.png`.
+
+## v92 — le formulaire, repris sérieusement
+
+Retour du client, deux reproches précis : **(1)** en changeant l'indicatif, l'exemple de numéro restait celui du Cameroun — et cet exemple était son propre numéro ; **(2)** des adresses mal orthographiées passaient quand même, donc à quoi bon vérifier. Il demande un rendu professionnel, un design épuré.
+
+### 1. La vérification porte sur la FORME de l'adresse, pas sur une intuition
+
+Deux choses différentes, désormais séparées :
+
+| | Ce que c'est | Ce que fait le site |
+| --- | --- | --- |
+| **Forme invalide** | pas de `@`, deux `@`, espace, double point, domaine sans point, étiquette de domaine avec un caractère interdit, terminaison d'une lettre, partie locale > 64 ou adresse > 254 | **refus**, avec la raison exacte, sous le champ |
+| **Forme valide, domaine qui surprend** | `gmial.com`, `hotmial.com`, `yahoo.con`, `gmail.co` | **accepté** ; une ligne discrète propose « Voulais-tu dire … ? » avec un bouton **Corriger** — la personne reste libre |
+
+C'est la règle appliquée par les services sérieux : on refuse le faux, on conseille le douteux. Les règles sont écrites **deux fois**, dans `assets/js/app.js` et dans `api/checkout.js` (mêmes messages), parce que la route peut être appelée sans passer par la page.
+
+### 2. L'exemple de numéro suit le pays — et n'appartient à personne
+
+- Le champ affiche l'exemple du pays **choisi** (le `placeholder` est mis à jour au `change`, pas seulement l'aide) : Cameroun `6 12 34 56 78`, Côte d'Ivoire `07 12 34 56 78`, France `6 12 34 56 78`…
+- Tous les exemples sont bâtis sur `12 34 56` : **aucun numéro réel**, et `check-form.js` vérifie qu'aucun exemple ne reprend le numéro du propriétaire (`654172703`).
+- L'aide en dessous donne la longueur attendue et l'indicatif : « 9 chiffres, sans le +237. Exemple : 6 12 34 56 78. »
+
+### 3. Design épuré
+
+- **Une seule boîte par champ** : le cadre, le fond et l'anneau au focus sont portés par la boîte ; l'input n'a plus de bordure propre (fin des doubles traits).
+- **Coche à droite, dans le champ** dès que la valeur est juste (plus à côté du titre).
+- **Barre de progression de 3 px** en haut du formulaire : elle avance à chaque champ correct, sans réclamer quoi que ce soit.
+- **Téléphone en un seul bloc** : pays à gauche, filet, numéro à droite ; sur téléphone, l'indicatif passe au-dessus.
+- Étiquettes en petites capitales gris doux, messages en rouge brique, encadré « pourquoi » inchangé dans son intention mais resserré.
+- Aucun mouvement gratuit : seuls le focus, la coche, la barre et le survol du bouton s'animent.
+
+**Contrôles** : `check-form.js` **48 contrôles** (dont « changement de pays → l'exemple dans le champ change », « aucun exemple ne reprend le numéro du propriétaire », « domaine suspect : aucune erreur bloquante », « la proposition disparaît une fois corrigée ») ; `check-pay.js` **53 contrôles**. `?v=92`.
