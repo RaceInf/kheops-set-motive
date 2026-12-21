@@ -32,6 +32,19 @@ const PAYS = PAYS_BRUT.split(',').reduce((acc, ligne) => {
   return acc;
 }, {});
 
+/* Mêmes corrections de domaine que le formulaire : une faute de frappe sur
+   le domaine, c'est un PDF payé qui n'arrive jamais. */
+const DOMAINES_FAUTES = {
+  'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmil.com': 'gmail.com', 'gmaill.com': 'gmail.com',
+  'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmailcom': 'gmail.com',
+  'gmail.fr': 'gmail.com', 'gmail.om': 'gmail.com', 'gnail.com': 'gmail.com', 'gmaill.fr': 'gmail.com',
+  'hotmial.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmail.co': 'hotmail.com',
+  'yaho.com': 'yahoo.com', 'yahou.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'yahoo.co': 'yahoo.com',
+  'outlok.com': 'outlook.com', 'outllok.com': 'outlook.com', 'outlook.con': 'outlook.com',
+  'icloud.con': 'icloud.com', 'icloud.co': 'icloud.com', 'iclod.com': 'icloud.com',
+  'protonmai.com': 'protonmail.com', 'proton.con': 'proton.com', 'orange.con': 'orange.fr', 'wanadoo.con': 'wanadoo.fr'
+};
+
 const NOM_CHAMP = { first_name: 'prénom', last_name: 'nom', email: 'email', phone: 'téléphone', country_code: 'pays' };
 
 /* Mêmes règles que dans assets/js/app.js — le serveur ne fait jamais confiance
@@ -70,6 +83,15 @@ function verifieEmail(v) {
   }
   if (!/^[a-z]{2,24}$/.test(parts[1].split('.').pop())) {
     return { ok: false, msg: 'La fin de l’adresse email doit faire au moins deux lettres (exemple : .com, .fr, .cm).' };
+  }
+  const faute = DOMAINES_FAUTES[parts[1]];
+  if (faute) {
+    return {
+      ok: false,
+      msg: 'Cette adresse ressemble à une faute de frappe sur le domaine.',
+      field: 'email',
+      fix: parts[0] + '@' + faute,
+    };
   }
   return { ok: true, value: v.toLowerCase() };
 }
@@ -126,7 +148,7 @@ module.exports = async function checkout(req, res) {
   const nomFamille = verifieNom(last, 'nom');
   if (!nomFamille.ok) return json(res, 400, { error: nomFamille.msg, field: 'last_name' });
   const mail = verifieEmail(email);
-  if (!mail.ok) return json(res, 400, { error: mail.msg, field: mail.field || 'email' });
+  if (!mail.ok) return json(res, 400, { error: mail.msg, field: mail.field || 'email', fix: mail.fix || undefined });
   const tel = verifieTelephone(phone.replace(/\D/g, ''), codePays);
   if (!tel.ok) return json(res, 400, { error: tel.msg, field: tel.field || 'phone' });
 

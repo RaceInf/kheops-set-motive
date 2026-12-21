@@ -1510,8 +1510,8 @@ Il quitte le bas du formulaire pour passer **au-dessus des champs**, dans un enc
 
 ### Contrôles
 
-- `check-form.js` : **39 contrôles** dans un vrai navigateur (Chromium), dont 7 emails refusés un par un, la correction en un clic, la longueur par pays, l'absence de débordement en 390 px et zéro erreur JS.
-- `check-pay.js` : **47 contrôles** (pays, longueur, champ piège, chiffres dans le prénom).
+- `check-form.js` : **40 contrôles** dans un vrai navigateur (Chromium), dont 7 emails refusés un par un, la correction en un clic, la longueur par pays, l'absence de débordement en 390 px et zéro erreur JS.
+- `check-pay.js` : **48 contrôles** (pays, longueur, champ piège, chiffres dans le prénom, faute de domaine proposée par le serveur lui-même).
 - `verify.sh` gagne une étape **10. Formulaire d'achat** ; la livraison reste « Livrable OK ». `?v=91`.
 
 ### v91 en ligne (vérifié le 18 décembre 2026)

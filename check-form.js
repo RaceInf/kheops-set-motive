@@ -195,6 +195,15 @@ async function main() {
     ok(cotes.size >= 30 && ecart.length === 0,
       'navigateur et serveur proposent exactement les mêmes pays (' + cotes.size + ')', ecart.join(','));
 
+    /* ---- 10. les corrections de domaine sont les mêmes des deux côtés ---- */
+    const fixApp = app.slice(app.indexOf('function emailFixes()'), app.indexOf('function checkEmail('));
+    const fixApi = api.slice(api.indexOf('const DOMAINES_FAUTES'), api.indexOf('const NOM_CHAMP'));
+    const paires = (txt) => new Set([...txt.matchAll(/'([a-z0-9.]+)'\s*:\s*'([a-z0-9.]+)'/g)].map((m) => m[1] + '>' + m[2]));
+    const a = paires(fixApp), b2 = paires(fixApi);
+    const diff = [...a].filter((x) => !b2.has(x)).concat([...b2].filter((x) => !a.has(x)));
+    ok(a.size >= 25 && diff.length === 0,
+      'les fautes de domaine reconnues sont les mêmes dans le navigateur et sur le serveur (' + a.size + ')', diff.join(', '));
+
     ok(jsErrors.length === 0, 'aucune erreur JavaScript pendant tout le parcours', jsErrors[0] || '');
   } finally {
     await browser.close();

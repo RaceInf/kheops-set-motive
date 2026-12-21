@@ -204,6 +204,12 @@ async function main() {
     ok(r.status === 400 && body.field === 'email' && /point/.test(body.error || ''),
       'email sans point dans le domaine refusé, avec la raison', JSON.stringify(body));
 
+    /* domaine mal orthographié : le serveur propose la correction, comme le formulaire */
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@gmial.com', phone: '654172703' });
+    body = await r.json();
+    ok(r.status === 400 && body.field === 'email' && body.fix === 'awa@gmail.com',
+      'faute de frappe sur le domaine : refusée, la bonne adresse est proposée', JSON.stringify(body));
+
     r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@@mail.com', phone: '654172703' });
     body = await r.json();
     ok(r.status === 400 && body.field === 'email' && /deux @/.test(body.error || ''),
