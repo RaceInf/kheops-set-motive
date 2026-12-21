@@ -131,7 +131,9 @@ function normalise(brut) {
     if (q.prixPromo != null && (q.prixPromo >= q.prix || q.prix === 0)) { q.prixPromo = null; q.promo = false; }
     if (q.prixPromo == null) q.promo = false;
   }
-  return { devise: String(src.devise || base.devise).slice(0, 8), misAJour: src.misAJour || base.misAJour, produits };
+  /* L'objectif du mois sert à la jauge du tableau de bord. */
+  const objectif = entier(src.objectif, base.objectif || 0);
+  return { devise: String(src.devise || base.devise).slice(0, 8), objectif, misAJour: src.misAJour || base.misAJour, produits };
 }
 
 /* le site n'a besoin que de ça : le prix à payer et, s'il y a lieu, l'ancien */
@@ -172,6 +174,20 @@ async function lireVitrine() {
 }
 
 /* ---------- paniers, ventes ---------- */
+/* ---- le journal : ce qui vient de se passer, en clair ------------------- */
+async function ajouteEvenement(type, texte, extra) {
+  const ligne = JSON.stringify(Object.assign({ date: new Date().toISOString(), type: String(type).slice(0, 24), texte: String(texte).slice(0, 200) }, extra || {}));
+  try {
+    await pipe([['LPUSH', 'kh:journal', ligne], ['LTRIM', 'kh:journal', 0, 499]]);
+  } catch (e) { /* un journal qui tombe ne doit rien casser */ }
+}
+
+async function lireJournal(limite) {
+  const brut = await cmd('LRANGE', 'kh:journal', 0, Math.max(0, Math.min(500, limite || 100)) - 1);
+  const lignes = Array.isArray(brut) ? brut : [];
+  return lignes.map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+}
+
 async function ajouteLead(lead) {
   const ligne = JSON.stringify(lead);
   await pipe([
@@ -179,6 +195,7 @@ async function ajouteLead(lead) {
     ['LTRIM', 'kh:leads', 0, 1999],
     ['INCR', 'kh:compteur:paniers'],
   ]);
+  await ajouteEvenement('panier', (lead.prenom || '') + ' ' + (lead.nom || '') + ' — ' + (lead.email || '') + ' (' + (lead.produit || '') + ')');
 }
 
 async function ajouteVente(vente) {
@@ -188,7 +205,9 @@ async function ajouteVente(vente) {
     ['LTRIM', 'kh:ventes', 0, 1999],
     ['INCR', 'kh:compteur:ventes'],
   ]);
+  await ajouteEvenement('vente', (vente.nom || vente.email || '—') + ' — ' + (vente.montant ? vente.montant + ' ' + (vente.devise || '') : 'passerelle ouverte') + (vente.paye ? ' (payée)' : ''));
 }
+
 
 async function lireListe(cle, limite) {
   const l = await cmd('LRANGE', cle, 0, Math.max(0, limite - 1));
@@ -279,6 +298,8 @@ module.exports = {
   lireVentes,
   enregistreHit,
   lireStats,
+  ajouteEvenement,
+  lireJournal,
   joursAvant,
   compteur,
 };

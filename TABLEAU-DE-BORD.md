@@ -43,6 +43,27 @@ Onglet **Boutique & promotions** :
 **Publier sur le site** → le site suit dans la minute (cache de 60 s). Une
 promo plus chère que le prix normal est refusée : pas de fausse remise.
 
+## Les 58 pages, en huit groupes
+
+Le menu de gauche suit le démo TailAdmin. Chaque entrée ouvre une page réelle :
+pas une maquette, pas un « bientôt disponible ».
+
+| Groupe | Pages |
+|---|---|
+| Tableau de bord | Vue d'ensemble, Ventes, Trafic, Marketing, Clients |
+| Boutique | Guides, Prix & promotions, Commandes, Transactions, Factures, Calendrier |
+| Analyse | Courbe, Barres, Camembert, Radar, Radial (les vraies séries) |
+| Tableaux | Tableau simple, Tableau de données (recherche, tri, filtre, pagination, export) |
+| Formulaires | Éléments, Mise en page, Profil, Tâches |
+| Composants | Alertes, Avatars, Badges, Fil d'Ariane, Boutons, Cartes, Carrousel, Dialogues, Menus, Images, Liens, Listes, Notifications, Pagination, Bulles, Progression, Rubans, Spinners, Onglets, Infobulles, Vidéos, États vides |
+| Pages | Fichiers, Tarifs, FAQ, Clés d'API, Intégrations, Page blanche, 404, 500, 503, Bientôt, Maintenance, Succès |
+| Authentification | Connexion, Inscription, Mot de passe oublié, Double étape |
+
+Les entrées **Fichiers**, **Intégrations** et **Clés d'API** montrent l'état réel
+du service (stockage branché ou non, clé Chariow lue ou absente) au lieu d'un
+faux contenu. Les graphiques sont dessinés en SVG à la main : aucune
+bibliothèque, aucun appel sortant.
+
 ## Étape 3 — lire ce qui s'est passé
 
 - **Vue d'ensemble** : visites du jour, paniers et ventes sur 14 jours, montant

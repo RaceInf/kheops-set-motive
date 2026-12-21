@@ -1607,3 +1607,76 @@ compteur maison est un complément à GA4, il ne le remplace pas et ne le retard
 - Le stockage est **Redis Upstash** (intégration Vercel : `UPSTASH_REDIS_REST_URL`/`_TOKEN`, ou `KV_REST_API_*`, injectées seules). Le bandeau du tableau de bord affiche « stockage connecté » ou « stockage non branché ». Sans base, **publier un prix est refusé** (409) avec le mode d'emploi à l'écran : mieux vaut un refus clair qu'un prix qui s'évapore au redémarrage. Les prix livrés avec le site restent affichés en attendant.
 
 **Contrôles** : `check-admin.js` **44 contrôles** (base Redis simulée, aucun octet vers Internet) — la porte (mot de passe, verrouillage, cookie), la publication d'un prix et d'une promotion, l'effet réel sur `/api/config`, le prix barré à **1440 px et 390 px**, les paniers identiques à Chariow, les visites, les ventes ; `check-dist.js` **26 contrôles** (dont « le tableau de bord est servi sur `/admin` », « les paniers sont fermés sans mot de passe »). `?v=93`.
+
+## v94 — Le tableau de bord refait comme le démo TailAdmin (58 pages, tout fonctionnel)
+
+Objectif : « exactement ce qu'on voit sur demo.tailadmin.com », mais **sur nos
+données**, sans Tailwind, sans React, sans une seule dépendance. Le tableau de
+bord est passé de 5 onglets à **58 pages rangées en 8 groupes**, avec la même
+allure : cartes `rounded-2xl`, bordure fine, ombre douce, libellés en petites
+capitales grises, valeurs en gras, mode sombre complet.
+
+### 1. La source est désormais éclatée, et reconstruite
+
+| Fichier | Rôle |
+|---|---|
+| `tools/admin/01-tete.html` | `<!doctype>`, la feuille de style complète, la coquille, l'ouverture de `<script>` |
+| `tools/admin/03-noyau.js` | état, appels `api()`, formatage, dialogues, thème, graphiques SVG à la main |
+| `tools/admin/04-vues-dash.js` | vue d'ensemble, ventes, trafic, marketing, clients |
+| `tools/admin/05-vues-boutique.js` | guides, prix, commandes, transactions, factures, calendrier, tableaux |
+| `tools/admin/06-vues-pages.js` | formulaires, composants, pages d'erreur, profil, intégrations… |
+| `tools/admin/07-routeur.js` | les 58 routes, la porte, les actions (`data-faire`) |
+| `tools/admin/08-pied.html` | fermeture du document |
+
+`python3 build-admin.py` recolle le tout dans **`admin.html`** (149 Ko) — l'ordre
+`01, 03, 04, 05, 06, 07, 08` est impératif : `01` ouvre `<script>`, les suivants
+sont du JavaScript nu, `08` le ferme. `verify.sh` reconstruit et vérifie ce
+fichier à chaque passage (porte 9) : un morceau oublié ne peut pas partir en
+ligne.
+
+### 2. Ce qui a été corrigé, et qui ne se voyait pas
+
+- **Le routeur était inerte après la connexion** : `hashchange` n'était écouté
+  qu'à la fin de `demarrer()`, donc après l'ouverture de la porte aucun lien du
+  menu ne répondait — seul un rechargement changeait de page. Corrigé, et
+  vérifié par un contrôle qui clique « Clients » puis « Prix » **sans
+  rechargement**.
+- **La vue Clients restait sur un écran de chargement éternel** : elle appelait
+  `barreOutilsTableau()`, une fonction qui n'existe pas. Supprimé, et tout rendu
+  est maintenant enveloppé dans un `try/catch` qui affiche un écran d'erreur avec
+  « Réessayer » plutôt qu'un spinner sans fin.
+- **« FCFA » se coupait en deux lignes** dans la métrique « Encaissé ».
+- **Les dialogues ne se fermaient pas avec Échap** (facture comprise) : ajouté.
+- **Le cadre noir du focus** restait dessiné autour du contenu (`.zone` porte un
+  `tabindex="-1"` pour l'accessibilité) : neutralisé visuellement.
+- **Calendrier** : les cases débordaient sur la légende et « 2 ventes » ne tenait
+  pas dans une case.
+- **Factures** : le numéro était illisible (`KS-202612-AP_002`) et la référence
+  vide alors que la vente en avait une.
+
+### 3. Deux corrections côté Chariow (`api/webhook/chariow.js`)
+
+- Le **téléphone** du client (`customer.phone.number`) n'était jamais enregistré :
+  il manquait sur les factures et dans la fiche client. Il est désormais lu.
+- La vente était datée de l'**arrivée du webhook**, pas du paiement : une vente
+  rejouée le lendemain se retrouvait au mauvais jour. Elle suit maintenant
+  `paid_at` quand Chariow le fournit (une date future ou illisible est ignorée).
+
+### 4. Contrôles
+
+`check-dashboard.js` — **124 contrôles**, qui exercent réellement l'interface
+avec un faux Redis local et une vente signée en HMAC : la porte (mot de passe
+faux puis vrai), la navigation dans les 58 pages sans rechargement, la recherche
+globale, le thème sombre persisté (`kh_theme`), le tri et le filtre du tableau, la
+publication d'un prix (prix réel barré à 9 990), l'objectif du mois, l'export CSV
+(BOM `ef bb bf` et colonnes françaises), les onglets, le dialogue, le carrousel,
+les notifications, le calendrier, le menu à 390 px (hors écran → burger →
+refermeture) et la déconnexion.
+
+`captures-v94.js` — **20 captures** (`captures-v94/`) : 14 pages en 1440 px, le
+mode sombre, la porte, une facture ouverte et 4 vues à 390 px. Les données de
+démonstration couvrent **trente jours de visites**, **huit mois de paniers** et
+cinq ventes payées, pour que les courbes, le calendrier et les totaux soient
+crédibles.
+
+`bash verify.sh` → **14 portes**, toutes vertes, **Livrable OK**.

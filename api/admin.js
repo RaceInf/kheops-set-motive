@@ -144,7 +144,20 @@ module.exports = async function admin(req, res) {
         });
       }
       const corps = await lireCorps(req);
-      const propre = await store.ecrireConfig(corps && corps.produits ? corps : { produits: corps.produits || corps });
+      const avant = await store.lireConfig();
+      const propre = await store.ecrireConfig({
+        produits: (corps && corps.produits) || corps,
+        objectif: corps && corps.objectif != null ? corps.objectif : avant.objectif,
+      });
+      const change = Object.keys(propre.produits).filter((id) => {
+        const a = avant.produits[id] || {};
+        const b = propre.produits[id];
+        return a.prix !== b.prix || a.prixPromo !== b.prixPromo || a.promo !== b.promo || a.actif !== b.actif;
+      }).map((id) => {
+        const b = propre.produits[id];
+        return b.titre + ' : ' + b.prix + (b.promo && b.prixPromo != null ? ' (promo ' + b.prixPromo + ')' : '');
+      });
+      await store.ajouteEvenement('catalogue', change.length ? 'Prix publiés — ' + change.join(' · ') : 'Publication sans changement');
       return json(res, 200, { ok: true, config: propre, vitrine: store.vitrine(propre) });
     }
     return json(res, 405, { error: 'Méthode non autorisée.' });
@@ -154,6 +167,32 @@ module.exports = async function admin(req, res) {
     const url = new URL(req.url, 'http://local');
     const limite = Math.min(200, Math.max(1, Number(url.searchParams.get('limit')) || 100));
     return json(res, 200, { paniers: await store.lireLeads(limite) });
+  }
+
+  if (route === 'journal') {
+    const url = new URL(req.url, 'http://local');
+    const limite = Math.min(500, Math.max(1, Number(url.searchParams.get('limit')) || 100));
+    return json(res, 200, { evenements: await store.lireJournal(limite) });
+  }
+
+  /* L'export : un fichier CSV que le propriétaire ouvre dans Excel.
+     Séparateur « ; » et BOM, sinon Excel en français empile tout dans une colonne. */
+  if (route === 'export') {
+    const url = new URL(req.url, 'http://local');
+    const quoi = url.searchParams.get('type') === 'ventes' ? 'ventes' : 'paniers';
+    const lignes = quoi === 'ventes' ? await store.lireVentes(2000) : await store.lireLeads(2000);
+    const colonnes = quoi === 'ventes'
+      ? [['date', 'Date'], ['nom', 'Nom'], ['email', 'Email'], ['telephone', 'Téléphone'], ['pays', 'Pays'], ['produit', 'Guide'], ['montant', 'Montant'], ['devise', 'Devise'], ['paye', 'Payée'], ['source', 'Origine'], ['paiementId', 'Référence']]
+      : [['date', 'Date'], ['prenom', 'Prénom'], ['nom', 'Nom'], ['email', 'Email'], ['telephone', 'Téléphone'], ['pays', 'Pays'], ['produit', 'Guide'], ['etape', 'Étape'], ['statut', 'État']];
+    const propre = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = ['\ufeff' + colonnes.map((c) => propre(c[1])).join(';')]
+      .concat(lignes.map((l) => colonnes.map((c) => propre(l[c[0]])).join(';')))
+      .join('\r\n');
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="kheops-' + quoi + '-' + new Date().toISOString().slice(0, 10) + '.csv"');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.end(csv);
   }
 
   if (route === 'orders' || route === 'ventes') {

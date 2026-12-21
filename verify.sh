@@ -12,6 +12,9 @@ echo "1. Syntaxe"
 node --check assets/js/app.js  || { ko "assets/js/app.js"; exit 1; }
 node --check tools/server.js || { ko "tools/server.js"; exit 1; }
 node --check check.js 2>/dev/null || { ko "check.js"; exit 1; }
+for f in tools/admin/03-noyau.js tools/admin/04-vues-dash.js tools/admin/05-vues-boutique.js tools/admin/06-vues-pages.js tools/admin/07-routeur.js tools/fake-redis.js check-dashboard.js; do
+  node --check "$f" || { ko "$f"; exit 1; }
+done
 for f in chariow.config.js api/_chariow.js api/_store.js api/_auth.js api/config.js api/hit.js api/admin.js api/pay.js api/checkout.js api/webhook/chariow.js check-pay.js check-admin.js check-analytics.js check-dist.js build-deploy.py; do
   case "$f" in *.py) continue;; esac
   node --check "$f" || { ko "$f"; exit 1; }
@@ -87,7 +90,13 @@ else
   exit 1
 fi
 
-echo "9. Fichiers autonomes"
+echo "9. Tableau de bord assemblé (tools/admin → admin.html)"
+python3 build-admin.py | tail -1
+[ -s admin.html ] || { ko "admin.html manquant"; exit 1; }
+grep -q 'id="vue"' admin.html || { ko "admin.html n'a pas de zone de rendu"; exit 1; }
+ok "admin.html est construit à partir de ses morceaux"
+
+echo "10. Fichiers autonomes"
 python3 build.py | tail -1
 for f in /home/user/kheops-set-autonome.html /home/user/kheops-livres.html; do
   [ -s "$f" ] || { ko "autonome manquant : $f"; exit 1; }
@@ -98,7 +107,7 @@ if grep -q 'assets/web/[a-z0-9-]*\.webp' /home/user/kheops-livres.html; then
 fi
 ok "11 autonomes écrits, toutes les images sont inlinées"
 
-echo "10. Formulaire d'achat (vérification du remplissage, 390 px)"
+echo "11. Formulaire d'achat (vérification du remplissage, 390 px)"
 out9=$(node check-form.js 2>&1)
 if echo "$out9" | grep -q "formulaire vérifié"; then
   ok "check-form.js : remplissage vérifié ($(echo "$out9" | grep -c '✓') contrôles)"
@@ -108,7 +117,7 @@ else
   exit 1
 fi
 
-echo "11. Tableau de bord (prix, promotions, paniers, visites)"
+echo "12. Tableau de bord (API : prix, promotions, paniers, visites)"
 out10=$(node check-admin.js 2>&1)
 if echo "$out10" | grep -q "tableau de bord vérifié"; then
   ok "check-admin.js : $(echo "$out10" | grep -c '✓') contrôles du SaaS"
@@ -118,7 +127,17 @@ else
   exit 1
 fi
 
-echo "12. Dossier de déploiement Vercel"
+echo "13. Tableau de bord complet (58 pages, chaque option)"
+out11=$(node check-dashboard.js 2>&1)
+if echo "$out11" | grep -q "tableau de bord complet vérifié"; then
+  ok "check-dashboard.js : $(echo "$out11" | grep -c '✓') contrôles d'interface"
+else
+  ko "check-dashboard.js a échoué — une page ou une option ne fonctionne pas"
+  echo "$out11" | grep '✗' | head -12
+  exit 1
+fi
+
+echo "14. Dossier de déploiement Vercel"
 python3 build-deploy.py | head -1
 out6=$(node check-dist.js 2>&1)
 if echo "$out6" | grep -q "dossier de déploiement vérifié"; then

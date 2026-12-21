@@ -55,6 +55,16 @@ function appendSale(record) {
   }
 }
 
+/* La vente est datée du paiement réel (paid_at) quand Chariow le fournit ;
+   sinon de l'arrivée du webhook. Une date future ou illisible est ignorée. */
+function dateDeVente(sale, secours) {
+  const brut = sale && sale.paid_at;
+  if (!brut) return secours;
+  const t = Date.parse(brut);
+  if (isNaN(t) || t > Date.now() + 60000) return secours;
+  return new Date(t).toISOString();
+}
+
 /* ---- normalisation : on accepte plusieurs formes de charge utile ---- */
 function normalize(payload) {
   const p = (payload && typeof payload === 'object') ? payload : {};
@@ -70,6 +80,8 @@ function normalize(payload) {
     amount,
     currency: total.currency || d.currency || p.currency || cfg.currency,
     status: d.status || null,
+    phone: (customer.phone && (customer.phone.number || customer.phone.value)) ||
+      (typeof customer.phone === 'string' ? customer.phone : null) || d.phone || null,
     product: product.name || product.title || null,
     product_id: product.id || null,
     offer: (d.custom_metadata && (d.custom_metadata.offre || d.custom_metadata.product)) || null,
@@ -129,7 +141,7 @@ module.exports = async function chariowWebhook(req, res) {
     /* le tableau de bord garde la même vente, dans son propre journal */
     try {
       await store.ajouteVente({
-        date: record.received_at,
+        date: dateDeVente(sale, record.received_at),
         source: 'chariow-pulse',
         id: sale.id || '',
         email: sale.email || '',

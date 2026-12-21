@@ -1,506 +1,2166 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Kheops Set — Tableau de bord</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171817'/%3E%3Crect x='9' y='8' width='3' height='16' rx='1.5' fill='%23f3dcab'/%3E%3Crect x='20' y='8' width='3' height='16' rx='1.5' fill='%23f3dcab'/%3E%3Crect x='14' y='8' width='3' height='16' rx='1.5' fill='%23f3dcab'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171817'/%3E%3Crect x='9' y='8' width='3' height='16' rx='1.5' fill='%23f3dcab'/%3E%3Crect x='14' y='8' width='3' height='16' rx='1.5' fill='%23f3dcab'/%3E%3Crect x='20' y='8' width='3' height='16' rx='1.5' fill='%23f3dcab'/%3E%3C/svg%3E">
 <style>
-  :root{
-    --ink:#171817; --ink-2:#3c3d38; --mute:#7f8079; --line:#e6e3d9;
-    --papier:#fbfaf7; --carte:#ffffff; --or:#a97f36; --or-clair:#f7ecd6;
-    --vert:#2f7d5b; --rouge:#b23a25; --ombre:0 10px 30px rgba(40,34,20,.07);
-    --titre:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;background:var(--papier);color:var(--ink);font-family:var(--titre);-webkit-font-smoothing:antialiased}
-  a{color:inherit}
-  button{font-family:inherit}
-  .entete{display:flex;align-items:center;gap:14px;padding:14px 22px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-  .marque{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em}
-  .marque svg{width:26px;height:26px}
-  .entete .sep{flex:1}
-  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:20px;background:var(--or-clair);color:#7a5a1f}
-  .badge.rouge{background:#fdeceb;color:var(--rouge)}
-  .badge.vert{background:#eaf5ef;color:var(--vert)}
-  .lien-sortie{background:none;border:0;color:var(--mute);font-size:12.5px;cursor:pointer;text-decoration:underline}
-  main{max-width:1180px;margin:0 auto;padding:22px}
-  .grille{display:grid;gap:14px}
-  .cartes{grid-template-columns:repeat(4,1fr)}
-  @media(max-width:900px){.cartes{grid-template-columns:repeat(2,1fr)}}
-  .carte{background:var(--carte);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--ombre)}
-  .carte h3{margin:0 0 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
-  .kpi{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1}
-  .kpi small{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:0}
-  .kpi-note{margin-top:6px;font-size:12px;color:var(--mute)}
-  section{margin-top:18px}
-  section > h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
-  th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700}
-  tr:last-child td{border-bottom:0}
-  td.num{text-align:right;font-variant-numeric:tabular-nums}
-  .vide{padding:18px;text-align:center;color:var(--mute);font-size:13px}
-  .champ{display:grid;gap:5px}
-  .champ label{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
-  .champ input{font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
-  .champ input:focus{outline:none;border-color:var(--or);box-shadow:0 0 0 3px rgba(169,127,54,.15)}
-  .btn{border:0;border-radius:10px;padding:11px 16px;font-weight:800;font-size:13.5px;cursor:pointer;background:var(--ink);color:#fff}
-  .btn:disabled{opacity:.6;cursor:default}
-  .btn.or{background:linear-gradient(180deg,#d3ac63,#a97f36);color:#241a08}
-  .btn.mince{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:700}
-  .prod{display:grid;grid-template-columns:1.4fr .8fr .8fr auto auto;gap:12px;align-items:end;
-    padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:10px}
-  @media(max-width:820px){.prod{grid-template-columns:1fr 1fr}}
-  .prod .titre-prod{font-weight:800;font-size:15px;margin:0 0 2px}
-  .prod .sous{font-size:11.5px;color:var(--mute)}
-  .bascule{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700}
-  .bascule input{width:38px;height:22px;appearance:none;background:#ddd;border-radius:20px;position:relative;cursor:pointer;transition:background .18s}
-  .bascule input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s}
-  .bascule input:checked{background:var(--vert)}
-  .bascule input:checked::after{transform:translateX(16px)}
-  .barres{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:6px}
-  .barres .b{flex:1;background:linear-gradient(180deg,#d9bd85,#b8903f);border-radius:4px 4px 2px 2px;min-height:2px;position:relative}
-  .barres .b span{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--mute);white-space:nowrap}
-  .barres .b b{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--ink-2)}
-  .connexion{max-width:430px;margin:8vh auto;padding:26px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--ombre);display:grid;gap:14px}
-  .connexion h1{margin:0;font-size:26px;letter-spacing:-.02em}
-  .connexion p{margin:0;color:var(--mute);font-size:13px;line-height:1.55}
-  .msg{font-size:12.5px;font-weight:700;border-radius:10px;padding:10px 12px;display:none}
-  .msg.vu{display:block}
-  .msg.err{background:#fdeceb;color:var(--rouge)}
-  .msg.ok{background:#eaf5ef;color:var(--vert)}
-  .msg.info{background:#f4f1e6;color:#6b5a2a}
-  .onglets{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 0}
-  .onglets button{border:1px solid var(--line);background:#fff;padding:8px 13px;border-radius:20px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--ink-2)}
-  .onglets button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .panneau[hidden]{display:none}
-  .aide{font-size:12px;color:var(--mute);line-height:1.55}
-  code{background:#f1eee4;padding:1px 5px;border-radius:5px;font-size:11.5px}
-  .flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .pousse{margin-left:auto}
+/* ==========================================================================
+   Kheops Set — tableau de bord (v94)
+   Une seule page, trois cents règles, aucun cadre : la coquille est fixe,
+   le routeur remplit #vue. Tout est en variables pour le mode sombre.
+   ========================================================================== */
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --card-2:#fafaf8; --line:#e5e4de; --line-2:#efeee9;
+  --ink:#14110a; --ink-2:#3f3d35; --mute:#7d7b72; --mute-2:#a3a29a;
+  --brand:#a97f36; --brand-2:#c9a157; --brand-doux:#f7ecd6; --brand-texte:#6f5322;
+  --vert:#12805c; --vert-doux:#e6f4ee; --rouge:#b42318; --rouge-doux:#fdeceb;
+  --orange:#b54708; --orange-doux:#fef0e6; --bleu:#175cd3; --bleu-doux:#eff4ff;
+  --ombre:0 1px 2px rgba(16,24,40,.05); --ombre-2:0 6px 24px -8px rgba(16,24,40,.12);
+  --r:16px; --r-s:10px; --sidebar:286px; --entete:70px;
+  --police:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+html[data-theme="dark"]{
+  --bg:#0d1017; --card:#161c28; --card-2:#1b2231; --line:#26303f; --line-2:#1f2937;
+  --ink:#f4f6fa; --ink-2:#cdd4e0; --mute:#8b95a7; --mute-2:#6b7587;
+  --brand:#d9b169; --brand-2:#e8c78c; --brand-doux:#2a2418; --brand-texte:#e8c78c;
+  --vert:#6ee7b7; --vert-doux:#13291f; --rouge:#fda4a0; --rouge-doux:#2b1614;
+  --orange:#fbbf8c; --orange-doux:#2a1d10; --bleu:#a9c4ff; --bleu-doux:#131c2e;
+  --ombre:0 1px 2px rgba(0,0,0,.3); --ombre-2:0 8px 30px -10px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--police);font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+input,select,textarea{font:inherit}
+h1,h2,h3,h4,p{margin:0}
+::selection{background:var(--brand-doux);color:var(--brand-texte)}
+
+/* ---------- coquille ---------- */
+.voile{position:fixed;inset:0;background:rgba(16,24,40,.45);z-index:39;opacity:0;pointer-events:none;transition:opacity .2s}
+.voile.vu{opacity:1;pointer-events:auto}
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);background:var(--card);
+  border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:40;
+  transition:transform .22s ease, width .22s ease}
+.marque{height:var(--entete);display:flex;align-items:center;gap:10px;padding:0 22px;
+  border-bottom:1px solid var(--line);flex:0 0 auto}
+.marque .sigle{width:34px;height:34px;border-radius:10px;background:var(--ink);display:grid;place-items:center;flex:0 0 auto}
+.marque .sigle i{display:block;width:3px;height:16px;border-radius:2px;background:var(--brand-2);margin:0 1.5px}
+.marque .sigle span{display:flex}
+.marque b{font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.marque small{display:block;font-size:10.5px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.menu{flex:1;overflow-y:auto;padding:14px 14px 24px;scrollbar-width:thin}
+.menu::-webkit-scrollbar{width:6px}
+.menu::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.menu .groupe{margin:0 0 4px}
+.menu .groupe > .titre{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;
+  padding:9px 12px;border-radius:var(--r-s);cursor:pointer;color:var(--mute);font-size:11px;
+  letter-spacing:.09em;text-transform:uppercase;font-weight:700}
+.menu .groupe > .titre:hover{background:var(--card-2);color:var(--ink-2)}
+.menu .groupe > .titre .chev{margin-left:auto;transition:transform .18s}
+.menu .groupe.ouvert > .titre .chev{transform:rotate(90deg)}
+.menu .groupe > .sous{overflow:hidden;display:none;padding:2px 0 6px}
+.menu .groupe.ouvert > .sous{display:block}
+.menu .lien{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r-s);
+  color:var(--ink-2);font-size:13.5px;font-weight:600;cursor:pointer;border:0;background:none;width:100%;text-align:left}
+.menu .lien:hover{background:var(--card-2);color:var(--ink)}
+.menu .lien.actif{background:var(--brand-doux);color:var(--brand-texte)}
+.menu .lien.actif svg{color:var(--brand)}
+.menu .lien .neuf{margin-left:auto;font-size:9.5px;font-weight:800;letter-spacing:.06em;
+  background:var(--vert-doux);color:var(--vert);padding:2px 6px;border-radius:5px}
+.menu .lien .pastille{margin-left:auto;min-width:20px;text-align:center;font-size:10.5px;font-weight:800;
+  background:var(--rouge);color:#fff;border-radius:10px;padding:1px 6px}
+.menu .lien svg{flex:0 0 auto;width:18px;height:18px;color:var(--mute)}
+.menu .sous .lien{padding-left:34px;font-weight:600;font-size:13px}
+
+.contenu{margin-left:var(--sidebar);min-height:100vh;transition:margin .22s ease}
+.entete{position:sticky;top:0;z-index:30;height:var(--entete);display:flex;align-items:center;gap:12px;
+  padding:0 20px;background:color-mix(in srgb, var(--card) 88%, transparent);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)}
+.entete .burger,.entete .rond{width:40px;height:40px;border-radius:11px;border:1px solid var(--line);
+  background:var(--card);display:grid;place-items:center;cursor:pointer;color:var(--ink-2)}
+.entete .burger:hover,.entete .rond:hover{background:var(--card-2);color:var(--ink)}
+.entete .rond.actif{background:var(--brand-doux);color:var(--brand-texte);border-color:transparent}
+.recherche{position:relative;flex:1;max-width:380px}
+.recherche input{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card-2);
+  color:var(--ink);padding:0 14px 0 40px;outline:none}
+.recherche input:focus{border-color:var(--brand);background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 16%,transparent)}
+.recherche svg{position:absolute;left:13px;top:12px;color:var(--mute)}
+.recherche .raccourci{position:absolute;right:10px;top:11px;font-size:10.5px;font-weight:700;color:var(--mute);
+  border:1px solid var(--line);border-radius:6px;padding:2px 5px}
+.entete .pousse{margin-left:auto}
+.profil{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 6px;border-radius:40px;border:1px solid var(--line);
+  background:var(--card);cursor:pointer}
+.profil .puce{width:30px;height:30px;border-radius:50%;background:var(--brand-doux);color:var(--brand-texte);
+  display:grid;place-items:center;font-weight:800;font-size:12px}
+.profil .nom{font-weight:700;font-size:13px}
+.profil small{display:block;color:var(--mute);font-size:11px;font-weight:600}
+.tiroir{position:absolute;top:calc(var(--entete) - 6px);right:16px;width:340px;background:var(--card);
+  border:1px solid var(--line);border-radius:16px;box-shadow:var(--ombre-2);z-index:35;overflow:hidden}
+.tiroir h4{padding:14px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.tiroir .item{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line-2);cursor:pointer}
+.tiroir .item:hover{background:var(--card-2)}
+.tiroir .item b{font-size:12.5px}
+.tiroir .item p{font-size:11.5px;color:var(--mute)}
+.tiroir .pied{padding:10px 16px;text-align:center;font-size:12px;font-weight:700;color:var(--brand-texte);cursor:pointer}
+.tiroir .item .point{width:7px;height:7px;border-radius:50%;background:var(--brand);margin-top:6px;flex:0 0 auto}
+.zone{max-width:1560px;margin:0 auto;padding:22px}
+.zone:focus,.zone:focus-visible{outline:none}
+.fil{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);margin-bottom:14px;flex-wrap:wrap}
+.fil b{color:var(--ink);font-weight:700}
+.fil svg{opacity:.6}
+.haut{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.haut h1{font-size:24px;letter-spacing:-.025em;line-height:1.2}
+.haut p{color:var(--mute);font-size:13px;margin-top:4px}
+.haut .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- briques ---------- */
+.grille{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g23{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.g32{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+@media(max-width:1250px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g23,.g32{grid-template-columns:1fr}}
+@media(max-width:1000px){.g3{grid-template-columns:1fr}}
+@media(max-width:760px){.g2,.g4{grid-template-columns:1fr}}
+.carte{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--ombre);padding:20px}
+.carte.serre{padding:0;overflow:hidden}
+.carte > h3{font-size:15px;letter-spacing:-.01em;margin-bottom:2px}
+.carte > .sous{color:var(--mute);font-size:12.5px;margin-bottom:16px}
+.carte .entete-carte{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.carte .entete-carte .pousse{margin-left:auto}
+.metrique{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--ombre)}
+.metrique .icone{width:46px;height:46px;border-radius:13px;background:var(--card-2);border:1px solid var(--line-2);
+  display:grid;place-items:center;color:var(--ink-2)}
+.metrique .bas{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:18px}
+.metrique .libelle{color:var(--mute);font-size:12.5px;font-weight:600}
+.metrique .valeur{font-size:27px;font-weight:800;letter-spacing:-.03em;margin-top:4px;line-height:1.1;display:flex;align-items:baseline;gap:5px;flex-wrap:nowrap;white-space:nowrap}
+.metrique .valeur small{font-size:12.5px;font-weight:700;color:var(--mute)}
+.tendance{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:20px}
+.tendance.haut{background:var(--vert-doux);color:var(--vert)}
+.tendance.bas{background:var(--rouge-doux);color:var(--rouge)}
+.tendance.plat{background:var(--card-2);color:var(--mute)}
+.pastille{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.02em;
+  padding:3px 9px;border-radius:20px;background:var(--card-2);color:var(--ink-2);white-space:nowrap}
+.pastille.vert{background:var(--vert-doux);color:var(--vert)}
+.pastille.rouge{background:var(--rouge-doux);color:var(--rouge)}
+.pastille.or{background:var(--brand-doux);color:var(--brand-texte)}
+.pastille.bleu{background:var(--bleu-doux);color:var(--bleu)}
+.pastille.orange{background:var(--orange-doux);color:var(--orange)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;border-radius:11px;
+  font-weight:700;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink-2);
+  transition:transform .1s, background .15s}
+.btn:hover{background:var(--card-2);color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn.or{background:linear-gradient(180deg,var(--brand-2),var(--brand));color:#221806;border-color:transparent;
+  box-shadow:0 1px 2px rgba(120,90,20,.3)}
+.btn.or:hover{filter:brightness(1.04)}
+.btn.nuit{background:var(--ink);color:var(--card);border-color:transparent}
+.btn.nuit:hover{background:var(--ink-2)}
+.btn.petit{height:32px;padding:0 11px;font-size:12px;border-radius:9px}
+.btn.rouge{background:var(--rouge-doux);color:var(--rouge);border-color:transparent}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.icone{width:36px;height:36px;padding:0}
+.champ{display:grid;gap:6px}
+.champ label{font-size:12px;font-weight:700;color:var(--ink-2)}
+.champ .aide{font-size:11.5px;color:var(--mute)}
+.champ input,.champ select,.champ textarea{width:100%;height:42px;border-radius:11px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);padding:0 13px;outline:none}
+.champ textarea{height:auto;padding:11px 13px;min-height:96px;resize:vertical}
+.champ input:focus,.champ select:focus,.champ textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 15%,transparent)}
+.champ.erreur input{border-color:var(--rouge)}
+.champ .faute{font-size:11.5px;color:var(--rouge);font-weight:600;display:none}
+.champ.erreur .faute{display:block}
+.bascule{position:relative;display:inline-flex;align-items:center;gap:9px;font-size:13px;font-weight:700;cursor:pointer}
+.bascule input{position:absolute;opacity:0;width:0;height:0}
+.bascule .rail{width:42px;height:24px;border-radius:20px;background:var(--line);position:relative;transition:background .18s}
+.bascule .rail::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+  background:#fff;transition:transform .18s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.bascule input:checked + .rail{background:var(--vert)}
+.bascule input:checked + .rail::after{transform:translateX(18px)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:800;
+  text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--card-2)}
+td{padding:13px 16px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--card-2)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tableau{width:100%;overflow-x:auto}
+.tableau table{min-width:100%}
+.vide{padding:40px 20px;text-align:center;color:var(--mute)}
+.vide svg{opacity:.35;margin-bottom:10px}
+.vide b{display:block;color:var(--ink-2);font-size:14px;margin-bottom:4px}
+.jauge{height:8px;border-radius:6px;background:var(--card-2);overflow:hidden}
+.jauge > i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--brand-2),var(--brand))}
+.separateur{height:1px;background:var(--line);margin:18px 0}
+.puces{display:flex;gap:6px;flex-wrap:wrap}
+.barre-outils{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.barre-outils .champ-recherche{position:relative;flex:1;min-width:200px;max-width:340px}
+.barre-outils .champ-recherche input{width:100%;height:38px;border-radius:10px;border:1px solid var(--line);
+  background:var(--card);padding:0 12px 0 36px;color:var(--ink);outline:none}
+.barre-outils .champ-recherche svg{position:absolute;left:11px;top:10px;color:var(--mute)}
+.onglets{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.onglets button{border:0;background:none;padding:11px 14px;font-weight:700;font-size:13px;color:var(--mute);
+  cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.onglets button[aria-selected="true"]{color:var(--brand-texte);border-bottom-color:var(--brand)}
+.pagination{display:flex;align-items:center;gap:6px;padding:12px 16px;border-top:1px solid var(--line)}
+.pagination .page{min-width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);
+  display:grid;place-items:center;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--ink-2)}
+.pagination .page.actif{background:var(--ink);color:var(--card);border-color:transparent}
+.pagination .page:disabled{opacity:.4;cursor:not-allowed}
+.pagination .info{margin-left:auto;font-size:12px;color:var(--mute)}
+.alerte{display:flex;gap:11px;padding:14px 16px;border-radius:12px;border:1px solid transparent;font-size:13px;align-items:flex-start}
+.alerte b{display:block;margin-bottom:1px}
+.alerte.info{background:var(--bleu-doux);color:var(--bleu);border-color:color-mix(in srgb,var(--bleu) 22%,transparent)}
+.alerte.succes{background:var(--vert-doux);color:var(--vert);border-color:color-mix(in srgb,var(--vert) 22%,transparent)}
+.alerte.avertir{background:var(--orange-doux);color:var(--orange);border-color:color-mix(in srgb,var(--orange) 22%,transparent)}
+.alerte.faute{background:var(--rouge-doux);color:var(--rouge);border-color:color-mix(in srgb,var(--rouge) 22%,transparent)}
+.notification-toast{position:fixed;right:20px;bottom:20px;z-index:90;display:grid;gap:10px;max-width:360px}
+.notification-toast .item{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brand);
+  border-radius:12px;padding:13px 16px;box-shadow:var(--ombre-2);font-size:13px;animation:monte .25s ease}
+.notification-toast .item.ok{border-left-color:var(--vert)}
+.notification-toast .item.ko{border-left-color:var(--rouge)}
+@keyframes monte{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.dialogue-voile{position:fixed;inset:0;background:rgba(16,24,40,.5);z-index:70;display:grid;place-items:center;padding:20px}
+.dialogue{background:var(--card);border-radius:18px;border:1px solid var(--line);box-shadow:var(--ombre-2);
+  width:min(560px,100%);padding:24px;animation:monte .2s ease}
+.dialogue h3{font-size:18px;margin-bottom:6px}
+.dialogue p{color:var(--mute);font-size:13.5px;margin-bottom:18px}
+.dialogue .pied{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.fleche{display:inline-grid;place-items:center;width:22px;height:22px}
+code{font-family:var(--mono);font-size:12px;background:var(--card-2);padding:1px 5px;border-radius:5px;border:1px solid var(--line-2)}
+.pre{font-family:var(--mono);font-size:11.5px;background:var(--card-2);border:1px solid var(--line-2);border-radius:10px;
+  padding:12px;overflow:auto;color:var(--ink-2);line-height:1.6}
+.mini{font-size:11.5px;color:var(--mute)}
+.fort{font-weight:800}
+.ligne{display:flex;align-items:center;gap:10px}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--brand-doux);color:var(--brand-texte);
+  display:grid;place-items:center;font-weight:800;font-size:13px;flex:0 0 auto;text-transform:uppercase}
+.avatar.grand{width:64px;height:64px;font-size:20px}
+.avatar.petit{width:28px;height:28px;font-size:11px}
+.avatar.groupe{display:flex}
+.avatar.groupe .avatar{margin-left:-10px;border:2px solid var(--card)}
+.avatar.groupe .avatar:first-child{margin-left:0}
+.legende{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:12px}
+.legende i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:6px}
+.anneau{position:relative;width:170px;height:170px;margin:0 auto}
+.anneau .centre{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.anneau .centre b{font-size:24px;display:block;letter-spacing:-.02em}
+.anneau .centre span{font-size:11.5px;color:var(--mute)}
+.calendrier{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calendrier .j{font-size:10.5px;text-transform:uppercase;color:var(--mute);text-align:center;font-weight:800;letter-spacing:.06em}
+.calendrier .c{aspect-ratio:1;min-height:38px;border-radius:9px;border:1px solid var(--line-2);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--ink-2);cursor:default;position:relative;overflow:hidden}
+.calendrier .c:has(small){justify-content:flex-start;padding-top:6px}
+.calendrier .c.hors{opacity:.35}
+.calendrier .c.n0{background:var(--card-2)}
+.calendrier .c.n1{background:color-mix(in srgb,var(--brand) 12%,var(--card))}
+.calendrier .c.n2{background:color-mix(in srgb,var(--brand) 28%,var(--card))}
+.calendrier .c.n3{background:color-mix(in srgb,var(--brand) 50%,var(--card));color:#fff}
+.calendrier .c.n4{background:color-mix(in srgb,var(--brand) 72%,var(--card));color:#fff}
+.calendrier .c.avert{outline:2px solid var(--vert);outline-offset:1px}
+.calendrier .c small{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:8.5px;line-height:1.1;font-weight:800;opacity:.85;letter-spacing:-.02em}
+
+/* ---------- graphiques ---------- */
+.graphique{width:100%;display:block;overflow:visible}
+.graphique .grille-ligne{stroke:var(--line-2);stroke-width:1}
+.graphique .axe{fill:var(--mute);font-size:10.5px;font-family:var(--police)}
+.graphique .serie{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.graphique .point{stroke:var(--card);stroke-width:2}
+.graphique .zone{opacity:.14}
+.barres{display:flex;align-items:flex-end;gap:6px;height:170px}
+.barres .b{flex:1;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,var(--brand-2),var(--brand));
+  min-height:3px;position:relative;transition:filter .15s}
+.barres .b:hover{filter:brightness(1.1)}
+.barres .b .bulle{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  background:var(--ink);color:var(--card);font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:6px;
+  white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none;z-index:2}
+.barres .b:hover .bulle{opacity:1}
+.axe-bas{display:flex;gap:6px;margin-top:8px}
+.axe-bas span{flex:1;text-align:center;font-size:10px;color:var(--mute);white-space:nowrap}
+
+/* ---------- divers ---------- */
+.carre{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-weight:800}
+.liens-liste{display:grid;gap:2px}
+.liens-liste a{color:var(--brand-texte);font-weight:700;padding:6px 0;display:inline-flex;align-items:center;gap:6px}
+.liens-liste a:hover{text-decoration:underline}
+.liens-liste a::after{content:"↗";font-size:11px;opacity:.6}
+details.accordeon{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.accordeon + details.accordeon{margin-top:8px}
+details.accordeon summary{padding:14px 16px;cursor:pointer;font-weight:700;font-size:13.5px;list-style:none;
+  display:flex;align-items:center;gap:10px}
+details.accordeon summary::-webkit-details-marker{display:none}
+details.accordeon summary::before{content:"+";font-weight:800;color:var(--brand);width:16px}
+details.accordeon[open] summary::before{content:"−"}
+details.accordeon .corps{padding:0 16px 16px 42px;color:var(--mute);font-size:13px}
+.tooltip-hote{position:relative;display:inline-block}
+.tooltip-hote .infobulle{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  background:var(--ink);color:var(--card);font-size:11.5px;font-weight:700;padding:6px 9px;border-radius:7px;
+  white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
+.tooltip-hote:hover .infobulle{opacity:1}
+.popover-hote{position:relative;display:inline-block}
+.popover-hote .popover{position:absolute;top:calc(100% + 8px);left:0;width:240px;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;box-shadow:var(--ombre-2);padding:14px;font-size:12.5px;
+  color:var(--mute);opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
+.popover-hote.ouvert .popover{opacity:1;pointer-events:auto}
+.carrousel{position:relative;overflow:hidden;border-radius:14px;border:1px solid var(--line);background:var(--card-2)}
+.carrousel .piste{display:flex;transition:transform .3s ease}
+.carrousel .piste > div{flex:0 0 100%;padding:38px 24px;text-align:center}
+.carrousel .fleches{display:flex;gap:6px;justify-content:center;padding:12px}
+.ruban{position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:22px}
+.ruban .coin{position:absolute;top:0;right:0;width:120px;height:34px;background:var(--brand);color:#221806;
+  font-size:11px;font-weight:800;display:grid;place-items:center;transform:rotate(35deg) translate(28px,-12px)}
+.chargement{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--brand);
+  animation:tourne .7s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+.squelette{background:linear-gradient(90deg,var(--card-2),var(--line),var(--card-2));background-size:200% 100%;
+  animation:luit 1.2s infinite;border-radius:8px;height:14px}
+@keyframes luit{to{background-position:-200% 0}}
+.etapes{display:flex;gap:0;align-items:flex-start;counter-reset:e}
+.etapes .e{flex:1;text-align:center;position:relative}
+.etapes .e::before{counter-increment:e;content:counter(e);width:30px;height:30px;border-radius:50%;
+  background:var(--card-2);border:1px solid var(--line);display:grid;place-items:center;margin:0 auto 8px;
+  font-size:12px;font-weight:800;color:var(--mute)}
+.etapes .e.fait::before{background:var(--vert);border-color:var(--vert);color:#fff;content:"✓"}
+.etapes .e.ici::before{background:var(--brand);border-color:var(--brand);color:#221806}
+.etapes .e span{font-size:11.5px;color:var(--mute);font-weight:700}
+.etapes .e::after{content:"";position:absolute;top:15px;left:50%;width:100%;height:1px;background:var(--line);z-index:0}
+.etapes .e:last-child::after{display:none}
+.marque-page{display:grid;place-items:center;text-align:center;padding:60px 20px;min-height:420px}
+.marque-page .gros{font-size:64px;font-weight:800;letter-spacing:-.04em;line-height:1;
+  background:linear-gradient(180deg,var(--ink),var(--mute));-webkit-background-clip:text;background-clip:text;color:transparent}
+.marque-page h2{margin:14px 0 8px;font-size:20px}
+.marque-page p{color:var(--mute);max-width:420px;margin-bottom:22px}
+@media(max-width:1024px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.ouvert{transform:none;box-shadow:var(--ombre-2)}
+  .contenu{margin-left:0}
+}
+@media(max-width:760px){
+  .zone{padding:14px}
+  .entete{padding:0 12px;gap:8px}
+  .recherche{display:none}
+  .profil .nom{display:none}
+  .tiroir{right:8px;left:8px;width:auto}
+  .haut h1{font-size:20px}
+  .metrique .valeur{font-size:23px}
+}
+/* la porte : quand on n'est pas connecté, la coquille s'efface */
+body.porte .sidebar,body.porte .entete{display:none !important}
+body.porte .contenu{margin-left:0}
+body.porte .zone{padding-top:0}
+@media print{
+  .sidebar,.entete,.fil,.haut .actions,.notification-toast{display:none!important}
+  .contenu{margin:0}
+  .carte{box-shadow:none;border:1px solid #ddd}
+}
 </style>
 </head>
 <body>
+<div class="voile" id="voile" hidden></div>
 
-<div id="porte" hidden>
-  <form class="connexion" id="form-connexion">
-    <div class="marque"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#171817"/><rect x="9" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/><rect x="14" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/><rect x="20" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/></svg> Kheops Set</div>
-    <h1>Tableau de bord</h1>
-    <p>Entrez le mot de passe du propriétaire. Cinq essais par quart d'heure, puis la porte se ferme.</p>
-    <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" name="mdp" type="password" autocomplete="current-password" required></div>
-    <p class="msg" id="msg-porte" role="alert"></p>
-    <button class="btn or" type="submit">Entrer</button>
-    <p class="aide" id="aide-porte"></p>
-  </form>
-</div>
+<!-- ===================== la barre latérale ===================== -->
+<aside class="sidebar" id="sidebar" aria-label="Navigation">
+  <a class="marque" href="#/" aria-label="Accueil du tableau de bord">
+    <span class="sigle"><span><i></i><i></i><i></i></span></span>
+    <span><b>Kheops Set</b><small>Tableau de bord</small></span>
+  </a>
+  <nav class="menu" id="menu"></nav>
+</aside>
 
-<div id="application" hidden>
+<!-- ===================== le corps ===================== -->
+<div class="contenu">
   <header class="entete">
-    <div class="marque"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#171817"/><rect x="9" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/><rect x="14" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/><rect x="20" y="8" width="3" height="16" rx="1.5" fill="#f3dcab"/></svg> Kheops Set</div>
-    <span class="badge" id="badge-stockage">stockage…</span>
-    <span class="badge" id="badge-site"><a href="/" target="_blank" rel="noopener">Voir le site ↗</a></span>
-    <span class="sep"></span>
-    <button class="lien-sortie" id="sortir" type="button">Se déconnecter</button>
+    <button class="burger" id="burger" aria-label="Ouvrir le menu" aria-expanded="false"></button>
+    <div class="recherche">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <input id="recherche-globale" type="search" placeholder="Rechercher une page, un client, un guide…" autocomplete="off" aria-label="Recherche">
+      <span class="raccourci">/</span>
+    </div>
+    <span class="pousse"></span>
+    <button class="rond" id="bascule-theme" aria-label="Mode sombre"></button>
+    <div style="position:relative">
+      <button class="rond" id="cloche" aria-label="Notifications" aria-expanded="false"></button>
+      <div class="tiroir" id="tiroir-notifs" hidden></div>
+    </div>
+    <div style="position:relative">
+      <button class="profil" id="bouton-profil" aria-expanded="false">
+        <span class="puce">R</span>
+        <span><span class="nom">Propriétaire</span><small>Kheops Set</small></span>
+      </button>
+      <div class="tiroir" id="tiroir-profil" hidden></div>
+    </div>
   </header>
-
-  <main>
-    <div class="onglets" role="tablist" aria-label="Sections">
-      <button role="tab" aria-selected="true" data-onglet="vue">Vue d'ensemble</button>
-      <button role="tab" aria-selected="false" data-onglet="boutique">Boutique &amp; promotions</button>
-      <button role="tab" aria-selected="false" data-onglet="paniers">Paniers</button>
-      <button role="tab" aria-selected="false" data-onglet="ventes">Ventes</button>
-      <button role="tab" aria-selected="false" data-onglet="trafic">Trafic</button>
-    </div>
-    <p class="msg" id="msg-general" role="status"></p>
-
-    <!-- ================= Vue d'ensemble ================= -->
-    <div class="panneau" id="p-vue" role="tabpanel">
-      <section class="grille cartes">
-        <div class="carte"><h3>Visites aujourd'hui</h3><p class="kpi" id="k-vues">—</p><p class="kpi-note" id="k-sessions">—</p></div>
-        <div class="carte"><h3>Paniers (14 j)</h3><p class="kpi" id="k-paniers">—</p><p class="kpi-note">formulaire rempli et envoyé</p></div>
-        <div class="carte"><h3>Ventes payées (14 j)</h3><p class="kpi" id="k-ventes">—</p><p class="kpi-note" id="k-conversion">—</p></div>
-        <div class="carte"><h3>Encaissé (14 j)</h3><p class="kpi" id="k-revenu">—</p><p class="kpi-note" id="k-devise">—</p></div>
-      </section>
-      <section class="carte">
-        <h3>Visites, 14 derniers jours</h3>
-        <div class="barres" id="g-barres"></div>
-      </section>
-      <section class="grille" style="grid-template-columns:1fr 1fr">
-        <div class="carte"><h3>Derniers paniers</h3><div id="t-paniers"><p class="vide">Rien pour le moment.</p></div></div>
-        <div class="carte"><h3>Dernières ventes</h3><div id="t-ventes"><p class="vide">Rien pour le moment.</p></div></div>
-      </section>
-    </div>
-
-    <!-- ================= Boutique ================= -->
-    <div class="panneau" id="p-boutique" role="tabpanel" hidden>
-      <section class="carte">
-        <div class="flex" style="margin-bottom:12px">
-          <h3 style="margin:0">Prix et promotions</h3>
-          <span class="aide pousse" id="etat-boutique"></span>
-        </div>
-        <div id="liste-produits"></div>
-        <div class="flex" style="margin-top:12px">
-          <button class="btn or" id="enregistrer" type="button">Publier sur le site</button>
-          <span class="aide">Le site lit ces prix dans la minute (cache de 60 s). Une promotion affiche le prix réel barré et la remise.</span>
-        </div>
-        <p class="aide" id="avert-stockage" style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#fdeceb;color:#b23a25;font-weight:700" hidden>
-          Stockage non branché : sans base Redis, un prix publié disparaîtrait au redémarrage. Ajoutez l’intégration <strong>Upstash Redis</strong> dans Vercel (elle pose <code>KV_REST_API_URL</code> et <code>KV_REST_API_TOKEN</code>), puis redéployez.
-        </p>
-      </section>
-    </div>
-
-    <!-- ================= Paniers ================= -->
-    <div class="panneau" id="p-paniers" role="tabpanel" hidden>
-      <section class="carte">
-        <div class="flex" style="margin-bottom:10px"><h3 style="margin:0">Personnes ayant rempli le formulaire</h3><span class="aide pousse">Un panier = formulaire validé, paiement pas encore confirmé.</span></div>
-        <div id="tous-paniers"></div>
-      </section>
-    </div>
-
-    <!-- ================= Ventes ================= -->
-    <div class="panneau" id="p-ventes" role="tabpanel" hidden>
-      <section class="carte">
-        <div class="flex" style="margin-bottom:10px"><h3 style="margin:0">Nos ventes</h3><span class="aide pousse" id="etat-ventes"></span></div>
-        <div id="toutes-ventes"></div>
-      </section>
-    </div>
-
-    <!-- ================= Trafic ================= -->
-    <div class="panneau" id="p-trafic" role="tabpanel" hidden>
-      <section class="carte">
-        <div class="flex" style="margin-bottom:8px">
-          <h3 style="margin:0">Pages vues</h3>
-          <span class="pousse aide">
-            <select id="jours" style="font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line)">
-              <option value="7">7 jours</option><option value="14" selected>14 jours</option><option value="30">30 jours</option><option value="90">90 jours</option>
-            </select>
-          </span>
-        </div>
-        <div class="barres" id="g-barres2"></div>
-        <div class="grille" style="grid-template-columns:1fr 1fr;margin-top:22px">
-          <div><h3>Pages</h3><div id="t-pages"></div></div>
-          <div><h3>Provenance</h3><div id="t-sources"></div>
-            <h3 style="margin-top:16px">Appareils</h3><div id="t-appareils"></div></div>
-        </div>
-      </section>
-    </section>
-  </main>
+  <main class="zone" id="vue" tabindex="-1"></main>
 </div>
+
+<div class="notification-toast" id="toasts" role="status" aria-live="polite"></div>
+<div id="dialogues"></div>
 
 <script>
-(function(){
-  'use strict';
-  const $ = (s) => document.querySelector(s);
-  const el = (t, cls, txt) => { const n = document.createElement(t); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
-  const nombre = (n) => new Intl.NumberFormat('fr-FR').format(Number(n) || 0);
-  const dateCourte = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day:'2-digit', month:'short' }); } catch (e) { return '—'; } };
-  const heure = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }); } catch (e) { return iso || '—'; } };
+/* ==========================================================================
+   v94 · noyau : état, appels, formatage, icônes, thème, routeur, graphiques
+   ========================================================================== */
+'use strict';
 
-  let etat = { config: null, jours: 14, stockage: 'memoire' };
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+const echappe = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function message(txt, genre) {
-    const m = $('#msg-general');
-    m.textContent = txt || '';
-    m.className = 'msg' + (txt ? ' vu ' + (genre || 'info') : '');
-    if (txt) setTimeout(() => { if (m.textContent === txt) { m.textContent = ''; m.className = 'msg'; } }, 5200);
-  }
+/* ---------- icônes (aucune police, aucun emoji) ---------- */
+const TRACE = {
+  grille: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  billet: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v7A2.5 2.5 0 0 1 18.5 18h-13A2.5 2.5 0 0 1 3 15.5z"/><circle cx="12" cy="12" r="2.5"/>',
+  courbe: '<path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 3.5-4 3 2.5L20 7"/>',
+  megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h2l4 3.5V6.5L6 10H4a1 1 0 0 0-1 1Z"/><path d="M14 7.5a5 5 0 0 1 0 9"/><path d="M17 5a8.5 8.5 0 0 1 0 14"/>',
+  personnes: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-2.9 2.8-4.5 5.5-4.5S14 16.1 14.6 19"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.8c2 .6 3.2 2.2 3.6 4.2"/>',
+  livre: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5A1.5 1.5 0 0 0 20 18.5z"/>',
+  etiquettes: '<path d="M3 7a2 2 0 0 1 2-2h6l8 8-7 7-9-9z"/><circle cx="7.5" cy="9.5" r="1.4"/>',
+  panier: '<circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/><path d="M3 4h2.2l2.3 10.5h10L20 7H6"/>',
+  echange: '<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>',
+  facture: '<path d="M6 3h9l4 4v14l-3-2-2 2-2-2-2 2-2-2-2 2z"/><path d="M9 8h5"/><path d="M9 12h7"/>',
+  calendrier: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17"/><path d="M8 3.5v3M16 3.5v3"/>',
+  camembert: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12h8.5"/>',
+  barres: '<rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="16" y="3.5" width="4" height="16.5" rx="1"/>',
+  radar: '<path d="m12 3.5 7.5 5.5-2.9 8.8H7.4L4.5 9z"/><path d="M12 8v4l3 2"/>',
+  cible: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+  tableau: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9 9.5v10"/>',
+  liste: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1.1"/><circle cx="4" cy="12" r="1.1"/><circle cx="4" cy="18" r="1.1"/>',
+  formulaire: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',
+  mise: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M10 9v11"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.7-3.4 3.6-5.4 7-5.4s6.3 2 7 5.4"/>',
+  reglage: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.5 1.5M16.5 16.5 18 18M18 6l-1.5 1.5M7.5 16.5 6 18"/>',
+  journal: '<path d="M6 3.5h12v17H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  cle: '<circle cx="8.5" cy="15.5" r="3.5"/><path d="m11 13 8-8 2 2-2 2 2 2-2.5 2.5-2-2-1.5 1.5"/>',
+  question: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.4a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1 1-1.1 1.8v.4"/><circle cx="12" cy="17" r=".9"/>',
+  vide: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 15h4l1.5 2.5h6L16.5 15h4"/>',
+  alerte: '<path d="M12 4 3 20h18z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.4" r=".9"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 2.5 3-3L20 17"/>',
+  lien: '<path d="M10 13a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 6.3"/><path d="M14 11a4 4 0 0 0-5.7 0L6 13.3a4 4 0 0 0 5.7 5.7L13 17.7"/>',
+  cloche: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2.5h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  page: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/>',
+  groupe: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 6.5h7M6.5 13.5v7"/>',
+  sortie: '<path d="M14 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H14"/><path d="m16 8 4 4-4 4"/><path d="M20 12H9"/>',
+  lune: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>',
+  soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>',
+  burger: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  fleche: '<path d="m9 6 6 6-6 6"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  poubelle: '<path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"/>',
+  telecharger: '<path d="M12 4v10"/><path d="m8 11 4 4 4-4"/><path d="M4.5 20h15"/>',
+  oeil: '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
+  croix: '<path d="m6 6 12 12M18 6 6 18"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v6"/><circle cx="12" cy="8" r=".9"/>',
+  crayon: '<path d="M4 20h4l11-11-4-4L4 16z"/><path d="m14.5 5.5 4 4"/>'
+};
+function ico(nom, taille, classe) {
+  const t = TRACE[nom] || TRACE.page;
+  const s = taille || 18;
+  return '<svg class="' + (classe || '') + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + t + '</svg>';
+}
 
-  async function api(chemin, options) {
-    const reponse = await fetch('/api/admin/' + chemin, Object.assign({ headers: { 'Content-Type': 'application/json' } }, options || {}));
-    let corps = null;
-    try { corps = await reponse.json(); } catch (e) { corps = {}; }
-    return { statut: reponse.status, corps };
-  }
+/* ---------- formatage ---------- */
+const nf = new Intl.NumberFormat('fr-FR');
+const nombre = (n) => nf.format(Number(n) || 0);
+const fcfa = (n) => (Number(n) ? nombre(n) + ' FCFA' : 'Gratuit');
+const pct = (n) => (Math.round((Number(n) || 0) * 10) / 10).toString().replace('.', ',') + ' %';
+const dateHeure = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return iso || '—'; } };
+const dateCourt = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }); } catch (e) { return '—'; } };
+const dateLongue = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return '—'; } };
+const jour = (iso) => new Date(iso).toISOString().slice(0, 10);
+const moisCourt = (n) => ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][n];
+const initiales = (a, b) => ((a || ' ')[0] + (b || ' ')[0] || 'K').trim().toUpperCase();
+const sansAccent = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-  /* ---------------- porte ---------------- */
-  async function verifierSession() {
-    const { corps } = await api('session');
-    etat.stockage = corps.stockage || 'memoire';
-    $('#badge-stockage').className = 'badge ' + (corps.stockage === 'redis' ? 'vert' : 'rouge');
-    $('#badge-stockage').textContent = corps.stockage === 'redis' ? 'stockage connecté' : 'stockage non branché';
-    if (corps.connecte) { entrer(); return; }
-    $('#porte').hidden = false;
-    $('#application').hidden = true;
-    if (!corps.configure) {
-      $('#aide-porte').innerHTML = 'Aucun mot de passe n’est configuré. Ajoutez <code>ADMIN_PASSWORD</code> dans les variables d’environnement Vercel, puis redéployez.';
-      $('#form-connexion button').disabled = true;
+/* ---------- état ---------- */
+const ETAT = {
+  session: null,
+  config: null,
+  vitrine: null,
+  overview: null,
+  stats: { 14: null, 30: null, 90: null, 7: null },
+  leads: null,
+  ventes: null,
+  journal: null,
+  chargement: {},
+  theme: 'light',
+  menuOuvert: { dashboard: true, boutique: true },
+  tableau: { page: 1, tri: 'date', sens: -1, q: '', filtre: 'tous', parPage: 8 },
+  periodeTrafic: 14,
+  objectif: 200000
+};
+
+/* ---------- appels ---------- */
+async function api(chemin, options) {
+  const reponse = await fetch('/api/admin/' + chemin, Object.assign({ headers: { 'Content-Type': 'application/json' } }, options || {}));
+  let corps = {};
+  try { corps = await reponse.json(); } catch (e) { corps = {}; }
+  return { statut: reponse.status, corps };
+}
+async function donnees(quoi, force) {
+  if (!force && ETAT[quoi] && !ETAT.chargement[quoi]) return ETAT[quoi];
+  ETAT.chargement[quoi] = true;
+  try {
+    if (quoi === 'leads') {
+      const r = await api('leads?limit=1000');
+      ETAT.leads = (r.corps && r.corps.paniers) || [];
+      ETAT.journal = null;
+    } else if (quoi === 'ventes') {
+      const r = await api('orders?limit=500');
+      ETAT.ventes = r.corps || { locales: [], chariow: { ok: false } };
+    } else if (quoi === 'overview') {
+      const r = await api('overview');
+      ETAT.overview = r.corps || null;
+    } else if (quoi === 'journal') {
+      const r = await api('journal?limit=200');
+      ETAT.journal = (r.corps && r.corps.evenements) || [];
     }
-  }
+  } catch (e) { /* l'écran dira ce qui manque */ }
+  ETAT.chargement[quoi] = false;
+  return ETAT[quoi];
+}
+async function chargerCatalogue(force) {
+  if (ETAT.config && !force) return ETAT.config;
+  const r = await api('catalogue');
+  if (r.statut === 200) { ETAT.config = r.corps.config; ETAT.vitrine = r.corps.config; }
+  return ETAT.config;
+}
+async function chargerStats(jours) {
+  const n = Number(jours) || 14;
+  if (ETAT.stats[n]) return ETAT.stats[n];
+  const r = await api('stats?days=' + n);
+  ETAT.stats[n] = r.corps || { serie: [], pages: {}, sources: {}, appareils: {} };
+  return ETAT.stats[n];
+}
+const viderCacheStats = () => { ETAT.stats = {}; };
 
-  $('#form-connexion').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const msg = $('#msg-porte');
-    msg.className = 'msg vu info'; msg.textContent = 'Vérification…';
-    const { statut, corps } = await api('login', { method:'POST', body: JSON.stringify({ password: $('#mdp').value }) });
-    if (statut === 200) { $('#mdp').value = ''; entrer(); return; }
-    msg.className = 'msg vu err';
-    msg.textContent = corps.error || 'Connexion impossible.';
+/* ---------- notifications à l'écran ---------- */
+function dire(texte, genre) {
+  const hote = $('#toasts');
+  const item = document.createElement('div');
+  item.className = 'item ' + (genre || '');
+  item.textContent = texte;
+  hote.appendChild(item);
+  setTimeout(() => { item.style.opacity = '0'; item.style.transform = 'translateY(6px)'; }, 3600);
+  setTimeout(() => item.remove(), 4100);
+}
+
+/* ---------- dialogues ---------- */
+function dialogue(titre, texte, actions) {
+  const hote = $('#dialogues');
+  const voile = document.createElement('div');
+  voile.className = 'dialogue-voile';
+  voile.innerHTML = '<div class="dialogue" role="dialog" aria-modal="true"><h3>' + echappe(titre) + '</h3><p>' + texte + '</p><div class="pied"></div></div>';
+  const pied = voile.querySelector('.pied');
+  (actions || [{ texte: 'Fermer' }]).forEach((a) => {
+    const b = document.createElement('button');
+    b.className = 'btn ' + (a.genre || '');
+    b.textContent = a.texte;
+    b.addEventListener('click', () => { voile.remove(); if (a.action) a.action(); });
+    pied.appendChild(b);
   });
+  voile.addEventListener('click', (e) => { if (e.target === voile) voile.remove(); });
+  const surTouche = (e) => {
+    if (e.key === 'Escape') { voile.remove(); document.removeEventListener('keydown', surTouche); }
+  };
+  document.addEventListener('keydown', surTouche);
+  hote.appendChild(voile);
+  const premier = voile.querySelector('.btn');
+  if (premier) premier.focus();
+  return voile;
+}
 
-  $('#sortir').addEventListener('click', async () => {
-    await api('logout', { method:'POST' });
-    location.reload();
-  });
+/* ---------- thème ---------- */
+function appliquerTheme(theme) {
+  ETAT.theme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem('kh_theme', theme); } catch (e) {}
+  const b = $('#bascule-theme');
+  if (b) { b.innerHTML = ico(theme === 'dark' ? 'soleil' : 'lune', 18); b.title = theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'; }
+}
 
-  function entrer() {
-    $('#porte').hidden = true;
-    $('#application').hidden = false;
-    chargerVue();
+/* ---------- graphiques (SVG à la main, aucune bibliothèque) ---------- */
+function sparkline(valeurs, couleur) {
+  const v = valeurs && valeurs.length ? valeurs : [0, 0];
+  const max = Math.max(1, Math.max.apply(null, v));
+  const w = 92, h = 32;
+  const points = v.map((x, i) => (i / Math.max(1, v.length - 1) * w) + ',' + (h - (x / max) * (h - 4) - 2));
+  return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' +
+    '<polyline points="' + points.join(' ') + '" fill="none" stroke="' + (couleur || 'var(--brand)') + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function graphiqueLigne(serie, options) {
+  const o = Object.assign({ hauteur: 220, couleur: 'var(--brand)', aire: true, points: true, format: nombre }, options || {});
+  const v = serie || [];
+  const w = 620, h = o.hauteur, marge = { b: 26, l: 44, t: 12, r: 8 };
+  const max = Math.max(1, Math.max.apply(null, v.map((p) => p.v)));
+  const zoneH = h - marge.b - marge.t;
+  const zoneL = w - marge.l - marge.r;
+  const xy = v.map((p, i) => ({
+    x: marge.l + (v.length > 1 ? (i / (v.length - 1)) * zoneL : zoneL / 2),
+    y: marge.t + zoneH - (p.v / max) * zoneH,
+    p
+  }));
+  const ligne = xy.map((q, i) => (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join(' ');
+  const aire = ligne + ' L' + (xy.length ? xy[xy.length - 1].x.toFixed(1) : marge.l + zoneL) + ' ' + (marge.t + zoneH) + ' L' + (xy.length ? xy[0].x.toFixed(1) : marge.l) + ' ' + (marge.t + zoneH) + ' Z';
+  let grilles = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = marge.t + (zoneH / 4) * i;
+    grilles += '<line class="grille-ligne" x1="' + marge.l + '" y1="' + y + '" x2="' + w + '" y2="' + y + '"/>' +
+      '<text class="axe" x="' + (marge.l - 8) + '" y="' + (y + 3.5) + '" text-anchor="end">' + o.format(Math.round(max - (max / 4) * i)) + '</text>';
   }
+  const etiquettes = xy.filter((q, i) => i % Math.ceil(xy.length / 7) === 0).map((q) =>
+    '<text class="axe" x="' + q.x + '" y="' + (h - 8) + '" text-anchor="middle">' + echappe(q.p.jour || q.p.x || '') + '</text>').join('');
+  const points = o.points ? xy.map((q) => '<circle class="point" cx="' + q.x + '" cy="' + q.y + '" r="3.2" fill="' + o.couleur + '"><title>' + echappe((q.p.jour || '') + ' : ' + o.format(q.p.v)) + '</title></circle>').join('') : '';
+  const aireSvg = o.aire ? '<path class="zone" d="' + aire + '" fill="' + o.couleur + '"/>' : '';
+  return '<svg class="graphique" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" role="img" aria-label="graphique">' +
+    grilles + aireSvg + '<path class="serie" d="' + ligne + '" stroke="' + o.couleur + '"/>' + points + etiquettes + '</svg>';
+}
+function graphiqueDonut(parts, taille, epaisseur) {
+  const t = taille || 170, e = epaisseur || 18, r = (t - e) / 2, c = t / 2;
+  const total = parts.reduce((s, p) => s + Math.max(0, p.v), 0) || 1;
+  let angle = -Math.PI / 2, sortie = '';
+  parts.forEach((p) => {
+    const part = Math.max(0, p.v) / total;
+    const fin = angle + part * Math.PI * 2;
+    const grand = part > 0.5 ? 1 : 0;
+    const x1 = c + r * Math.cos(angle), y1 = c + r * Math.sin(angle);
+    const x2 = c + r * Math.cos(fin), y2 = c + r * Math.sin(fin);
+    if (part > 0) {
+      sortie += '<path d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' A' + r + ' ' + r + ' 0 ' + grand + ' 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + '" fill="none" stroke="' + p.c + '" stroke-width="' + e + '" stroke-linecap="butt"><title>' + echappe(p.nom + ' : ' + nombre(p.v)) + '</title></path>';
+    }
+    angle = fin;
+  });
+  return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 ' + t + ' ' + t + '" role="img" aria-label="répartition">' + sortie + '</svg>';
+}
+function graphiqueRadial(valeur, options) {
+  const o = Object.assign({ taille: 170, epaisseur: 16, couleur: 'var(--brand)' }, options || {});
+  const t = o.taille, e = o.epaisseur, r = (t - e) / 2, c = t / 2;
+  const tour = Math.max(0, Math.min(1, valeur)) * Math.PI * 2;
+  const x = c + r * Math.sin(tour), y = c - r * Math.cos(tour);
+  const grand = tour > Math.PI ? 1 : 0;
+  return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 ' + t + ' ' + t + '" role="img" aria-label="progression">' +
+    '<circle cx="' + c + '" cy="' + c + '" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="' + e + '"/>' +
+    '<path d="M' + c + ' ' + (c - r) + ' A' + r + ' ' + r + ' 0 ' + grand + ' 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + '" fill="none" stroke="' + o.couleur + '" stroke-width="' + e + '" stroke-linecap="round"/></svg>';
+}
+function graphiqueRadar(axes, series, taille) {
+  const t = taille || 240, c = t / 2, r = c - 34;
+  const n = axes.length || 1;
+  const pt = (i, v) => {
+    const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+    return [c + Math.cos(a) * r * v, c + Math.sin(a) * r * v];
+  };
+  let toile = '';
+  for (let g = 1; g <= 4; g++) {
+    const pts = axes.map((_, i) => pt(i, g / 4).map((x) => x.toFixed(1)).join(',')).join(' ');
+    toile += '<polygon points="' + pts + '" fill="none" stroke="var(--line)" stroke-width="1"/>';
+  }
+  axes.forEach((a, i) => {
+    const p = pt(i, 1);
+    toile += '<line x1="' + c + '" y1="' + c + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="var(--line)" stroke-width="1"/>';
+    const lab = pt(i, 1.16);
+    toile += '<text class="axe" x="' + lab[0].toFixed(1) + '" y="' + lab[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="middle">' + echappe(a) + '</text>';
+  });
+  series.forEach((s) => {
+    const pts = s.valeurs.map((v, i) => pt(i, Math.max(0, Math.min(1, v))).map((x) => x.toFixed(1)).join(',')).join(' ');
+    toile += '<polygon points="' + pts + '" fill="' + s.c + '" fill-opacity=".18" stroke="' + s.c + '" stroke-width="2"/>';
+  });
+  return '<svg width="100%" height="' + t + '" viewBox="0 0 ' + t + ' ' + t + '" role="img" aria-label="radar">' + toile + '</svg>';
+}
+function barresHtml(serie, options) {
+  const o = Object.assign({ hauteur: 170, format: nombre, etiquettes: true }, options || {});
+  const v = serie || [];
+  const max = Math.max(1, Math.max.apply(null, v.map((p) => p.v)));
+  return '<div class="barres" style="height:' + o.hauteur + 'px">' + v.map((p) =>
+    '<div class="b" style="height:' + Math.max(3, Math.round((p.v / max) * 100)) + '%" title="' + echappe(p.jour + ' : ' + o.format(p.v)) + '">' +
+    '<span class="bulle">' + echappe(p.jour + ' · ' + o.format(p.v)) + '</span></div>').join('') + '</div>' +
+    (o.etiquettes ? '<div class="axe-bas">' + v.map((p) => '<span>' + echappe(p.court || p.jour) + '</span>').join('') + '</div>' : '');
+}
+function vide(texte, sous) {
+  return '<div class="vide">' + ico('vide', 34) + '<b>' + echappe(texte) + '</b>' + (sous ? '<span class="mini">' + echappe(sous) + '</span>' : '') + '</div>';
+}
+/* ==========================================================================
+   v94 · les tableaux de bord : vue d'ensemble, ventes, trafic, marketing,
+   clients, guides, prix, commandes, transactions, factures, calendrier.
+   ========================================================================== */
 
-  /* ---------------- onglets ---------------- */
-  document.querySelectorAll('[data-onglet]').forEach((b) => {
-    b.addEventListener('click', () => {
-      document.querySelectorAll('[data-onglet]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-      document.querySelectorAll('.panneau').forEach((p) => { p.hidden = p.id !== 'p-' + b.dataset.onglet; });
-      if (b.dataset.onglet === 'boutique') chargerBoutique();
-      if (b.dataset.onglet === 'paniers') chargerPaniers();
-      if (b.dataset.onglet === 'ventes') chargerVentes();
-      if (b.dataset.onglet === 'trafic') chargerTrafic();
+/* ---------- petites briques de mise en page ---------- */
+function hautDePage(titre, sous, actions, fil) {
+  return (fil ? '<div class="fil">' + fil + '</div>' : '') +
+    '<div class="haut"><div><h1>' + titre + '</h1>' + (sous ? '<p>' + sous + '</p>' : '') + '</div>' +
+    (actions ? '<div class="actions">' + actions + '</div>' : '') + '</div>';
+}
+function carteSimple(titre, sous, corps, options) {
+  const o = options || {};
+  return '<section class="carte' + (o.serre ? ' serre' : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + '>' +
+    (titre ? '<div class="entete-carte"><div><h3>' + titre + '</h3>' + (sous ? '<div class="sous" style="margin:0">' + sous + '</div>' : '') + '</div>' +
+      (o.outils ? '<div class="pousse">' + o.outils + '</div>' : '') + '</div>' : '') + corps + '</section>';
+}
+function metrique(m) {
+  return '<div class="metrique"><div class="icone">' + ico(m.icone, 22) + '</div>' +
+    '<div class="bas"><div><div class="libelle">' + m.libelle + '</div><div class="valeur">' + m.valeur + '</div></div>' +
+    (m.spark ? sparkline(m.spark, m.couleur) : '') + '</div>' +
+    '<div class="ligne" style="margin-top:10px">' + (m.tendance != null
+      ? '<span class="tendance ' + (m.tendance > 0 ? 'haut' : (m.tendance < 0 ? 'bas' : 'plat')) + '">' +
+        (m.tendance > 0 ? '▲' : (m.tendance < 0 ? '▼' : '■')) + ' ' + pct(Math.abs(m.tendance)) + '</span>'
+      : '') + (m.note ? '<span class="mini">' + m.note + '</span>' : '') + '</div></div>';
+}
+function pastilleEtat(v) {
+  if (v.paye) return '<span class="pastille vert">Payée</span>';
+  if (v.source === 'passerelle') return '<span class="pastille orange">Passerelle</span>';
+  return '<span class="pastille">En attente</span>';
+}
+
+/* ---------- données calculées ---------- */
+function tousLesPaniers() { return ETAT.leads || []; }
+function toutesLesVentes() { return (ETAT.ventes && ETAT.ventes.locales) || []; }
+function ventesPayees() { return toutesLesVentes().filter((v) => v.paye); }
+function encaisse() { return ventesPayees().reduce((s, v) => s + (Number(v.montant) || 0), 0); }
+function parProduit(lignes, cle) {
+  const out = {};
+  lignes.forEach((l) => { const k = l[cle] || '—'; out[k] = (out[k] || 0) + 1; });
+  return out;
+}
+function serieMois(lignes, champ) {
+  const out = [];
+  const d = new Date();
+  for (let i = 11; i >= 0; i--) {
+    const m = new Date(d.getFullYear(), d.getMonth() - i, 1);
+    const cle = m.toISOString().slice(0, 7);
+    const v = lignes.filter((l) => String(l[champ] || '').slice(0, 7) === cle);
+    out.push({ jour: moisCourt(m.getMonth()), court: moisCourt(m.getMonth()).replace('.', ''), v: v.length, mois: cle });
+  }
+  return out;
+}
+function serieJours(depuisJours) {
+  const s = ETAT.stats[depuisJours] && ETAT.stats[depuisJours].serie;
+  return (s || []).map((j) => ({ jour: j.jour.slice(8) + '/' + j.jour.slice(5, 7), court: j.jour.slice(8), v: j.vues }));
+}
+function visitesTotales() {
+  const s = ETAT.stats[14] && ETAT.stats[14].serie || [];
+  return s.reduce((a, j) => a + j.vues, 0);
+}
+function tauxConversion() {
+  const vues = visitesTotales();
+  return vues ? (ventesPayees().length / vues) * 100 : 0;
+}
+
+/* ---------- VUE D'ENSEMBLE ---------- */
+function vueEnsemble() {
+  const paniers = tousLesPaniers();
+  const ventes = toutesLesVentes();
+  const payees = ventesPayees();
+  const ca = encaisse();
+  const s = ETAT.stats[14] && ETAT.stats[14].serie || [];
+  const sparkVues = s.map((j) => j.vues);
+  const auj = s.length ? s[s.length - 1] : { vues: 0, sessions: 0 };
+  const hier = s.length > 1 ? s[s.length - 2] : { vues: 0 };
+  const evo = hier.vues ? ((auj.vues - hier.vues) / hier.vues) * 100 : (auj.vues ? 100 : 0);
+  const serieM = serieMois(ventes.concat(paniers.map((p) => ({ date: p.date }))), 'date');
+  const objectif = Number((ETAT.config && ETAT.config.objectif) || 200000);
+  const partObjectif = objectif ? ca / objectif : 0;
+  const sources = (ETAT.stats[14] && ETAT.stats[14].sources) || {};
+  const partsSources = Object.keys(sources).map((k, i) => ({ nom: k, v: sources[k], c: ['#a97f36', '#12805c', '#175cd3', '#b42318', '#7d7b72', '#c9a157'][i % 6] }));
+  const totalSources = partsSources.reduce((a, x) => a + x.v, 0) || 1;
+
+  return hautDePage('Vue d’ensemble',
+    'Tout ce qui s’est passé sur la boutique — ' + dateLongue(new Date()),
+    '<button class="btn" data-faire="rafraichir">' + ico('echange', 16) + ' Rafraîchir</button>' +
+    '<a class="btn or" href="#/prix">' + ico('etiquettes', 16) + ' Prix & promotions</a>',
+    '<span>Tableau de bord</span>' + ico('fleche', 12) + '<b>Vue d’ensemble</b>') +
+
+    '<div class="grille g4" style="margin-bottom:18px">' +
+    metrique({ icone: 'oeil', libelle: 'Visites aujourd’hui', valeur: nombre(auj.vues), spark: sparkVues, tendance: evo, note: nombre(auj.sessions) + ' visite(s) distincte(s)' }) +
+    metrique({ icone: 'panier', libelle: 'Paniers (14 j)', valeur: nombre(paniers.length), spark: serieJours(14).map((x) => x.v), tendance: null, note: 'formulaire validé' }) +
+    metrique({ icone: 'billet', libelle: 'Ventes payées', valeur: nombre(payees.length), spark: serieJours(14).map((x) => x.v), tendance: null, note: ventes.length + ' ouverture(s) de passerelle' }) +
+    metrique({ icone: 'cible', libelle: 'Encaissé', valeur: nombre(ca) + ' <small style="font-size:13px;color:var(--mute)">FCFA</small>', spark: serieJours(14).map((x) => x.v), tendance: null, note: 'conversion ' + pct(tauxConversion()) }) +
+    '</div>' +
+
+    '<div class="grille g23" style="margin-bottom:18px">' +
+    carteSimple('Activité sur 12 mois', 'Paniers et ventes, mois par mois', barresHtml(serieM, { hauteur: 200, format: nombre })) +
+    carteSimple('Objectif du mois', 'Encaissé depuis le 1<sup>er</sup> du mois', 
+      '<div class="anneau" style="margin-top:8px">' + graphiqueRadial(partObjectif) +
+      '<div class="centre"><div><b>' + pct(partObjectif * 100) + '</b><span>de ' + nombre(objectif) + ' FCFA</span></div></div></div>' +
+      '<div class="separateur"></div>' +
+      '<div class="champ"><label for="objectif-champ">Objectif (FCFA)</label>' +
+      '<input id="objectif-champ" type="number" min="0" step="5000" value="' + objectif + '"></div>' +
+      '<button class="btn petit" style="margin-top:10px;width:100%" data-faire="enregistrer-objectif">Enregistrer l’objectif</button>' +
+      '<p class="mini" style="margin-top:8px">Il faut ' + nombre(Math.max(0, objectif - ca)) + ' FCFA pour l’atteindre.</p>') +
+    '</div>' +
+
+    '<div class="grille g23" style="margin-bottom:18px">' +
+    carteSimple('Visites, 14 derniers jours', 'Le compteur maison, sans cookie',
+      graphiqueLigne(s.map((j) => ({ jour: j.jour.slice(8) + '/' + j.jour.slice(5, 7), v: j.vues })), { hauteur: 230 }),
+      { outils: '<a class="btn petit" href="#/trafic">Tout le trafic</a>' }) +
+    carteSimple('Provenance', 'D’où viennent les visiteurs',
+      '<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">' +
+      graphiqueDonut(partsSources.length ? partsSources : [{ nom: 'Aucune visite', v: 1, c: 'var(--line)' }], 150) +
+      '<div style="flex:1;min-width:130px">' + (partsSources.length ? partsSources.slice(0, 5).map((p) =>
+        '<div class="ligne" style="justify-content:space-between;padding:5px 0"><span class="mini">' +
+        '<i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:' + p.c + ';margin-right:7px"></i>' + echappe(p.nom) + '</span>' +
+        '<b style="font-size:12px">' + pct((p.v / totalSources) * 100) + '</b></div>').join('') : '<span class="mini">Pas encore de visite comptée.</span>') +
+      '</div></div>') +
+    '</div>' +
+
+    '<div class="grille g2">' +
+    carteSimple('Dernières commandes', 'Nos ventes les plus récentes',
+      tableCommandes(ventes.slice(0, 5)), { serre: true, outils: '<a class="btn petit" href="#/commandes">Tout voir</a>' }) +
+    carteSimple('Derniers paniers', 'Formulaire validé, paiement pas encore confirmé',
+      paniers.length ? '<div style="padding:4px 0">' + paniers.slice(0, 5).map((p) =>
+        '<div class="ligne" style="padding:11px 0;border-bottom:1px solid var(--line-2)">' +
+        '<span class="avatar petit">' + echappe(initiales(p.prenom, p.nom)) + '</span>' +
+        '<div style="min-width:0"><div class="fort" style="font-size:12.5px">' + echappe((p.prenom || '') + ' ' + (p.nom || '')) + '</div>' +
+        '<div class="mini" style="overflow:hidden;text-overflow:ellipsis">' + echappe(p.email || '') + '</div></div>' +
+        '<div style="margin-left:auto;text-align:right"><div class="mini">' + dateCourt(p.date) + '</div>' +
+        '<span class="pastille or">' + echappe(p.produit || '—') + '</span></div></div>').join('') + '</div>'
+        : vide('Aucun panier', 'Ils apparaissent dès qu’une personne valide le formulaire.'),
+      { outils: '<a class="btn petit" href="#/clients">Les clients</a>' }) +
+    '</div>';
+}
+
+function tableCommandes(ventes) {
+  if (!ventes.length) return vide('Aucune commande', 'Les ventes apparaîtront ici, payées ou non.');
+  return '<div class="tableau"><table><thead><tr><th>Client</th><th>Guide</th><th>Date</th><th class="num">Montant</th><th>État</th></tr></thead><tbody>' +
+    ventes.map((v) => '<tr><td><div class="ligne"><span class="avatar petit">' + echappe(initiales(v.nom, v.nom)) + '</span>' +
+      '<div><div class="fort">' + echappe(v.nom || v.email || '—') + '</div><div class="mini">' + echappe(v.email || '') + '</div></div></div></td>' +
+      '<td><span class="pastille">' + echappe(v.produit || '—') + '</span></td>' +
+      '<td class="mini">' + dateCourt(v.date) + '</td>' +
+      '<td class="num fort">' + (v.montant ? nombre(v.montant) + ' ' + echappe(v.devise || '') : '—') + '</td>' +
+      '<td>' + pastilleEtat(v) + '</td></tr>').join('') + '</tbody></table></div>';
+}
+
+/* ---------- VENTES ---------- */
+function vueVentes() {
+  const ventes = toutesLesVentes();
+  const payees = ventesPayees();
+  const chariow = (ETAT.ventes && ETAT.ventes.chariow) || { ok: false };
+  const ca = encaisse();
+  const parGuide = parProduit(ventes, 'produit');
+  const exemplaires = Object.keys(parGuide).reduce((n, k) => n + parGuide[k], 0);
+  return hautDePage('Ventes', 'Chaque ouverture de passerelle et chaque paiement confirmé.',
+    '<a class="btn" href="#/api/admin/export?type=ventes" data-export="ventes">' + ico('telecharger', 16) + ' Exporter (CSV)</a>' +
+    '<button class="btn" data-faire="rafraichir" title="Rafraîchir les données" aria-label="Rafraîchir les données">' + ico('echange', 16) + '</button>',
+    '<span>Tableau de bord</span>' + ico('fleche', 12) + '<b>Ventes</b>') +
+    '<div class="grille g4" style="margin-bottom:18px">' +
+    metrique({ icone: 'billet', libelle: 'Paiements confirmés', valeur: nombre(payees.length), note: ventes.length + ' commande(s) au total' }) +
+    metrique({ icone: 'cible', libelle: 'Encaissé', valeur: nombre(ca) + ' <small style="font-size:13px;color:var(--mute)">FCFA</small>', note: payees.length ? 'panier moyen ' + nombre(Math.round(ca / payees.length)) + ' FCFA' : '—' }) +
+    metrique({ icone: 'livre', libelle: 'Guides vendus', valeur: nombre(exemplaires), note: Object.keys(parGuide).length + ' guide(s) différent(s) · ' + (Object.keys(parGuide).map((k) => k + ' : ' + parGuide[k]).join(' · ') || '—') }) +
+    metrique({ icone: 'cle', libelle: 'Chariow', valeur: chariow.ok ? '<small style="font-size:14px">connecté</small>' : '<small style="font-size:14px">non lu</small>', note: chariow.ok ? ((chariow.ventes || []).length + ' vente(s) côté Chariow') : (chariow.raison === 'droits' ? 'la clé n’a pas le droit « sales »' : 'clé absente ou refusée') }) +
+    '</div>' +
+    carteSimple('Nos commandes', 'Ouvertures de passerelle et paiements', tableCommandes(ventes), { serre: true }) +
+    (chariow.ok && (chariow.ventes || []).length ? '<div style="height:18px"></div>' + carteSimple('Côté Chariow', 'Lues directement dans votre boutique',
+      '<div class="tableau"><table><thead><tr><th>Client</th><th>Guide</th><th>Date</th><th class="num">Montant</th><th>État</th></tr></thead><tbody>' +
+      chariow.ventes.map((v) => '<tr><td><div class="fort">' + echappe(v.nom || v.email || '—') + '</div><div class="mini">' + echappe(v.telephone || '') + '</div></td>' +
+        '<td>' + echappe(v.produit || '—') + '</td><td class="mini">' + dateCourt(v.date) + '</td>' +
+        '<td class="num">' + nombre(v.montant) + ' ' + echappe(v.devise || '') + '</td><td><span class="pastille vert">' + echappe(v.statut || 'payée') + '</span></td></tr>').join('') +
+      '</tbody></table></div>', { serre: true }) : '');
+}
+
+/* ---------- TRAFIC ---------- */
+function vueTrafic() {
+  const st = ETAT.stats[14] || { serie: [], pages: {}, sources: {}, appareils: {} };
+  const st30 = ETAT.stats[30] || st;
+  const serie = st.serie.map((j) => ({ jour: j.jour.slice(8) + '/' + j.jour.slice(5, 7), v: j.vues }));
+  const total = st.serie.reduce((a, j) => a + j.vues, 0);
+  const sessions = st.serie.reduce((a, j) => a + j.sessions, 0);
+  const parPage = Object.keys(st.pages).map((k) => ({ nom: k, v: st.pages[k] })).sort((a, b) => b.v - a.v).slice(0, 8);
+  const parSource = Object.keys(st.sources).map((k) => ({ nom: k, v: st.sources[k] })).sort((a, b) => b.v - a.v);
+  const parAppareil = Object.keys(st.appareils).map((k) => ({ nom: k, v: st.appareils[k] }));
+  return hautDePage('Trafic', 'Le compteur maison : pages, provenance, appareils. GA4 reste la référence officielle.',
+    '<select class="btn" id="periode-trafic" style="padding-right:12px">' +
+    [7, 14, 30, 90].map((n) => '<option value="' + n + '"' + (n === 14 ? ' selected' : '') + '>' + n + ' jours</option>').join('') + '</select>' +
+    '<button class="btn" data-faire="rafraichir" title="Rafraîchir les données" aria-label="Rafraîchir les données">' + ico('echange', 16) + '</button>',
+    '<span>Tableau de bord</span>' + ico('fleche', 12) + '<b>Trafic</b>') +
+    '<div class="grille g4" style="margin-bottom:18px">' +
+    metrique({ icone: 'oeil', libelle: 'Pages vues', valeur: nombre(total), note: 'sur ' + (ETAT.periodeTrafic || 14) + ' jours', spark: st.serie.map((j) => j.vues) }) +
+    metrique({ icone: 'personnes', libelle: 'Visites distinctes', valeur: nombre(sessions) || '—', note: sessions ? pct((sessions / Math.max(1, total)) * 100) + ' des pages vues' : 'identifiant de session anonyme' }) +
+    metrique({ icone: 'lien', libelle: 'Sources', valeur: nombre(Object.keys(st.sources).length), note: parSource.slice(0, 2).map((s) => s.nom).join(' · ') || '—' }) +
+    metrique({ icone: 'groupe', libelle: 'Appareils', valeur: nombre(Object.keys(st.appareils).length), note: parAppareil.map((a) => a.nom + ' ' + a.v).join(' · ') || '—' }) +
+    '</div>' +
+    carteSimple('Pages vues', 'Jour par jour', graphiqueLigne(serie, { hauteur: 240 })) +
+    '<div style="height:18px"></div>' +
+    '<div class="grille g3">' +
+    carteSimple('Pages les plus vues', '', barresListe(parPage, 'Aucune visite comptée')) +
+    carteSimple('Provenance', '', barresListe(parSource, 'Aucune provenance')) +
+    carteSimple('Appareils', '', barresListe(parAppareil, 'Aucun appareil')) +
+    '</div>';
+}
+function barresListe(paires, messageVide) {
+  if (!paires.length) return vide(messageVide || 'Rien à afficher');
+  const max = Math.max.apply(null, paires.map((p) => p.v));
+  return '<div style="display:grid;gap:11px">' + paires.slice(0, 8).map((p) =>
+    '<div><div class="ligne" style="justify-content:space-between;margin-bottom:4px">' +
+    '<span style="font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + echappe(p.nom) + '</span>' +
+    '<b style="font-size:12px">' + nombre(p.v) + '</b></div>' +
+    '<div class="jauge"><i style="width:' + Math.max(3, Math.round((p.v / max) * 100)) + '%"></i></div></div>').join('') + '</div>';
+}
+
+/* ---------- MARKETING ---------- */
+function vueMarketing() {
+  const st = ETAT.stats[14] || { sources: {}, series: [] };
+  const parSource = Object.keys(st.sources).map((k) => ({ nom: k, v: st.sources[k] })).sort((a, b) => b.v - a.v);
+  const total = parSource.reduce((a, p) => a + p.v, 0) || 1;
+  const paniers = tousLesPaniers().length;
+  const vues = st.serie.reduce((a, j) => a + j.vues, 0);
+  const payees = ventesPayees().length;
+  const entonnoir = [
+    { nom: 'Visites', v: vues, c: 'var(--brand)' },
+    { nom: 'Paniers', v: paniers, c: 'var(--bleu)' },
+    { nom: 'Ventes', v: payees, c: 'var(--vert)' }
+  ];
+  const maxE = Math.max(1, vues);
+  return hautDePage('Marketing', 'Qui vient, d’où, et où les gens s’arrêtent.',
+    '<a class="btn" href="#/trafic">Trafic détaillé</a>', '<span>Tableau de bord</span>' + ico('fleche', 12) + '<b>Marketing</b>') +
+    '<div class="grille g23" style="margin-bottom:18px">' +
+    carteSimple('Entonnoir', 'De la visite au paiement', '<div style="display:grid;gap:14px">' + entonnoir.map((e) =>
+      '<div><div class="ligne" style="justify-content:space-between;margin-bottom:5px"><b style="font-size:13px">' + e.nom + '</b>' +
+      '<span class="mini">' + nombre(e.v) + (e.nom !== 'Visites' ? ' · ' + pct((e.v / maxE) * 100) + ' des visites' : '') + '</span></div>' +
+      '<div class="jauge" style="height:12px"><i style="width:' + Math.max(2, (e.v / maxE) * 100) + '%;background:' + e.c + '"></i></div></div>').join('') + '</div>') +
+    carteSimple('Parts de trafic', 'Sur 14 jours', '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">' +
+      graphiqueDonut(parSource.length ? parSource.slice(0, 6).map((p, i) => ({ nom: p.nom, v: p.v, c: ['#a97f36', '#12805c', '#175cd3', '#b42318', '#7d7b72', '#c9a157'][i] })) : [{ nom: '—', v: 1, c: 'var(--line)' }], 160) +
+      '<div style="flex:1;min-width:120px">' + parSource.slice(0, 6).map((p) => '<div class="ligne" style="justify-content:space-between;padding:4px 0"><span class="mini">' + echappe(p.nom) + '</span><b style="font-size:12px">' + pct((p.v / total) * 100) + '</b></div>').join('') + '</div></div>') +
+    '</div>' +
+    carteSimple('Rendement par source', 'Visites, paniers et ventes comparés',
+      '<div class="tableau"><table><thead><tr><th>Source</th><th class="num">Visites</th><th class="num">Part</th><th>Poids</th></tr></thead><tbody>' +
+      (parSource.length ? parSource.map((p) => '<tr><td class="fort">' + echappe(p.nom) + '</td><td class="num">' + nombre(p.v) + '</td>' +
+        '<td class="num">' + pct((p.v / total) * 100) + '</td><td style="min-width:140px"><div class="jauge"><i style="width:' + Math.max(2, (p.v / total) * 100) + '%"></i></div></td></tr>').join('')
+        : '<tr><td colspan="4">' + vide('Aucune source enregistrée') + '</td></tr>') + '</tbody></table></div>', { serre: true });
+}
+
+/* ---------- CLIENTS ---------- */
+function vueClients() {
+  const paniers = tousLesPaniers();
+  const acheteurs = new Set(ventesPayees().map((v) => (v.email || '').toLowerCase()));
+  const parPays = parProduit(paniers, 'pays');
+  const liste = paniers.map((p) => Object.assign({}, p, { achete: acheteurs.has((p.email || '').toLowerCase()) }));
+  return hautDePage('Clients', 'Les personnes qui ont laissé leurs coordonnées — avec ou sans achat.',
+    '<button class="btn" data-faire="exporter-paniers">' + ico('telecharger', 16) + ' Exporter (CSV)</button>',
+    '<span>Tableau de bord</span>' + ico('fleche', 12) + '<b>Clients</b>') +
+    '<div class="grille g4" style="margin-bottom:18px">' +
+    metrique({ icone: 'personnes', libelle: 'Contacts', valeur: nombre(paniers.length), note: 'paniers enregistrés' }) +
+    metrique({ icone: 'check', libelle: 'Ont acheté', valeur: nombre(acheteurs.size), note: pct(paniers.length ? (acheteurs.size / paniers.length) * 100 : 0) + ' des contacts' }) +
+    metrique({ icone: 'question', libelle: 'À relancer', valeur: nombre(Math.max(0, paniers.length - acheteurs.size)), note: 'contact sans paiement' }) +
+    metrique({ icone: 'groupe', libelle: 'Pays', valeur: nombre(Object.keys(parPays).length), note: Object.keys(parPays).slice(0, 3).join(' · ') || '—' }) +
+    '</div>' +
+    carteSimple('Tous les contacts', 'Recherche, tri et pagination comme dans un vrai tableau',
+      preparerTableau('clients', [
+        { titre: 'Personne', cle: 'prenom', texte: (v) => (v.prenom || '') + ' ' + (v.nom || '') + ' ' + (v.email || ''), rendu: (v) => '<div class="ligne"><span class="avatar petit">' + echappe(initiales(v.prenom, v.nom)) + '</span><div><div class="fort">' + echappe((v.prenom || '') + ' ' + (v.nom || '')) + '</div><div class="mini">' + echappe(v.email || '') + '</div></div></div>' },
+        { titre: 'Téléphone', cle: 'telephone', rendu: (v) => '<span class="mini">' + (v.telephone ? '+' + echappe(v.telephone) : '—') + '</span>' },
+        { titre: 'Pays', cle: 'pays' },
+        { titre: 'Guide', cle: 'produit', rendu: (v) => '<span class="pastille">' + echappe(v.produit || '—') + '</span>' },
+        { titre: 'Achat', cle: 'achete', texte: (v) => v.achete, rendu: (v) => v.achete === 'oui' ? '<span class="pastille vert">a acheté</span>' : '<span class="pastille">contact</span>' },
+        { titre: 'Date', cle: 'date', rendu: (v) => '<span class="mini">' + dateCourt(v.date) + '</span>' }
+      ], liste, { parPage: 8, tri: 'date', filtres: [{ nom: 'Tous', valeur: 'tous' }, { nom: 'Ont acheté', valeur: 'oui' }, { nom: 'Contacts', valeur: 'non' }], champFiltre: 'achete', placeholder: 'Chercher un contact…' }));
+}
+/* ==========================================================================
+   v94 · la boutique : guides, prix, commandes, transactions, factures,
+   calendrier — plus le tableau de données réutilisable (recherche, tri,
+   pagination), les formulaires et les graphiques.
+   ========================================================================== */
+
+/* ---------- tableau de données réutilisable ---------- */
+const TABLEAUX = {};
+function preparerTableau(id, colonnes, lignes, options) {
+  const o = options || {};
+  TABLEAUX[id] = {
+    colonnes, lignes,
+    q: '', tri: o.tri || (colonnes[0] && colonnes[0].cle) || '', sens: o.sens || -1,
+    page: 1, parPage: o.parPage || 8,
+    filtre: 'tous', filtres: o.filtres || null, champFiltre: o.champFiltre || null,
+    placeholder: o.placeholder || 'Rechercher…'
+  };
+  return '<div id="tbl-' + id + '">' + peindreTableau(id) + '</div>';
+}
+function lignesFiltrees(id) {
+  const t = TABLEAUX[id];
+  if (!t) return [];
+  let l = t.lignes.slice();
+  if (t.q) {
+    const q = sansAccent(t.q);
+    l = l.filter((x) => t.colonnes.some((c) => sansAccent(typeof c.texte === 'function' ? c.texte(x) : x[c.cle]).indexOf(q) !== -1));
+  }
+  if (t.filtre && t.filtre !== 'tous' && t.champFiltre) l = l.filter((x) => String(x[t.champFiltre]) === t.filtre);
+  if (t.tri) {
+    l.sort((a, b) => {
+      const va = typeof a[t.tri] === 'number' ? a[t.tri] : sansAccent(a[t.tri]);
+      const vb = typeof b[t.tri] === 'number' ? b[t.tri] : sansAccent(b[t.tri]);
+      return (va > vb ? 1 : va < vb ? -1 : 0) * t.sens;
     });
-  });
+  }
+  return l;
+}
+function peindreTableau(id) {
+  const t = TABLEAUX[id];
+  if (!t) return '';
+  const lignes = lignesFiltrees(id);
+  const pages = Math.max(1, Math.ceil(lignes.length / t.parPage));
+  if (t.page > pages) t.page = pages;
+  const debut = (t.page - 1) * t.parPage;
+  const vues = lignes.slice(debut, debut + t.parPage);
+  const outils = '<div class="barre-outils" style="padding:14px 16px 0">' +
+    '<div class="champ-recherche">' + ico('cible', 15) +
+    '<input type="search" value="' + echappe(t.q) + '" placeholder="' + echappe(t.placeholder) + '" data-tbl="' + id + '" aria-label="Rechercher dans le tableau"></div>' +
+    (t.filtres ? '<select class="btn" data-tbl-filtre="' + id + '">' + t.filtres.map((f) =>
+      '<option value="' + echappe(f.valeur) + '"' + (t.filtre === f.valeur ? ' selected' : '') + '>' + echappe(f.nom) + '</option>').join('') + '</select>' : '') +
+    '<span class="mini" style="margin-left:auto">' + nombre(lignes.length) + ' ligne(s)</span></div>';
+  const entetes = t.colonnes.map((c) => '<th class="' + (c.num ? 'num' : '') + '" data-tri="' + id + '" data-cle="' + echappe(c.cle || '') + '" style="cursor:pointer">' +
+    c.titre + (t.tri === c.cle ? (t.sens === 1 ? ' ▲' : ' ▼') : '') + '</th>').join('');
+  const corps = vues.length
+    ? vues.map((l) => '<tr>' + t.colonnes.map((c) => '<td class="' + (c.num ? 'num' : '') + '">' +
+      (typeof c.rendu === 'function' ? c.rendu(l) : echappe(typeof c.texte === 'function' ? c.texte(l) : l[c.cle])) + '</td>').join('') + '</tr>').join('')
+    : '<tr><td colspan="' + t.colonnes.length + '">' + vide('Rien ne correspond', 'Essayez un autre mot ou effacez la recherche.') + '</td></tr>';
+  const boutons = [];
+  for (let p = 1; p <= pages; p++) {
+    if (pages > 7 && p !== 1 && p !== pages && Math.abs(p - t.page) > 1) {
+      if (boutons[boutons.length - 1] !== '…') boutons.push('…');
+      continue;
+    }
+    boutons.push('<button class="page' + (p === t.page ? ' actif' : '') + '" data-page="' + id + '" data-valeur="' + p + '">' + p + '</button>');
+  }
+  const pagination = '<div class="pagination">' +
+    '<button class="page" data-page="' + id + '" data-valeur="' + (t.page - 1) + '"' + (t.page === 1 ? ' disabled' : '') + '>‹</button>' +
+    boutons.join('') +
+    '<button class="page" data-page="' + id + '" data-valeur="' + (t.page + 1) + '"' + (t.page === pages ? ' disabled' : '') + '>›</button>' +
+    '<span class="info">' + (lignes.length ? (debut + 1) + '–' + Math.min(lignes.length, debut + t.parPage) + ' sur ' + nombre(lignes.length) : 'aucune ligne') + '</span></div>';
+  return outils + '<div class="tableau"><table><thead><tr>' + entetes + '</tr></thead><tbody>' + corps + '</tbody></table></div>' + pagination;
+}
+function majTableau(id) {
+  const hote = document.getElementById('tbl-' + id);
+  if (hote) hote.innerHTML = peindreTableau(id);
+}
 
-  /* ---------------- vue d'ensemble ---------------- */
-  function barres(hote, serie) {
-    hote.innerHTML = '';
-    const max = Math.max(1, ...serie.map((j) => j.vues));
-    serie.forEach((j) => {
-      const b = el('div', 'b');
-      b.style.height = Math.max(2, Math.round(j.vues / max * 100)) + '%';
-      b.title = j.jour + ' — ' + j.vues + ' vue(s), ' + j.sessions + ' visite(s)';
-      if (j.vues) b.appendChild(el('b', null, String(j.vues)));
-      const s = el('span', null, j.jour.slice(8) + '/' + j.jour.slice(5, 7));
-      b.appendChild(s);
-      hote.appendChild(b);
+/* ---------- COMMANDES ---------- */
+function vueCommandes() {
+  const ventes = toutesLesVentes().slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return hautDePage('Commandes', 'Toutes les commandes : passerelle ouverte, payée, en attente.',
+    '<a class="btn" href="#/api/admin/export?type=ventes">' + ico('telecharger', 16) + ' Exporter</a>',
+    '<span>Boutique</span>' + ico('fleche', 12) + '<b>Commandes</b>') +
+    carteSimple('', '', preparerTableau('commandes', [
+      { titre: 'Client', cle: 'nom', texte: (v) => (v.nom || '') + ' ' + (v.email || ''), rendu: (v) => '<div class="ligne"><span class="avatar petit">' + echappe(initiales(v.nom, '')) + '</span><div><div class="fort">' + echappe(v.nom || '—') + '</div><div class="mini">' + echappe(v.email || '') + '</div></div></div>' },
+      { titre: 'Guide', cle: 'produit', rendu: (v) => '<span class="pastille">' + echappe(v.produit || '—') + '</span>' },
+      { titre: 'Date', cle: 'date', rendu: (v) => '<span class="mini">' + dateHeure(v.date) + '</span>' },
+      { titre: 'Montant', cle: 'montant', num: true, texte: (v) => String(v.montant || 0), rendu: (v) => '<b>' + (v.montant ? nombre(v.montant) + ' ' + echappe(v.devise || '') : '—') + '</b>' },
+      { titre: 'État', cle: 'paye', texte: (v) => (v.paye ? 'payee' : 'attente'), rendu: pastilleEtat },
+      { titre: '', cle: 'id', rendu: (v) => '<button class="btn petit" data-faire="facture" data-id="' + echappe(v.paiementId || v.id || '') + '">' + ico('facture', 14) + '</button>' }
+    ], ventes, {
+      parPage: 8, tri: 'date',
+      filtres: [{ nom: 'Toutes', valeur: 'tous' }, { nom: 'Payées', valeur: 'payee' }, { nom: 'En attente', valeur: 'attente' }],
+      placeholder: 'Chercher un client, un guide…'
+    }), { serre: false });
+}
+
+/* ---------- TRANSACTIONS ---------- */
+function vueTransactions() {
+  const ventes = ventesPayees().slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const ca = encaisse();
+  const ceMois = ventesPayees().filter((v) => String(v.date).slice(0, 7) === new Date().toISOString().slice(0, 7)).reduce((s, v) => s + Number(v.montant || 0), 0);
+  return hautDePage('Transactions', 'Chaque paiement confirmé, avec sa référence.',
+    '', '<span>Boutique</span>' + ico('fleche', 12) + '<b>Transactions</b>') +
+    '<div class="grille g3" style="margin-bottom:18px">' +
+    metrique({ icone: 'cible', libelle: 'Encaissé (total)', valeur: nombre(ca) + ' <small style="font-size:13px;color:var(--mute)">FCFA</small>' }) +
+    metrique({ icone: 'calendrier', libelle: 'Ce mois', valeur: nombre(ceMois) + ' <small style="font-size:13px;color:var(--mute)">FCFA</small>' }) +
+    metrique({ icone: 'echange', libelle: 'Transactions', valeur: nombre(ventes.length), note: ventes.length ? 'moyenne ' + nombre(Math.round(ca / ventes.length)) + ' FCFA' : '—' }) +
+    '</div>' +
+    carteSimple('Journal des paiements', '', preparerTableau('transactions', [
+      { titre: 'Référence', cle: 'paiementId', rendu: (v) => '<code>' + echappe(String(v.paiementId || v.id || '—').slice(0, 18)) + '</code>' },
+      { titre: 'Client', cle: 'nom', texte: (v) => (v.nom || '') + ' ' + (v.email || '') },
+      { titre: 'Guide', cle: 'produit' },
+      { titre: 'Date', cle: 'date', rendu: (v) => '<span class="mini">' + dateHeure(v.date) + '</span>' },
+      { titre: 'Montant', cle: 'montant', num: true, rendu: (v) => '<b>' + nombre(v.montant) + ' ' + echappe(v.devise || 'FCFA') + '</b>' }
+    ], ventes, { parPage: 10, tri: 'date' }));
+}
+
+/* ---------- FACTURES ---------- */
+function vueFactures() {
+  const ventes = ventesPayees().slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return hautDePage('Factures', 'Une facture par paiement. Elle s’imprime ou s’enregistre en PDF depuis le navigateur.',
+    '', '<span>Boutique</span>' + ico('fleche', 12) + '<b>Factures</b>') +
+    carteSimple('', '', preparerTableau('factures', [
+      { titre: 'N°', cle: 'numero', texte: (v) => numeroFacture(v), rendu: (v) => '<code>' + numeroFacture(v) + '</code>' },
+      { titre: 'Client', cle: 'nom', texte: (v) => (v.nom || '') + ' ' + (v.email || '') },
+      { titre: 'Date', cle: 'date', rendu: (v) => '<span class="mini">' + dateCourt(v.date) + '</span>' },
+      { titre: 'Montant', cle: 'montant', num: true, rendu: (v) => '<b>' + nombre(v.montant) + ' FCFA</b>' },
+      { titre: '', cle: 'id', rendu: (v) => '<button class="btn petit" data-faire="facture" data-id="' + echappe(v.paiementId || v.id || '') + '">' + ico('oeil', 14) + ' Ouvrir</button>' }
+    ], ventes, { parPage: 10, tri: 'date' }));
+}
+function numeroFacture(v) {
+  const d = new Date(v.date || Date.now());
+  const id = String(v.paiementId || v.id || '');
+  const chiffres = (id.match(/\d+/g) || []).join('').slice(-4);
+  const secours = String(Math.abs(id.split('').reduce((n, c) => (n * 31 + c.charCodeAt(0)) | 0, 7)) % 10000).padStart(4, '0');
+  return 'KS-' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + (chiffres.padStart(4, '0') || secours);
+}
+function facture(v) {
+  const p = (ETAT.config && ETAT.config.produits && ETAT.config.produits[v.produit]) || {};
+  return '<div class="dialogue" style="width:min(680px,100%)">' +
+    '<div class="ligne" style="justify-content:space-between;align-items:flex-start">' +
+    '<div><div class="ligne"><span class="sigle" style="width:34px;height:34px;border-radius:10px;background:var(--ink);display:grid;place-items:center"><span style="display:flex"><i style="display:block;width:3px;height:16px;background:var(--brand-2);margin:0 1.5px;border-radius:2px"></i><i style="display:block;width:3px;height:16px;background:var(--brand-2);margin:0 1.5px;border-radius:2px"></i><i style="display:block;width:3px;height:16px;background:var(--brand-2);margin:0 1.5px;border-radius:2px"></i></span></span>' +
+    '<b style="font-size:16px">Kheops Set</b></div><p class="mini" style="margin-top:6px">kheopset@gmail.com · +237 654 172 703</p></div>' +
+    '<div style="text-align:right"><div class="mini">Facture</div><b>' + numeroFacture(v) + '</b><div class="mini">' + dateCourt(v.date) + '</div></div></div>' +
+    '<div class="separateur"></div>' +
+    '<div class="grille g2"><div><div class="mini">Client</div><b>' + echappe(v.nom || '—') + '</b><div class="mini">' + echappe(v.email || '') + '</div>' +
+    (v.telephone ? '<div class="mini">+' + echappe(v.telephone) + '</div>' : '') + '</div>' +
+    '<div><div class="mini">Paiement</div><b>' + (v.paye ? 'Confirmé' : 'En attente') + '</b><div class="mini">Référence ' + echappe(String(v.paiementId || v.id || '—').slice(0, 20)) + '</div></div></div>' +
+    '<div class="separateur"></div>' +
+    '<table><thead><tr><th>Désignation</th><th class="num">Montant</th></tr></thead><tbody><tr><td>' + echappe(p.titre || v.produit || 'Guide') + (p.pages ? ' — ' + p.pages + ' pages' : '') + '</td>' +
+    '<td class="num"><b>' + nombre(v.montant) + ' ' + echappe(v.devise || 'FCFA') + '</b></td></tr></tbody></table>' +
+    '<div class="ligne" style="justify-content:flex-end;gap:20px;margin-top:14px"><span class="mini">Total</span><b style="font-size:19px">' + nombre(v.montant) + ' ' + echappe(v.devise || 'FCFA') + '</b></div>' +
+    '<p class="mini" style="margin-top:16px">Livraison numérique : le fichier PDF est envoyé à l’adresse ci-dessus. Aucune donnée de carte n’est conservée par Kheops Set.</p>' +
+    '<div class="pied"><button class="btn" data-fermer>Fermer</button><button class="btn nuit" onclick="window.print()">Imprimer / PDF</button></div></div>';
+}
+
+/* ---------- GUIDES ---------- */
+function vueGuides() {
+  const produits = (ETAT.config && ETAT.config.produits) || {};
+  const ventes = toutesLesVentes();
+  const parProduitVentes = parProduit(ventes, 'produit');
+  return hautDePage('Guides', 'Les trois livres, leur prix, leurs pages et ce qu’ils rapportent.',
+    '<a class="btn or" href="#/prix">' + ico('etiquettes', 16) + ' Modifier les prix</a>',
+    '<span>Boutique</span>' + ico('fleche', 12) + '<b>Guides</b>') +
+    '<div class="grille g3">' + Object.keys(produits).map((id) => {
+      const p = produits[id];
+      const promo = p.promo && p.prixPromo != null;
+      return carteSimple('', '',
+        '<div class="ligne" style="gap:14px;align-items:flex-start">' +
+        '<span class="carre" style="width:56px;background:var(--brand-doux);color:var(--brand-texte);flex:0 0 auto">' + ico('livre', 24) + '</span>' +
+        '<div style="min-width:0"><h3 style="font-size:15px">' + echappe(p.titre) + '</h3>' +
+        '<div class="mini">' + p.pages + ' pages · PDF · ' + (p.actif === false ? 'hors ligne' : 'en vente') + '</div></div></div>' +
+        '<div class="separateur"></div>' +
+        '<div class="ligne" style="justify-content:space-between"><span class="mini">Prix affiché</span>' +
+        '<b>' + (promo ? '<s style="color:var(--mute);font-weight:600">' + nombre(p.prix) + '</s> ' + nombre(p.prixPromo) : nombre(p.prix)) + ' FCFA</b></div>' +
+        (promo ? '<div style="margin-top:6px"><span class="pastille vert">Promo −' + Math.round((1 - p.prixPromo / p.prix) * 100) + ' %</span></div>' : '') +
+        '<div class="separateur"></div>' +
+        '<div class="ligne" style="justify-content:space-between"><span class="mini">Commandes</span><b>' + nombre(parProduitVentes[id] || 0) + '</b></div>' +
+        '<div class="ligne" style="justify-content:space-between;margin-top:6px"><span class="mini">Pages</span><b>' + p.pages + '</b></div>');
+    }).join('') + '</div>';
+}
+
+/* ---------- PRIX ET PROMOTIONS ---------- */
+function vuePrix() {
+  const produits = (ETAT.config && ETAT.config.produits) || {};
+  const stockage = (ETAT.session && ETAT.session.stockage) || 'memoire';
+  const pret = stockage === 'redis';
+  return hautDePage('Prix & promotions', 'Le site lit ces prix dans la minute. Une promotion affiche le prix réel barré.',
+    '<button class="btn or" id="publier-prix" data-faire="publier-prix"' + (pret ? '' : ' disabled') + '>' + ico('check', 16) + ' Publier sur le site</button>',
+    '<span>Boutique</span>' + ico('fleche', 12) + '<b>Prix & promotions</b>') +
+    (pret ? '' : '<div class="alerte avertir" style="margin-bottom:18px">' + ico('alerte', 18) + '<div><b>Stockage non branché</b>Ajoutez l’intégration Upstash Redis dans Vercel, puis redéployez : sans base, un prix publié ne serait pas conservé.</div></div>') +
+    '<div class="grille" style="gap:14px">' + Object.keys(produits).map((id) => {
+      const p = produits[id];
+      const promo = p.promo && p.prixPromo != null;
+      return '<section class="carte" data-prod="' + id + '">' +
+        '<div class="ligne" style="align-items:flex-start;gap:14px;flex-wrap:wrap">' +
+        '<div style="min-width:180px;flex:1"><h3>' + echappe(p.titre) + '</h3><div class="mini">' + p.pages + ' pages</div></div>' +
+        '<div class="champ" style="width:150px"><label>Prix normal</label><input type="number" min="0" step="5" data-role="prix" value="' + p.prix + '"></div>' +
+        '<div class="champ" style="width:150px"><label>Prix promo</label><input type="number" min="0" step="5" data-role="prixPromo" value="' + (p.prixPromo == null ? '' : p.prixPromo) + '" placeholder="—"></div>' +
+        '<div style="width:120px;padding-top:22px"><label class="bascule"><input type="checkbox" data-role="promo"' + (promo ? ' checked' : '') + '><span class="rail"></span>Promo</label></div>' +
+        '<div style="width:130px;padding-top:24px"><span class="mini" data-role="apercu">' + (promo ? '<span class="pastille vert">−' + Math.round((1 - p.prixPromo / p.prix) * 100) + ' %</span>' : '<span class="pastille">Prix normal</span>') + '</span></div>' +
+        '</div></section>';
+    }).join('') + '</div>' +
+    '<div style="height:18px"></div>' +
+    carteSimple('Rappel des règles', 'Ce que le site fait tout seul',
+      '<div class="grille g2"><div><div class="alerte succes" style="margin-bottom:10px">' + ico('check', 18) + '<div><b>Promotion valide</b>Le prix réel est barré, le prix promo s’affiche, la remise est calculée.</div></div>' +
+      '<div class="alerte info">' + ico('info', 18) + '<div><b>Promo plus chère que le prix normal</b>Refusée : le produit garde son prix, aucune fausse remise.</div></div></div>' +
+      '<div><div class="alerte info" style="margin-bottom:10px">' + ico('info', 18) + '<div><b>Délai</b>60 secondes au maximum (cache de la vitrine).</div></div>' +
+      '<div class="alerte avertir">' + ico('alerte', 18) + '<div><b>Base indisponible</b>Le site retombe sur les prix livrés : jamais de page en erreur.</div></div></div></div>');
+}
+
+/* ---------- CALENDRIER ---------- */
+function vueCalendrier() {
+  const st = ETAT.stats[30] || { serie: [] };
+  const parJour = {};
+  (st.serie || []).forEach((j) => { parJour[j.jour] = j.vues; });
+  const ventesParJour = {};
+  toutesLesVentes().forEach((v) => { const j = String(v.date).slice(0, 10); ventesParJour[j] = (ventesParJour[j] || 0) + 1; });
+  const d = new Date();
+  const annee = d.getFullYear(), mois = d.getMonth();
+  const premier = new Date(annee, mois, 1);
+  const decalage = (premier.getDay() + 6) % 7;
+  const nbJours = new Date(annee, mois + 1, 0).getDate();
+  const cases = [];
+  for (let i = 0; i < decalage; i++) cases.push({ hors: true });
+  for (let j = 1; j <= nbJours; j++) {
+    const cle = annee + '-' + ('0' + (mois + 1)).slice(-2) + '-' + ('0' + j).slice(-2);
+    const v = parJour[cle] || 0;
+    const n = v === 0 ? 0 : v < 5 ? 1 : v < 12 ? 2 : v < 25 ? 3 : 4;
+    cases.push({ jour: j, v, n, ventes: ventesParJour[cle] || 0, auj: j === d.getDate() });
+  }
+  const total = Object.keys(parJour).filter((k) => k.slice(0, 7) === annee + '-' + ('0' + (mois + 1)).slice(-2)).reduce((a, k) => a + parJour[k], 0);
+  return hautDePage('Calendrier', 'L’intensité des visites, jour par jour, sur le mois en cours.',
+    '<button class="btn" data-faire="rafraichir">' + ico('echange', 16) + ' Rafraîchir</button>',
+    '<span>Boutique</span>' + ico('fleche', 12) + '<b>Calendrier</b>') +
+    '<div class="grille g32">' +
+    carteSimple(new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(d), total + ' page(s) vue(s) ce mois',
+      '<div class="calendrier">' + ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'].map((j) => '<div class="j">' + j + '</div>').join('') +
+      cases.map((c) => c.hors ? '<div></div>' : '<div class="c n' + c.n + (c.auj ? ' avert' : '') + '" title="' + c.jour + ' : ' + c.v + ' visite(s), ' + c.ventes + ' commande(s)">' +
+        c.jour + (c.ventes ? '<small>' + c.ventes + ' v.</small>' : '') + '</div>').join('') + '</div>' +
+      '<div class="legende"><span><i style="background:var(--card-2)"></i>aucune</span><span><i style="background:color-mix(in srgb,var(--brand) 28%,var(--card))"></i>quelques-unes</span>' +
+      '<span><i style="background:color-mix(in srgb,var(--brand) 72%,var(--card))"></i>beaucoup</span><span><i style="background:var(--vert)"></i>jour avec vente</span></div>') +
+    carteSimple('À retenir', '',
+      '<div style="display:grid;gap:12px">' +
+      '<div class="ligne" style="justify-content:space-between"><span class="mini">Meilleur jour</span><b>' + (Object.keys(parJour).sort((a, b) => parJour[b] - parJour[a])[0] || '—') + '</b></div>' +
+      '<div class="ligne" style="justify-content:space-between"><span class="mini">Jours avec visites</span><b>' + nombre(Object.keys(parJour).filter((k) => parJour[k] > 0).length) + '</b></div>' +
+      '<div class="ligne" style="justify-content:space-between"><span class="mini">Commandes ce mois</span><b>' + nombre(toutesLesVentes().filter((v) => String(v.date).slice(0, 7) === annee + '-' + ('0' + (mois + 1)).slice(-2)).length) + '</b></div>' +
+      '<div class="separateur"></div><p class="mini">Le calendrier se nourrit du compteur maison (sans cookie) et des commandes enregistrées. Changer d’onglet du navigateur ne change rien : le décompte est côté serveur.</p></div>') +
+    '</div>';
+}
+
+/* ---------- TABLEAU SIMPLE ---------- */
+function vueTableauSimple() {
+  const paniers = tousLesPaniers().slice(0, 12);
+  return hautDePage('Tableau simple', 'Une table lisible, sans outil : la version imprimable.',
+    '', '<span>Tableaux</span>' + ico('fleche', 12) + '<b>Tableau simple</b>') +
+    carteSimple('Paniers récents', 'Douze lignes au plus',
+      '<div class="tableau"><table><thead><tr><th>Date</th><th>Personne</th><th>Email</th><th>Pays</th><th>Guide</th></tr></thead><tbody>' +
+      (paniers.length ? paniers.map((p) => '<tr><td class="mini">' + dateHeure(p.date) + '</td><td class="fort">' + echappe((p.prenom || '') + ' ' + (p.nom || '')) + '</td>' +
+        '<td class="mini">' + echappe(p.email || '') + '</td><td>' + echappe(p.pays || '—') + '</td><td><span class="pastille">' + echappe(p.produit || '—') + '</span></td></tr>').join('')
+        : '<tr><td colspan="5">' + vide('Aucun panier') + '</td></tr>') + '</tbody></table></div>', { serre: true });
+}
+
+/* ---------- TABLEAU DE DONNÉES ---------- */
+function vueTableauDonnees() {
+  const ligneClients = (ETAT.leads || []).map((p, i) => Object.assign({}, p, {
+    cle: 'C-' + String(1000 + i), achete: ventesPayees().some((v) => (v.email || '').toLowerCase() === (p.email || '').toLowerCase()) ? 'oui' : 'non',
+    paiement: p.statut || 'panier'
+  }));
+  return hautDePage('Tableau de données', 'Recherche, tri par colonne, filtre et pagination — tout est vivant.',
+    '<button class="btn" data-faire="exporter-paniers">' + ico('telecharger', 16) + ' Exporter</button>',
+    '<span>Tableaux</span>' + ico('fleche', 12) + '<b>Tableau de données</b>') +
+    carteSimple('', '', preparerTableau('donnees', [
+      { titre: 'Réf.', cle: 'cle', rendu: (v) => '<code>' + echappe(v.cle) + '</code>' },
+      { titre: 'Personne', cle: 'prenom', texte: (v) => (v.prenom || '') + ' ' + (v.nom || '') + ' ' + (v.email || ''), rendu: (v) => '<div class="ligne"><span class="avatar petit">' + echappe(initiales(v.prenom, v.nom)) + '</span><div><div class="fort">' + echappe((v.prenom || '') + ' ' + (v.nom || '')) + '</div><div class="mini">' + echappe(v.email || '') + '</div></div></div>' },
+      { titre: 'Téléphone', cle: 'telephone', rendu: (v) => '<span class="mini">' + (v.telephone ? '+' + echappe(v.telephone) : '—') + '</span>' },
+      { titre: 'Pays', cle: 'pays' },
+      { titre: 'Guide', cle: 'produit', rendu: (v) => '<span class="pastille">' + echappe(v.produit || '—') + '</span>' },
+      { titre: 'Achat', cle: 'achete', texte: (v) => v.achete, rendu: (v) => v.achete === 'oui' ? '<span class="pastille vert">a acheté</span>' : '<span class="pastille">contact</span>' },
+      { titre: 'Date', cle: 'date', rendu: (v) => '<span class="mini">' + dateCourt(v.date) + '</span>' }
+    ], ligneClients, {
+      parPage: 8, tri: 'date',
+      filtres: [{ nom: 'Tous', valeur: 'tous' }, { nom: 'Ont acheté', valeur: 'oui' }, { nom: 'Contacts', valeur: 'non' }],
+      champFiltre: 'achete', placeholder: 'Chercher un nom, un email, un pays…'
+    }));
+}
+
+/* ---------- FORMULAIRES ---------- */
+function vueFormElements() {
+  return hautDePage('Éléments de formulaire', 'Les champs du tableau de bord, tous fonctionnels.',
+    '', '<span>Formulaires</span>' + ico('fleche', 12) + '<b>Éléments</b>') +
+    '<div class="grille g2">' +
+    carteSimple('Champs', 'Texte, email, mot de passe, nombre, date',
+      '<div style="display:grid;gap:16px">' +
+      '<div class="champ"><label for="f-texte">Nom complet</label><input id="f-texte" type="text" placeholder="Awa Diallo"><span class="aide">Comme sur le formulaire d’achat.</span></div>' +
+      '<div class="champ"><label for="f-email">Adresse email</label><input id="f-email" type="email" placeholder="prenom.nom@exemple.com" data-controle="email"><span class="faute">Cette adresse ne semble pas valide.</span></div>' +
+      '<div class="champ"><label for="f-mdp">Mot de passe</label><input id="f-mdp" type="password" value="motdepasse"><span class="aide">Masqué par le navigateur.</span></div>' +
+      '<div class="champ"><label for="f-nombre">Nombre</label><input id="f-nombre" type="number" value="7990" min="0" step="5"></div>' +
+      '<div class="champ"><label for="f-date">Date</label><input id="f-date" type="date" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+      '<button class="btn or" data-faire="verifier-formulaire">Vérifier</button>' +
+      '</div>') +
+    carteSimple('Choix et zones de texte', 'Sélecteur, case, radio, zone de texte',
+      '<div style="display:grid;gap:16px">' +
+      '<div class="champ"><label for="f-select">Guide</label><select id="f-select">' +
+      Object.keys((ETAT.config && ETAT.config.produits) || {}).map((id) => '<option value="' + id + '">' + echappe(ETAT.config.produits[id].titre) + '</option>').join('') + '</select></div>' +
+      '<label class="bascule"><input type="checkbox" checked><span class="rail"></span>Recevoir un email à chaque panier</label>' +
+      '<div class="ligne" style="gap:18px"><label class="ligne" style="gap:7px"><input type="radio" name="r1" checked> Payant</label>' +
+      '<label class="ligne" style="gap:7px"><input type="radio" name="r1"> Gratuit</label></div>' +
+      '<div class="champ"><label for="f-zone">Note interne</label><textarea id="f-zone" placeholder="Ce que tu veux retenir sur ce contact…"></textarea></div>' +
+      '<button class="btn" data-faire="demonstration">Bouton de démonstration</button>' +
+      '</div>') +
+    '</div>';
+}
+function vueFormLayout() {
+  return hautDePage('Mise en page de formulaire', 'Deux colonnes, sections, et un pied collant.',
+    '', '<span>Formulaires</span>' + ico('fleche', 12) + '<b>Mise en page</b>') +
+    '<div class="grille g23">' +
+    carteSimple('Nouveau contact', 'Exemple de fiche',
+      '<div class="grille g2" style="margin-bottom:16px">' +
+      '<div class="champ"><label>Prénom</label><input type="text" placeholder="Awa"></div>' +
+      '<div class="champ"><label>Nom</label><input type="text" placeholder="Diallo"></div>' +
+      '<div class="champ"><label>Email</label><input type="email" placeholder="awa@exemple.com"></div>' +
+      '<div class="champ"><label>Téléphone</label><input type="tel" placeholder="6 12 34 56 78"></div>' +
+      '</div>' +
+      '<div class="champ" style="margin-bottom:16px"><label>Guide</label><select>' +
+      Object.keys((ETAT.config && ETAT.config.produits) || {}).map((id) => '<option>' + echappe(ETAT.config.produits[id].titre) + '</option>').join('') + '</select></div>' +
+      '<div class="champ"><label>Message</label><textarea placeholder="Bonjour…"></textarea></div>' +
+      '<div class="ligne" style="margin-top:16px"><button class="btn or" data-faire="demonstration">Enregistrer</button>' +
+      '<button class="btn" data-faire="demonstration">Annuler</button></div>') +
+    carteSimple('Aide', 'À quoi sert cet écran',
+      '<p class="mini" style="margin-bottom:10px">Le tableau de bord n’invente pas de contacts : il affiche ceux du formulaire d’achat. Cet écran montre la mise en page disponible si vous voulez en ajouter un jour.</p>' +
+      '<div class="alerte info">' + ico('info', 18) + '<div><b>Une seule source</b>Les paniers viennent de <code>/api/checkout</code>, les ventes de la passerelle.</div></div>');
+}
+
+/* ---------- GRAPHIQUES ---------- */
+function vueGraphique(type) {
+  const st = ETAT.stats[14] || { serie: [], sources: {}, appareils: {}, pages: {} };
+  const serie = st.serie.map((j) => ({ jour: j.jour.slice(8) + '/' + j.jour.slice(5, 7), v: j.vues }));
+  const pages = Object.keys(st.pages).map((k) => ({ nom: k, v: st.pages[k] })).sort((a, b) => b.v - a.v).slice(0, 6);
+  const titres = {
+    courbe: ['Graphique en courbe', 'Les visites, jour par jour', graphiqueLigne(serie, { hauteur: 280 })],
+    barres: ['Graphique en barres', 'Les visites, en colonnes', barresHtml(serie.length ? serie : [{ jour: '—', v: 0 }], { hauteur: 240 })],
+    camembert: ['Graphique en secteurs', 'La part de chaque source',
+      '<div style="display:flex;justify-content:center">' + graphiqueDonut(pages.length ? pages.map((p, i) => ({ nom: p.nom, v: p.v, c: ['#a97f36', '#12805c', '#175cd3', '#b42318', '#7d7b72', '#c9a157'][i] })) : [{ nom: '—', v: 1, c: 'var(--line)' }], 220, 26) + '</div>' +
+      '<div class="legende" style="justify-content:center">' + pages.map((p, i) => '<span><i style="background:' + ['#a97f36', '#12805c', '#175cd3', '#b42318', '#7d7b72', '#c9a157'][i] + '"></i>' + echappe(p.nom) + ' · ' + nombre(p.v) + '</span>').join('') + '</div>'],
+    radar: ['Graphique radar', 'Trois dimensions comparées',
+      '<div style="display:flex;justify-content:center">' + graphiqueRadar(['Visites', 'Paniers', 'Ventes', 'Guides', 'Trafic direct'], [
+        { valeurs: [1, Math.min(1, (ETAT.leads || []).length / 20), Math.min(1, ventesPayees().length / 10), 0.6, 0.45], c: '#a97f36' }
+      ], 280) + '</div>'],
+    radial: ['Graphique radial', 'Objectif du mois',
+      '<div style="display:flex;justify-content:center;padding:10px 0">' + graphiqueRadial(Number((ETAT.config && ETAT.config.objectif) || 0) ? encaisse() / Number(ETAT.config.objectif) : 0, { taille: 240, epaisseur: 22 }) + '</div>' +
+      '<p class="mini" style="text-align:center">' + nombre(encaisse()) + ' FCFA encaissés sur ' + nombre(Number((ETAT.config && ETAT.config.objectif) || 0)) + ' FCFA.</p>']
+  };
+  const t = titres[type] || titres.courbe;
+  return hautDePage(t[0], t[1], '', '<span>Analyse</span>' + ico('fleche', 12) + '<b>' + t[0] + '</b>') +
+    carteSimple('', '', t[2]) +
+    '<div style="height:18px"></div>' +
+    '<div class="grille g3">' +
+    ['courbe', 'barres', 'camembert', 'radar', 'radial'].map((k) =>
+      '<a class="carte" href="#/graphiques/' + k + '" style="display:block;padding:16px">' +
+      '<div class="ligne">' + ico('courbe', 18) + '<b style="font-size:13px">' + (titres[k][0]) + '</b>' +
+      (k === type ? '<span class="pastille or" style="margin-left:auto">ici</span>' : ico('fleche', 14, 'pousse')) + '</div></a>').join('') +
+    '</div>';
+}
+/* ==========================================================================
+   v94 · les pages : profil, paramètres, journal, intégrations, aide…
+   puis les composants (la bibliothèque d'éléments) et l'authentification.
+   ========================================================================== */
+
+/* ---------- PROFIL ---------- */
+function vueProfil() {
+  const s = ETAT.session || {};
+  const paniers = tousLesPaniers().length;
+  return hautDePage('Mon profil', 'Le propriétaire de la boutique — et l’état de sa session.',
+    '', '<span>Pages</span>' + ico('fleche', 12) + '<b>Profil</b>') +
+    '<div class="grille g32">' +
+    carteSimple('', '',
+      '<div style="text-align:center;padding:6px 0 14px"><div class="avatar grand" style="margin:0 auto 12px">R</div>' +
+      '<h3 style="font-size:17px">Propriétaire</h3><div class="mini">Kheops Set · raceinferieure@gmail.com</div>' +
+      '<div style="margin-top:12px"><span class="pastille ' + (s.stockage === 'redis' ? 'vert' : 'rouge') + '">' + (s.stockage === 'redis' ? 'Stockage connecté' : 'Stockage non branché') + '</span></div></div>' +
+      '<div class="separateur"></div>' +
+      '<div style="display:grid;gap:10px">' +
+      '<div class="ligne" style="justify-content:space-between"><span class="mini">Session</span><b style="font-size:12.5px">' + (s.expire ? 'jusqu’à ' + dateHeure(s.expire) : '8 heures') + '</b></div>' +
+      '<div class="ligne" style="justify-content:space-between"><span class="mini">Contacts</span><b style="font-size:12.5px">' + nombre(paniers) + '</b></div>' +
+      '<div class="ligne" style="justify-content:space-between"><span class="mini">Ventes payées</span><b style="font-size:12.5px">' + nombre(ventesPayees().length) + '</b></div>' +
+      '</div><div class="separateur"></div>' +
+      '<button class="btn rouge" style="width:100%" data-faire="sortir">' + ico('sortie', 16) + ' Se déconnecter</button>') +
+    carteSimple('Mes informations', 'Ce que le site affiche',
+      '<div class="grille g2" style="margin-bottom:16px">' +
+      '<div class="champ"><label>Nom de la boutique</label><input type="text" value="Kheops Set" readonly></div>' +
+      '<div class="champ"><label>Email de contact</label><input type="email" value="kheopset@gmail.com" readonly></div>' +
+      '<div class="champ"><label>WhatsApp</label><input type="tel" value="+237 654 172 703" readonly></div>' +
+      '<div class="champ"><label>Adresse du site</label><input type="text" value="kheops-set-raceinferieure-3364s-projects.vercel.app" readonly></div>' +
+      '</div>' +
+      '<div class="alerte info">' + ico('info', 18) + '<div><b>Champs en lecture seule</b>Ces informations vivent dans le site (index.html). Elles se modifient dans le code, pas ici — un écran qui prétendrait le contraire mentirait.</div></div>' +
+      '<div class="separateur"></div><h3 style="font-size:14px;margin-bottom:10px">Sécurité de la porte</h3>' +
+      '<div class="grille g2"><div class="alerte succes">' + ico('check', 18) + '<div><b>Mot de passe unique</b>Comparé en temps constant, 5 essais par quart d’heure et par IP.</div></div>' +
+      '<div class="alerte succes">' + ico('check', 18) + '<div><b>Cookie signé</b>HMAC-SHA256, HttpOnly, SameSite=Lax, 8 heures.</div></div></div>');
+}
+
+/* ---------- PARAMÈTRES ---------- */
+function vueParametres() {
+  const objectif = Number((ETAT.config && ETAT.config.objectif) || 200000);
+  return hautDePage('Paramètres', 'Objectif, apparence et données.',
+    '', '<span>Pages</span>' + ico('fleche', 12) + '<b>Paramètres</b>') +
+    '<div class="grille g2">' +
+    carteSimple('Objectif du mois', 'Il pilote la jauge de la vue d’ensemble',
+      '<div class="champ" style="margin-bottom:14px"><label for="p-objectif">Montant à encaisser (FCFA)</label>' +
+      '<input id="p-objectif" type="number" min="0" step="5000" value="' + objectif + '"></div>' +
+      '<button class="btn or" data-faire="enregistrer-objectif">Enregistrer</button>') +
+    carteSimple('Apparence', 'Le choix est gardé dans ce navigateur',
+      '<div style="display:grid;gap:14px">' +
+      '<label class="bascule"><input type="checkbox" data-theme-bascule' + (ETAT.theme === 'dark' ? ' checked' : '') + '><span class="rail"></span>Mode sombre</label>' +
+      '<div class="champ"><label for="p-ligne">Lignes par page dans les tableaux</label>' +
+      '<select id="p-ligne" data-faire="lignes-par-page"><option>8</option><option>12</option><option>20</option></select></div>' +
+      '<p class="mini">Le tableau de bord respecte aussi le réglage « réduire les animations » de votre système.</p></div>') +
+    '</div><div style="height:18px"></div>' +
+    carteSimple('Données', 'Ce qui est stocké, et ce qui ne l’est pas',
+      '<div class="grille g2"><div><h3 style="font-size:14px;margin-bottom:8px">Stocké dans Redis</h3>' +
+      '<div class="liens-liste mini"><span>· la configuration (prix, promos, objectif)</span><span>· les paniers (formulaire validé)</span>' +
+      '<span>· les ventes (passerelle, paiement)</span><span>· les visites par jour, page, source, appareil</span><span>· le journal des événements</span></div></div>' +
+      '<div><h3 style="font-size:14px;margin-bottom:8px">Jamais stocké</h3>' +
+      '<div class="liens-liste mini"><span>· aucune donnée de carte bancaire</span><span>· aucune adresse IP</span>' +
+      '<span>· aucun cookie publicitaire</span><span>· aucun mot de passe client</span></div></div></div>' +
+      '<div class="separateur"></div>' +
+      '<div class="ligne" style="gap:10px;flex-wrap:wrap"><button class="btn" data-faire="exporter-paniers">' + ico('telecharger', 16) + ' Export des paniers</button>' +
+      '<button class="btn" data-faire="exporter-ventes">' + ico('telecharger', 16) + ' Export des ventes</button>' +
+      '<button class="btn rouge" data-faire="vider-stats">' + ico('poubelle', 16) + ' Rafraîchir les caches</button></div>');
+}
+
+/* ---------- JOURNAL ---------- */
+function vueJournal() {
+  const ev = ETAT.journal || [];
+  const genre = { panier: 'bleu', vente: 'vert', catalogue: 'or' };
+  return hautDePage('Journal', 'Tout ce qui vient de se passer, dans l’ordre.',
+    '<button class="btn" data-faire="rafraichir-journal">' + ico('echange', 16) + ' Rafraîchir</button>',
+    '<span>Pages</span>' + ico('fleche', 12) + '<b>Journal</b>') +
+    carteSimple('', '', ev.length ? '<div style="padding:6px 0">' + ev.map((e) =>
+      '<div class="ligne" style="padding:12px 0;border-bottom:1px solid var(--line-2);align-items:flex-start">' +
+      '<span class="pastille ' + (genre[e.type] || '') + '">' + echappe(e.type) + '</span>' +
+      '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">' + echappe(e.texte) + '</div>' +
+      '<div class="mini">' + dateHeure(e.date) + '</div></div></div>').join('') + '</div>'
+      : vide('Journal vide', 'Les paniers, ventes et publications de prix s’y inscrivent automatiquement.'));
+}
+
+/* ---------- INTÉGRATIONS ---------- */
+function vueIntegrations() {
+  const s = ETAT.session || {};
+  const lignes = [
+    { nom: 'Upstash Redis', role: 'Stocker les prix, paniers, ventes, visites', etat: s.stockage === 'redis', note: s.stockage === 'redis' ? 'Connecté — les données survivent aux redémarrages' : 'Non connecté — les données vivent en mémoire' },
+    { nom: 'Chariow', role: 'Passerelle de paiement et livraison des PDF', etat: (ETAT.ventes && ETAT.ventes.chariow && ETAT.ventes.chariow.ok) || false, note: (ETAT.ventes && ETAT.ventes.chariow && ETAT.ventes.chariow.ok) ? 'Clé lue, ventes accessibles' : ((ETAT.ventes && ETAT.ventes.chariow && ETAT.ventes.chariow.raison === 'droits') ? 'Clé sans le droit « sales »' : 'Clé absente ou refusée — le paiement reste possible') },
+    { nom: 'Google Analytics 4', role: 'Mesure d’audience officielle', etat: true, note: 'G-TNY1XY2XXW — actif sur toutes les pages' },
+    { nom: 'Compteur maison', role: 'Visites sans cookie, dans ce tableau de bord', etat: true, note: 'Actif — /api/hit' },
+    { nom: 'Webhook Chariow Pulse', role: 'Confirmer les ventes payées', etat: true, note: '/api/webhook/chariow — signature vérifiée' }
+  ];
+  return hautDePage('Clés & intégrations', 'Ce à quoi le site est branché, et ce que ça change.',
+    '', '<span>Pages</span>' + ico('fleche', 12) + '<b>Intégrations</b>') +
+    '<div class="grille g2">' + lignes.map((l) => carteSimple('', '',
+      '<div class="ligne" style="align-items:flex-start"><span class="carre" style="width:44px;background:var(--card-2)">' + ico('cle', 20) + '</span>' +
+      '<div style="flex:1"><div class="ligne" style="justify-content:space-between"><b>' + echappe(l.nom) + '</b>' +
+      '<span class="pastille ' + (l.etat ? 'vert' : 'rouge') + '">' + (l.etat ? 'actif' : 'inactif') + '</span></div>' +
+      '<div class="mini" style="margin-top:2px">' + echappe(l.role) + '</div>' +
+      '<p class="mini" style="margin-top:8px">' + echappe(l.note) + '</p></div></div>')).join('') + '</div>';
+}
+
+/* ---------- FAQ ---------- */
+function vueFaq() {
+  const questions = [
+    ['Comment changer un prix ?', 'Onglet Prix & promotions, modifiez le montant puis « Publier sur le site ». Le site suit en moins d’une minute.'],
+    ['Comment lancer une promotion ?', 'Renseignez le prix promo et allumez la bascule Promo. Le prix normal s’affiche barré avec la remise calculée.'],
+    ['Pourquoi une promo est-elle refusée ?', 'Parce qu’elle coûte autant ou plus que le prix normal : le site refuse d’afficher une fausse remise.'],
+    ['Où sont mes clients ?', 'Onglet Clients : chaque formulaire validé y apparaît, avec l’indication « a acheté » ou « contact ».'],
+    ['Les visites sont-elles fiables ?', 'Le compteur maison compte les chargements réels, sans cookie. GA4 reste la référence pour comparer.'],
+    ['Que se passe-t-il si Redis tombe ?', 'Le site retombe sur les prix livrés et le tableau de bord affiche « stockage non branché ». Aucune page ne casse.'],
+    ['Comment se déconnecter partout ?', 'Changez ADMIN_PASSWORD dans Vercel puis redéployez : tous les cookies signés deviennent invalides.'],
+    ['Puis-je exporter mes données ?', 'Oui : boutons d’export CSV dans Clients, Ventes et Paramètres. Le fichier s’ouvre dans Excel, séparateur point-virgule.']
+  ];
+  return hautDePage('Questions fréquentes', 'Ce que le propriétaire demande le plus souvent.',
+    '', '<span>Pages</span>' + ico('fleche', 12) + '<b>FAQ</b>') +
+    '<div>' + questions.map((q) => '<details class="accordeon"><summary>' + echappe(q[0]) + '</summary><div class="corps">' + echappe(q[1]) + '</div></details>').join('') + '</div>';
+}
+
+/* ---------- PAGES DE MARQUE ---------- */
+function pageMarque(code, titre, texte) {
+  return '<div class="marque-page"><div class="gros">' + code + '</div><h2>' + titre + '</h2><p>' + texte + '</p>' +
+    '<a class="btn or" href="#/">Retour à la vue d’ensemble</a></div>';
+}
+const vue404 = () => pageMarque('404', 'Cette page n’existe pas', 'Le lien est peut-être ancien, ou l’adresse mal recopiée. Le menu de gauche mène partout ailleurs.');
+const vue500 = () => pageMarque('500', 'Le serveur a eu un souci', 'Quelque chose a cassé de notre côté. Rechargez dans un instant : la boutique, elle, continue de fonctionner.');
+const vue503 = () => pageMarque('503', 'Service momentanément indisponible', 'Le paiement est en cours de configuration. Réessayez dans quelques minutes : le site n’a rien perdu.');
+const vueBientot = () => pageMarque('', 'Bientôt', 'Cette section arrive. En attendant, tout ce qui compte (prix, clients, trafic) est déjà là.') ;
+const vueMaintenance = () => pageMarque('', 'Maintenance', 'La boutique reste ouverte : ce tableau de bord redémarre dans un instant.');
+const vueSucces = () => pageMarque('✓', 'C’est fait', 'L’action a réussi. Vous pouvez fermer cet écran.');
+const vueVide = () => hautDePage('Page vide', 'Un point de départ, sans rien dessus.',
+  '', '<span>Pages</span>' + ico('fleche', 12) + '<b>Page vide</b>') + carteSimple('', '', '<div style="height:320px;display:grid;place-items:center;color:var(--mute)">Rien ici — c’est voulu.</div>');
+function vueEtatsVides() {
+  const v = [
+    ['Aucun panier', 'Le premier formulaire validé apparaîtra ici.'],
+    ['Aucune vente', 'Les commandes payées arriveront au premier client.'],
+    ['Aucune visite', 'Le compteur démarre à la première page vue.'],
+    ['Aucune recherche', 'Essayez un autre mot-clé.'],
+    ['Aucun journal', 'Les événements s’inscriront d’eux-mêmes.']
+  ];
+  return hautDePage('États vides', 'Ce que montre un écran quand il n’y a rien à montrer.',
+    '', '<span>Pages</span>' + ico('fleche', 12) + '<b>États vides</b>') +
+    '<div class="grille g2">' + v.map((x) => carteSimple('', '', vide(x[0], x[1]))).join('') + '</div>';
+}
+
+/* ---------- COMPOSANTS ---------- */
+function vueComposant(nom) {
+  const vues = {
+    alertes: ['Alertes', 'Quatre tons, quatre intentions',
+      '<div style="display:grid;gap:12px">' +
+      '<div class="alerte info">' + ico('info', 18) + '<div><b>Information</b>Le site lit les prix publiés dans la minute.</div></div>' +
+      '<div class="alerte succes">' + ico('check', 18) + '<div><b>Succès</b>Promotion publiée, le site affiche le prix barré.</div></div>' +
+      '<div class="alerte avertir">' + ico('alerte', 18) + '<div><b>Attention</b>Le stockage n’est pas branché.</div></div>' +
+      '<div class="alerte faute">' + ico('croix', 18) + '<div><b>Erreur</b>Mot de passe incorrect.</div></div></div>'],
+    avatars: ['Avatars', 'Initiales, tailles, groupe',
+      '<div class="ligne" style="gap:16px;flex-wrap:wrap"><span class="avatar grand">AD</span><span class="avatar">SM</span><span class="avatar petit">FN</span>' +
+      '<span class="avatar groupe"><span class="avatar petit">AD</span><span class="avatar petit">SM</span><span class="avatar petit">FN</span><span class="avatar petit">KY</span></span></div>' +
+      '<div class="separateur"></div>' + (tousLesPaniers().slice(0, 6).length ? tousLesPaniers().slice(0, 6).map((p) =>
+        '<div class="ligne" style="padding:8px 0"><span class="avatar petit">' + echappe(initiales(p.prenom, p.nom)) + '</span>' +
+        '<div><div class="fort" style="font-size:12.5px">' + echappe((p.prenom || '') + ' ' + (p.nom || '')) + '</div><div class="mini">' + echappe(p.email || '') + '</div></div></div>').join('') : vide('Aucun contact'))],
+    badges: ['Badges', 'Pastilles et étiquettes',
+      '<div class="puces"><span class="pastille">neutre</span><span class="pastille vert">payée</span><span class="pastille rouge">erreur</span>' +
+      '<span class="pastille or">promo</span><span class="pastille bleu">nouveau</span><span class="pastille orange">en attente</span></div>' +
+      '<div class="separateur"></div><div class="puces">' +
+      ['Recherche', 'Vente', 'Panier', 'Trafic', 'Journal'].map((t) => '<span class="pastille or">' + t + '</span>').join('') + '</div>'],
+    'fil-ariane': ['Fil d’Ariane', 'Où l’on est',
+      '<div class="fil"><a href="#/">Tableau de bord</a>' + ico('fleche', 12) + '<a href="#/guides">Boutique</a>' + ico('fleche', 12) + '<b>Guides</b></div>' +
+      '<div class="fil"><a href="#/">Tableau de bord</a>' + ico('fleche', 12) + '<b>Vue d’ensemble</b></div>'],
+    boutons: ['Boutons', 'Formes, tailles, états',
+      '<div class="ligne" style="gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn or">Action principale</button>' +
+      '<button class="btn nuit">Sombre</button><button class="btn">Neutre</button><button class="btn rouge">Danger</button>' +
+      '<button class="btn" disabled>Désactivé</button></div>' +
+      '<div class="ligne" style="gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn petit or">Petit</button>' +
+      '<button class="btn icone">' + ico('plus', 16) + '</button><button class="btn icone">' + ico('crayon', 16) + '</button>' +
+      '<button class="btn icone">' + ico('poubelle', 16) + '</button></div>' +
+      '<button class="btn or" style="width:100%" data-faire="demonstration">Bouton pleine largeur</button>'],
+    cartes: ['Cartes', 'La brique de base',
+      '<div class="grille g2">' + carteSimple('Carte simple', 'Titre et sous-titre', '<p class="mini">Un contenu, une bordure, une ombre discrète.</p>') +
+      carteSimple('Carte à outils', 'Avec une action', '<p class="mini">Le bouton vit à droite du titre.</p>', { outils: '<button class="btn petit">Action</button>' }) + '</div>'],
+    carrousel: ['Carrousel', 'Trois panneaux, deux flèches',
+      '<div class="carrousel"><div class="piste" id="piste-carrousel">' +
+      ['Le Capital du Bâtisseur', 'Le Code du Bâtisseur', 'Le Protocole d’Isolation'].map((t, i) =>
+        '<div><h3 style="font-size:17px">' + echappe(t) + '</h3><p class="mini" style="margin-top:6px">Panneau ' + (i + 1) + ' sur 3</p></div>').join('') +
+      '</div><div class="fleches"><button class="btn petit" data-faire="carrousel" data-sens="-1">‹</button>' +
+      '<button class="btn petit" data-faire="carrousel" data-sens="1">›</button></div></div>'],
+    dialogues: ['Dialogues', 'Une fenêtre modale, un fond, deux choix',
+      '<button class="btn or" data-faire="dialogue-demo">Ouvrir la fenêtre</button>' +
+      '<div class="separateur"></div><p class="mini">Les dialogues servent aux confirmations : ouvrir une facture, supprimer, se déconnecter.</p>'],
+    menus: ['Menus déroulants', 'Un menu qui s’ouvre sur un clic',
+      '<div class="ligne" style="gap:14px;flex-wrap:wrap"><div style="position:relative">' +
+      '<button class="btn" data-faire="ouvrir-menu" data-cible="menu-demo">Actions ' + ico('chevron', 14) + '</button>' +
+      '<div id="menu-demo" class="carte" hidden style="position:absolute;top:46px;left:0;width:200px;padding:8px;z-index:5">' +
+      ['Ouvrir la fiche', 'Copier le lien', 'Exporter', 'Supprimer'].map((t) => '<button class="btn petit" style="width:100%;justify-content:flex-start;border:0;background:none">' + t + '</button>').join('') +
+      '</div></div><span class="mini">Cliquez : le menu s’ouvre et se referme.</span></div>'],
+    images: ['Images', 'Rendu et ratio',
+      '<div class="grille g3">' + ['capital', 'code', 'protocole'].map((id) =>
+        '<figure style="margin:0"><div style="aspect-ratio:3/4;border-radius:12px;background:var(--card-2);border:1px solid var(--line);display:grid;place-items:center;color:var(--mute)">' + ico('livre', 26) + '</div>' +
+        '<figcaption class="mini" style="margin-top:6px">Couverture — ' + id + '</figcaption></figure>').join('') + '</div>' +
+      '<p class="mini" style="margin-top:12px">Les vraies couvertures vivent sur le site public ; ici, seules les vignettes génériques sont chargées.</p>'],
+    liens: ['Liens', 'Sortants et internes',
+      '<div class="liens-liste"><a href="#/trafic">Le trafic en détail</a><a href="#/clients">Les clients</a>' +
+      '<a href="https://chariow.dev" target="_blank" rel="noopener">Documentation Chariow</a></div>'],
+    listes: ['Listes', 'À puces, numérotée, sans marque',
+      '<div class="grille g3"><div><b style="font-size:13px">À puces</b><ul class="mini" style="margin:8px 0 0;padding-left:18px"><li>Prix normal</li><li>Prix promo</li><li>Bascule</li></ul></div>' +
+      '<div><b style="font-size:13px">Numérotée</b><ol class="mini" style="margin:8px 0 0;padding-left:18px"><li>Choisir le guide</li><li>Remplir le formulaire</li><li>Payer</li></ol></div>' +
+      '<div><b style="font-size:13px">Sans marque</b><div class="mini" style="margin-top:8px"><div>Visites</div><div>Paniers</div><div>Ventes</div></div></div></div>'],
+    notifications: ['Notifications', 'Les messages qui apparaissent en bas',
+      '<button class="btn" data-faire="dire-demo">Afficher une notification</button>' +
+      '<div class="separateur"></div><p class="mini">Elles restent quatre secondes, ne bloquent rien et ne se répètent pas.</p>'],
+    pagination: ['Pagination', 'Des pages, un compteur',
+      '<div class="pagination" style="border:1px solid var(--line);border-radius:12px"><button class="page">‹</button>' +
+      [1, 2, 3, 4].map((n) => '<button class="page' + (n === 2 ? ' actif' : '') + '">' + n + '</button>').join('') +
+      '<button class="page">›</button><span class="info">9–16 sur 42</span></div>'],
+    popovers: ['Popovers', 'Un panneau au clic',
+      '<div class="popover-hote" id="pop-demo"><button class="btn" data-faire="ouvrir-popover">Afficher le panneau</button>' +
+      '<div class="popover">Un popover peut porter du texte long, un lien ou un petit formulaire — sans quitter la page.</div></div>'],
+    progression: ['Barres de progression', 'Quatre niveaux',
+      '<div style="display:grid;gap:14px">' + [[25, 'Début'], [50, 'À moitié'], [75, 'Presque'], [100, 'Terminé']].map((x) =>
+        '<div><div class="ligne" style="justify-content:space-between;margin-bottom:5px"><span class="mini">' + x[1] + '</span><b style="font-size:12px">' + x[0] + ' %</b></div>' +
+        '<div class="jauge"><i style="width:' + x[0] + '%"></i></div></div>').join('') + '</div>'],
+    rubans: ['Rubans', 'Un coin qui dépasse',
+      '<div class="grille g2"><div class="ruban"><div class="coin">PROMO</div><b>Le Capital du Bâtisseur</b><p class="mini">Prix barré, remise calculée.</p></div>' +
+      '<div class="ruban"><div class="coin">NOUVEAU</div><b>Le Protocole d’Isolation</b><p class="mini">Gratuit, 6 pages.</p></div></div>'],
+    spinners: ['Indicateurs de chargement', 'Ronds, squelettes',
+      '<div class="ligne" style="gap:18px"><span class="chargement"></span><span class="chargement" style="border-top-color:var(--vert)"></span>' +
+      '<span class="chargement" style="border-top-color:var(--rouge)"></span></div>' +
+      '<div class="separateur"></div><div style="display:grid;gap:8px"><div class="squelette" style="width:70%"></div><div class="squelette"></div><div class="squelette" style="width:45%"></div></div>'],
+    onglets: ['Onglets', 'Trois panneaux',
+      '<div class="onglets" role="tablist"><button role="tab" aria-selected="true" data-onglet-demo="1">Résumé</button>' +
+      '<button role="tab" aria-selected="false" data-onglet-demo="2">Détail</button><button role="tab" aria-selected="false" data-onglet-demo="3">Historique</button></div>' +
+      '<div data-panneau="1">' + carteSimple('', '', '<p class="mini">Le résumé tient en trois chiffres : visites, paniers, ventes.</p>') + '</div>' +
+      '<div data-panneau="2" hidden>' + carteSimple('', '', '<p class="mini">Le détail descend au niveau de chaque page vue.</p>') + '</div>' +
+      '<div data-panneau="3" hidden>' + carteSimple('', '', '<p class="mini">L’historique garde les 500 derniers événements.</p>') + '</div>'],
+    tooltips: ['Infobulles', 'Au survol',
+      '<div class="ligne" style="gap:22px"><span class="tooltip-hote"><button class="btn petit">Survolez-moi</button><span class="infobulle">Une phrase courte</span></span>' +
+      '<span class="tooltip-hote"><span class="pastille or">promo</span><span class="infobulle">Le prix réel est barré</span></span></div>'],
+    videos: ['Vidéos', 'Un cadre 16/9',
+      '<div style="aspect-ratio:16/9;border-radius:12px;border:1px solid var(--line);background:var(--card-2);display:grid;place-items:center;color:var(--mute)">' +
+      ico('oeil', 30) + '</div><p class="mini" style="margin-top:10px">Aucune vidéo n’est intégrée : le tableau de bord ne charge rien depuis l’extérieur.</p>'],
+    etapes: ['Étapes', 'Où en est un parcours',
+      '<div class="etapes"><div class="e fait"><span>Visite</span></div><div class="e fait"><span>Formulaire</span></div>' +
+      '<div class="e ici"><span>Paiement</span></div><div class="e"><span>Livraison</span></div></div>']
+  };
+  const v = vues[nom] || vues['boutons'];
+  return hautDePage(v[0], v[1], '', '<span>Composants</span>' + ico('fleche', 12) + '<b>' + v[0] + '</b>') + carteSimple('', '', v[2]);
+}
+
+/* ---------- AUTHENTIFICATION ---------- */
+function vueConnexion() {
+  return '<div style="max-width:420px;margin:6vh auto"><div class="carte" style="padding:28px">' +
+    '<div class="ligne" style="gap:10px;margin-bottom:18px"><span class="sigle" style="width:38px;height:38px;border-radius:11px;background:var(--ink);display:grid;place-items:center">' +
+    '<span style="display:flex"><i style="display:block;width:3px;height:16px;background:var(--brand-2);margin:0 1.5px;border-radius:2px"></i><i style="display:block;width:3px;height:16px;background:var(--brand-2);margin:0 1.5px;border-radius:2px"></i><i style="display:block;width:3px;height:16px;background:var(--brand-2);margin:0 1.5px;border-radius:2px"></i></span></span>' +
+    '<b style="font-size:16px">Se connecter</b></div>' +
+    '<p class="mini" style="margin-bottom:16px">Entrez le mot de passe du propriétaire. Cinq essais par quart d’heure.</p>' +
+    '<div class="champ" style="margin-bottom:14px"><label for="porte-mdp">Mot de passe</label><input id="porte-mdp" type="password" autocomplete="current-password"></div>' +
+    '<p class="mini" id="porte-msg" style="color:var(--rouge);min-height:18px"></p>' +
+    '<button class="btn or" style="width:100%" data-faire="entrer">Entrer</button>' +
+    '<div class="mini" style="text-align:center;margin-top:14px"><a href="#/" style="color:var(--brand-texte);font-weight:700">← Revenir au site</a></div></div></div>';
+}
+function vueMotDePasse() {
+  return hautDePage('Mot de passe', 'Comment le changer',
+    '', '<span>Authentification</span>' + ico('fleche', 12) + '<b>Mot de passe</b>') +
+    '<div class="grille g2">' + carteSimple('Changer le mot de passe', 'Trois étapes, une fois',
+      '<ol class="mini" style="padding-left:18px;line-height:1.9"><li>Vercel → <b>Settings</b> → <b>Environment Variables</b></li>' +
+      '<li><code>ADMIN_PASSWORD</code> → <b>Edit</b> → nouvelle valeur → <b>Save</b></li>' +
+      '<li><b>Deployments</b> → dernier déploiement → <b>Redeploy</b></li></ol>' +
+      '<div class="alerte info" style="margin-top:14px">' + ico('info', 18) + '<div><b>Pourquoi redéployer</b>Les fonctions lisent les variables au démarrage : un changement sans redéploiement ne prend pas effet.</div></div>') +
+    carteSimple('Ce qu’il faut savoir', '',
+      '<div class="alerte succes" style="margin-bottom:10px">' + ico('check', 18) + '<div><b>Comparaison sûre</b>Le mot de passe n’est jamais stocké : seule son empreinte sert à signer le cookie.</div></div>' +
+      '<div class="alerte succes" style="margin-bottom:10px">' + ico('check', 18) + '<div><b>Verrouillage</b>Cinq essais ratés par quart d’heure et par adresse.</div></div>' +
+      '<div class="alerte info">' + ico('info', 18) + '<div><b>Pas de « mot de passe oublié »</b>Aucun email n’est envoyé par le site : la récupération passe par Vercel, c’est justement ce qui la rend sûre.</div></div>') + '</div>';
+}
+function vueDoubleEtape() {
+  return hautDePage('Double vérification', 'Ce que le site fait déjà, sans téléphone',
+    '', '<span>Authentification</span>' + ico('fleche', 12) + '<b>Double étape</b>') +
+    '<div class="grille g2">' + carteSimple('Déjà en place', '',
+      '<div style="display:grid;gap:10px">' +
+      [['Cookie HttpOnly', 'Illisible par un script'], ['Signature HMAC-SHA256', 'Impossible à falsifier sans le mot de passe'],
+      ['Expiration 8 h', 'La session ne vit pas éternellement'], ['5 essais / quart d’heure', 'Le forçage devient inutile'],
+      ['SameSite=Lax', 'Pas d’envoi depuis un autre site']].map((x) =>
+        '<div class="ligne"><span class="pastille vert">actif</span><div><b style="font-size:12.5px">' + x[0] + '</b><div class="mini">' + x[1] + '</div></div></div>').join('') + '</div>') +
+    carteSimple('Si vous voulez aller plus loin', '',
+      '<p class="mini">Un second facteur par application d’authentification demanderait de dépendre d’un service d’envoi. Le choix retenu — un mot de passe long, un verrouillage, une session courte — protège la porte sans rien installer.</p>' +
+      '<div class="alerte avertir" style="margin-top:12px">' + ico('alerte', 18) + '<div><b>Un conseil</b>Un mot de passe de 16 caractères ou plus rend le forçage hors de portée, même sans second facteur.</div></div>') + '</div>';
+}
+/* ==========================================================================
+   v94 · le menu, le routeur, les actions et le démarrage
+   ========================================================================== */
+
+const MENU = [
+  { cle: 'dashboard', titre: 'Tableau de bord', icone: 'grille', liens: [
+    { route: '', nom: 'Vue d’ensemble', icone: 'grille' },
+    { route: 'ventes', nom: 'Ventes', icone: 'billet' },
+    { route: 'trafic', nom: 'Trafic', icone: 'courbe' },
+    { route: 'marketing', nom: 'Marketing', icone: 'megaphone' },
+    { route: 'clients', nom: 'Clients', icone: 'personnes' }
+  ] },
+  { cle: 'boutique', titre: 'Boutique', icone: 'livre', liens: [
+    { route: 'guides', nom: 'Guides', icone: 'livre' },
+    { route: 'prix', nom: 'Prix & promotions', icone: 'etiquettes' },
+    { route: 'commandes', nom: 'Commandes', icone: 'panier' },
+    { route: 'transactions', nom: 'Transactions', icone: 'echange' },
+    { route: 'factures', nom: 'Factures', icone: 'facture' },
+    { route: 'calendrier', nom: 'Calendrier', icone: 'calendrier' }
+  ] },
+  { cle: 'analyse', titre: 'Analyse', icone: 'courbe', liens: [
+    { route: 'graphiques/courbe', nom: 'Courbe', icone: 'courbe' },
+    { route: 'graphiques/barres', nom: 'Barres', icone: 'barres' },
+    { route: 'graphiques/camembert', nom: 'Camembert', icone: 'camembert' },
+    { route: 'graphiques/radar', nom: 'Radar', icone: 'radar' },
+    { route: 'graphiques/radial', nom: 'Radial', icone: 'cible' }
+  ] },
+  { cle: 'tableaux', titre: 'Tableaux', icone: 'tableau', liens: [
+    { route: 'tableau-simple', nom: 'Tableau simple', icone: 'tableau' },
+    { route: 'tableau-donnees', nom: 'Tableau de données', icone: 'liste' }
+  ] },
+  { cle: 'formulaires', titre: 'Formulaires', icone: 'formulaire', liens: [
+    { route: 'form-elements', nom: 'Éléments', icone: 'formulaire' },
+    { route: 'form-layout', nom: 'Mise en page', icone: 'mise' }
+  ] },
+  { cle: 'pages', titre: 'Pages', icone: 'page', liens: [
+    { route: 'profil', nom: 'Profil', icone: 'user' },
+    { route: 'parametres', nom: 'Paramètres', icone: 'reglage' },
+    { route: 'journal', nom: 'Journal', icone: 'journal' },
+    { route: 'integrations', nom: 'Clés & intégrations', icone: 'cle' },
+    { route: 'faq', nom: 'FAQ', icone: 'question' },
+    { route: 'etats-vides', nom: 'États vides', icone: 'vide' },
+    { route: 'vide', nom: 'Page vide', icone: 'page' },
+    { route: '404', nom: '404', icone: 'alerte' },
+    { route: '500', nom: '500', icone: 'alerte' },
+    { route: '503', nom: '503', icone: 'alerte' },
+    { route: 'bientot', nom: 'Bientôt', icone: 'calendrier' },
+    { route: 'maintenance', nom: 'Maintenance', icone: 'reglage' },
+    { route: 'succes', nom: 'Succès', icone: 'check' }
+  ] },
+  { cle: 'composants', titre: 'Composants', icone: 'groupe', liens: [
+    { route: 'composants/alertes', nom: 'Alertes', icone: 'info' },
+    { route: 'composants/avatars', nom: 'Avatars', icone: 'user' },
+    { route: 'composants/badges', nom: 'Badges', icone: 'etiquettes' },
+    { route: 'composants/fil-ariane', nom: 'Fil d’Ariane', icone: 'fleche' },
+    { route: 'composants/boutons', nom: 'Boutons', icone: 'groupe' },
+    { route: 'composants/cartes', nom: 'Cartes', icone: 'page' },
+    { route: 'composants/carrousel', nom: 'Carrousel', icone: 'image' },
+    { route: 'composants/dialogues', nom: 'Dialogues', icone: 'page' },
+    { route: 'composants/menus', nom: 'Menus', icone: 'liste' },
+    { route: 'composants/images', nom: 'Images', icone: 'image' },
+    { route: 'composants/liens', nom: 'Liens', icone: 'lien' },
+    { route: 'composants/listes', nom: 'Listes', icone: 'liste' },
+    { route: 'composants/notifications', nom: 'Notifications', icone: 'cloche' },
+    { route: 'composants/pagination', nom: 'Pagination', icone: 'fleche' },
+    { route: 'composants/popovers', nom: 'Popovers', icone: 'page' },
+    { route: 'composants/progression', nom: 'Progression', icone: 'cible' },
+    { route: 'composants/rubans', nom: 'Rubans', icone: 'etiquettes' },
+    { route: 'composants/spinners', nom: 'Chargement', icone: 'echange' },
+    { route: 'composants/onglets', nom: 'Onglets', icone: 'mise' },
+    { route: 'composants/tooltips', nom: 'Infobulles', icone: 'info' },
+    { route: 'composants/videos', nom: 'Vidéos', icone: 'oeil' },
+    { route: 'composants/etapes', nom: 'Étapes', icone: 'check' }
+  ] },
+  { cle: 'auth', titre: 'Authentification', icone: 'cle', liens: [
+    { route: 'connexion', nom: 'Connexion', icone: 'cle' },
+    { route: 'mot-de-passe', nom: 'Mot de passe', icone: 'reglage' },
+    { route: 'double-etape', nom: 'Double étape', icone: 'check' }
+  ] }
+];
+
+/* ---------- le menu ---------- */
+function peindreMenu() {
+  const ici = routeCourante();
+  $('#menu').innerHTML = MENU.map((g) => {
+    const ouvert = ETAT.menuOuvert[g.cle] !== false;
+    const actif = g.liens.some((l) => l.route === ici);
+    return '<div class="groupe' + (ouvert || actif ? ' ouvert' : '') + '" data-groupe="' + g.cle + '">' +
+      '<button class="titre" data-faire="basculer-groupe" data-cle="' + g.cle + '" aria-expanded="' + (ouvert || actif) + '">' +
+      ico(g.icone, 16) + '<span>' + g.titre + '</span>' + ico('fleche', 13, 'chev') + '</button>' +
+      '<div class="sous">' + g.liens.map((l) =>
+        '<a class="lien' + (l.route === ici ? ' actif' : '') + '" href="#/' + l.route + '" data-route="' + l.route + '">' +
+        ico(l.icone, 17) + '<span>' + l.nom + '</span>' +
+        (l.route === 'ventes' && toutesLesVentes().length ? '<span class="pastille">' + toutesLesVentes().filter((v) => !v.paye).length + '</span>' : '') +
+        '</a>').join('') + '</div></div>';
+  }).join('');
+}
+
+/* ---------- routeur ---------- */
+function routeCourante() {
+  const h = (location.hash || '#/').replace(/^#\/?/, '');
+  return h.split('?')[0].replace(/\/$/, '') || '';
+}
+function routeVersVue(route) {
+  if (route === '') return vueEnsemble;
+  if (route === 'ventes') return vueVentes;
+  if (route === 'trafic') return vueTrafic;
+  if (route === 'marketing') return vueMarketing;
+  if (route === 'clients') return vueClients;
+  if (route === 'guides') return vueGuides;
+  if (route === 'prix') return vuePrix;
+  if (route === 'commandes') return vueCommandes;
+  if (route === 'transactions') return vueTransactions;
+  if (route === 'factures') return vueFactures;
+  if (route === 'calendrier') return vueCalendrier;
+  if (route.indexOf('graphiques/') === 0) return () => vueGraphique(route.split('/')[1]);
+  if (route === 'tableau-simple') return vueTableauSimple;
+  if (route === 'tableau-donnees') return vueTableauDonnees;
+  if (route === 'form-elements') return vueFormElements;
+  if (route === 'form-layout') return vueFormLayout;
+  if (route === 'profil') return vueProfil;
+  if (route === 'parametres') return vueParametres;
+  if (route === 'journal') return vueJournal;
+  if (route === 'integrations') return vueIntegrations;
+  if (route === 'faq') return vueFaq;
+  if (route === 'etats-vides') return vueEtatsVides;
+  if (route === 'vide') return vueVide;
+  if (route === '404') return vue404;
+  if (route === '500') return vue500;
+  if (route === '503') return vue503;
+  if (route === 'bientot') return vueBientot;
+  if (route === 'maintenance') return vueMaintenance;
+  if (route === 'succes') return vueSucces;
+  if (route.indexOf('composants/') === 0) return () => vueComposant(route.split('/')[1]);
+  if (route === 'connexion') return vueConnexion;
+  if (route === 'mot-de-passe') return vueMotDePasse;
+  if (route === 'double-etape') return vueDoubleEtape;
+  return vue404;
+}
+const CACHE_ROUTE = {
+  '': ['overview', 'leads', 'ventes', 'config', 'stats'],
+  ventes: ['ventes', 'config'],
+  trafic: ['stats'],
+  marketing: ['stats', 'leads', 'ventes'],
+  clients: ['leads', 'ventes'],
+  guides: ['config', 'ventes'],
+  prix: ['config'],
+  commandes: ['ventes'],
+  transactions: ['ventes'],
+  factures: ['ventes', 'config'],
+  calendrier: ['stats', 'ventes'],
+  'tableau-simple': ['leads'],
+  'tableau-donnees': ['leads', 'ventes'],
+  'composants/avatars': ['leads']
+};
+async function chargerPour(route, force) {
+  const besoin = CACHE_ROUTE[route] || (route.indexOf('graphiques/') === 0 ? ['stats', 'leads', 'ventes', 'config'] : null);
+  if (!besoin) return;
+  const travaux = [];
+  if (besoin.indexOf('overview') !== -1) travaux.push(donnees('overview', force));
+  if (besoin.indexOf('leads') !== -1) travaux.push(donnees('leads', force));
+  if (besoin.indexOf('ventes') !== -1) travaux.push(donnees('ventes', force));
+  if (besoin.indexOf('config') !== -1) travaux.push(chargerCatalogue(force));
+  if (besoin.indexOf('stats') !== -1) travaux.push(chargerStats(14).then(() => chargerStats(30)));
+  await Promise.all(travaux);
+}
+async function rendre(force) {
+  const route = routeCourante();
+  const corps = $('#vue');
+  if (!ETAT.session || !ETAT.session.connecte) { afficherPorte(); return; }
+  document.body.classList.remove('porte');
+  $('#sidebar').hidden = false;
+  document.querySelector('.entete').hidden = false;
+  if (!force) corps.innerHTML = '<div style="display:grid;place-items:center;padding:80px"><span class="chargement"></span></div>';
+  try {
+    await chargerPour(route, force);
+    corps.innerHTML = routeVersVue(route)();
+    peindreMenu();
+    apresRendu(route);
+  } catch (e) {
+    corps.innerHTML = hautDePage('Cette page n’a pas pu s’afficher', 'Le reste du tableau de bord fonctionne.',
+      '<button class="btn" data-faire="rafraichir">Réessayer</button>') +
+      '<div class="alerte faute">' + ico('alerte', 18) + '<div><b>' + echappe(e.message) + '</b>Prévenez-moi si cela se reproduit : la page et l’heure suffisent à retrouver la cause.</div></div>';
+  }
+  window.scrollTo({ top: 0 });
+  corps.focus({ preventScroll: true });
+}
+function apresRendu(route) {
+  if (route === 'parametres') {
+    const sel = document.getElementById('p-ligne');
+    if (sel) sel.value = String(TABLEAUX.donnees ? TABLEAUX.donnees.parPage : 8);
+  }
+  const selPeriode = document.getElementById('periode-trafic');
+  if (selPeriode) {
+    selPeriode.addEventListener('change', async () => {
+      ETAT.periodeTrafic = Number(selPeriode.value) || 14;
+      await chargerStats(ETAT.periodeTrafic);
+      rendre(true);
     });
   }
-
-  async function chargerVue() {
-    const { corps } = await api('overview');
-    if (!corps || corps.error) { message(corps && corps.error ? corps.error : 'Chargement impossible.', 'err'); return; }
-    $('#k-vues').textContent = nombre(corps.aujourdhui.vues);
-    $('#k-sessions').textContent = nombre(corps.aujourdhui.sessions) + ' visite(s) distincte(s)';
-    $('#k-paniers').textContent = nombre(corps.paniers14);
-    $('#k-ventes').textContent = nombre(corps.ventes14);
-    $('#k-revenu').textContent = nombre(corps.revenu14);
-    $('#k-devise').textContent = corps.devise || 'FCFA';
-    const taux = corps.totalVues14 ? Math.round(corps.ventes14 / Math.max(1, corps.totalVues14) * 1000) / 10 : 0;
-    $('#k-conversion').textContent = 'conversion ' + taux + ' % des visites';
-    barres($('#g-barres'), corps.serie || []);
-
-    $('#t-paniers').innerHTML = '';
-    if (!(corps.derniersPaniers || []).length) $('#t-paniers').appendChild(el('p', 'vide', 'Aucun panier enregistré pour le moment.'));
-    else {
-      const t = el('table'); t.innerHTML = '<thead><tr><th>Quand</th><th>Personne</th><th>Guide</th></tr></thead>';
-      const tb = el('tbody');
-      corps.derniersPaniers.forEach((p) => {
-        const tr = el('tr');
-        tr.appendChild(el('td', null, heure(p.date)));
-        const nom = el('td');
-        nom.appendChild(el('div', null, [p.prenom, p.nom].filter(Boolean).join(' ') || '—'));
-        nom.appendChild(el('div', 'aide', p.email || ''));
-        tr.appendChild(nom);
-        tr.appendChild(el('td', null, p.produit || '—'));
-        tb.appendChild(tr);
-      });
-      t.appendChild(tb); $('#t-paniers').appendChild(t);
-    }
-
-    $('#t-ventes').innerHTML = '';
-    if (!(corps.dernieresVentes || []).length) $('#t-ventes').appendChild(el('p', 'vide', 'Aucune vente enregistrée pour le moment.'));
-    else {
-      const t = el('table'); t.innerHTML = '<thead><tr><th>Quand</th><th>Personne</th><th class="num">Montant</th></tr></thead>';
-      const tb = el('tbody');
-      corps.dernieresVentes.forEach((v) => {
-        const tr = el('tr');
-        tr.appendChild(el('td', null, heure(v.date)));
-        const nom = el('td');
-        nom.appendChild(el('div', null, (v.nom || '—') + (v.paye ? '' : ' · en attente')));
-        nom.appendChild(el('div', 'aide', v.email || ''));
-        tr.appendChild(nom);
-        tr.appendChild(el('td', 'num', v.montant ? nombre(v.montant) + ' ' + (v.devise || '') : '—'));
-        tb.appendChild(tr);
-      });
-      t.appendChild(tb); $('#t-ventes').appendChild(t);
-    }
+  if (route === 'prix') {
+    $$('[data-prod]').forEach((carte) => {
+      const promo = carte.querySelector('[data-role="promo"]');
+      const prixPromo = carte.querySelector('[data-role="prixPromo"]');
+      const prix = carte.querySelector('[data-role="prix"]');
+      const apercu = carte.querySelector('[data-role="apercu"]');
+      const maj = () => {
+        const p = Number(prix.value) || 0, pp = Number(prixPromo.value) || 0;
+        apercu.innerHTML = (promo.checked && pp && pp < p)
+          ? '<span class="pastille vert">−' + Math.round((1 - pp / p) * 100) + ' %</span>'
+          : (promo.checked ? '<span class="pastille rouge">promo invalide</span>' : '<span class="pastille">Prix normal</span>');
+      };
+      [promo, prixPromo, prix].forEach((el) => el.addEventListener('input', maj));
+      promo.addEventListener('change', maj);
+    });
   }
+}
 
-  /* ---------------- boutique ---------------- */
-  function ligneProduit(id, p) {
-    const bloc = el('div', 'prod');
-    bloc.dataset.id = id;
-    const gauche = el('div');
-    gauche.appendChild(el('p', 'titre-prod', p.titre));
-    gauche.appendChild(el('p', 'sous', 'Prix affiché : ' + (p.promo && p.prixPromo ? nombre(p.prixPromo) + ' FCFA (au lieu de ' + nombre(p.prix) + ')' : (p.prix ? nombre(p.prix) + ' FCFA' : 'Gratuit'))));
-    bloc.appendChild(gauche);
-
-    bloc.appendChild(champNombre('prix', 'Prix normal', p.prix));
-    bloc.appendChild(champNombre('prixPromo', 'Prix promo', p.prixPromo == null ? '' : p.prixPromo));
-
-    const bascule = el('label', 'bascule');
-    const coche = document.createElement('input');
-    coche.type = 'checkbox'; coche.checked = !!p.promo; coche.dataset.role = 'promo';
-    bascule.appendChild(coche);
-    bascule.appendChild(el('span', null, 'Promo'));
-    bloc.appendChild(bascule);
-
-    const apercu = el('span', 'aide');
-    apercu.dataset.role = 'apercu';
-    apercu.textContent = p.promo && p.prixPromo ? '−' + Math.round((1 - p.prixPromo / Math.max(1, p.prix)) * 100) + ' %' : '';
-    bloc.appendChild(apercu);
-    return bloc;
+/* ---------- la porte ---------- */
+function afficherPorte() {
+  document.body.classList.add('porte');
+  $('#sidebar').hidden = true;
+  document.querySelector('.entete').hidden = true;
+  const connecte = location.hash.indexOf('#/connexion') !== -1;
+  $('#vue').innerHTML = connecte ? vueConnexion() : vueConnexion();
+  const champ = document.getElementById('porte-mdp');
+  if (champ) {
+    champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') entrer(); });
+    champ.focus();
   }
-
-  function champNombre(nom, etiquette, valeur) {
-    const c = el('div', 'champ');
-    const lab = el('label', null, etiquette);
-    const inp = document.createElement('input');
-    inp.type = 'number'; inp.min = '0'; inp.step = '5'; inp.dataset.role = nom;
-    inp.value = valeur == null ? '' : String(valeur);
-    lab.htmlFor = 'p-' + nom; inp.id = 'p-' + nom;
-    c.appendChild(lab); c.appendChild(inp);
-    return c;
+}
+async function entrer() {
+  const champ = document.getElementById('porte-mdp');
+  const msg = document.getElementById('porte-msg');
+  if (!champ) return;
+  const mdp = champ.value;
+  if (!mdp) { if (msg) msg.textContent = 'Entrez le mot de passe.'; return; }
+  if (msg) { msg.style.color = 'var(--mute)'; msg.textContent = 'Vérification…'; }
+  const r = await api('login', { method: 'POST', body: JSON.stringify({ password: mdp }) });
+  if (r.statut === 200) {
+    ETAT.session = await (await fetch('/api/admin/session')).json();
+    peindreMenu(); rendre(); dire('Bienvenue.', 'ok');
+    return;
   }
-
-  async function chargerBoutique() {
-    const { corps } = await api('catalogue');
-    if (!corps || !corps.config) { message('Catalogue illisible.', 'err'); return; }
-    etat.config = corps.config;
-    const hote = $('#liste-produits');
-    hote.innerHTML = '';
-    Object.keys(corps.config.produits).forEach((id) => hote.appendChild(ligneProduit(id, corps.config.produits[id])));
-    $('#etat-boutique').textContent = 'Dernière publication : ' + heure(corps.config.misAJour);
-    const pret = etat.stockage === 'redis';
-    $('#enregistrer').disabled = !pret;
-    $('#enregistrer').title = pret ? '' : 'Stockage non branché';
-    $('#avert-stockage').hidden = pret;
-    if (!pret) {
-      message('Les prix ne peuvent pas encore être publiés : le stockage n’est pas branché. Ajoutez l’intégration Upstash Redis dans Vercel, puis redéployez.', 'err');
-    }
+  if (msg) {
+    msg.style.color = 'var(--rouge)';
+    msg.textContent = (r.corps && r.corps.error) || 'Connexion impossible.';
   }
+}
+async function sortir() {
+  await api('logout', { method: 'POST' });
+  ETAT.session = { connecte: false };
+  ETAT.leads = null; ETAT.ventes = null; ETAT.overview = null; ETAT.stats = {}; ETAT.config = null;
+  location.hash = '#/';
+  afficherPorte();
+}
 
-  $('#enregistrer').addEventListener('click', async () => {
+/* ---------- actions ---------- */
+const ACTIONS = {
+  'basculer-groupe': (el) => {
+    const cle = el.dataset.cle;
+    ETAT.menuOuvert[cle] = ETAT.menuOuvert[cle] === false;
+    el.parentElement.classList.toggle('ouvert', ETAT.menuOuvert[cle] !== false);
+    el.setAttribute('aria-expanded', String(ETAT.menuOuvert[cle] !== false));
+  },
+  rafraichir: async () => {
+    ETAT.leads = null; ETAT.ventes = null; ETAT.overview = null; ETAT.stats = {}; ETAT.config = null;
+    await rendre(true);
+    dire('Chiffres à jour.', 'ok');
+  },
+  'rafraichir-journal': async () => {
+    ETAT.journal = null;
+    await donnees('journal', true);
+    rendre(true);
+    dire('Journal à jour.', 'ok');
+  },
+  sortir: () => dialogue('Se déconnecter ?', 'La session sera effacée de ce navigateur.', [
+    { texte: 'Annuler' }, { texte: 'Se déconnecter', genre: 'rouge', action: sortir }
+  ]),
+  entrer: () => entrer(),
+  'enregistrer-objectif': async () => {
+    const champ = document.getElementById('objectif-champ') || document.getElementById('p-objectif');
+    const valeur = Number(champ && champ.value) || 0;
     const produits = {};
-    document.querySelectorAll('.prod').forEach((bloc) => {
-      const lire = (role) => bloc.querySelector('[data-role="' + role + '"]');
-      const prix = lire('prix').value.trim();
-      const promo = lire('prixPromo').value.trim();
-      produits[bloc.dataset.id] = {
-        titre: bloc.querySelector('.titre-prod').textContent,
-        prix: prix === '' ? 0 : Number(prix),
-        prixPromo: promo === '' ? null : Number(promo),
-        promo: lire('promo').checked,
+    Object.keys(ETAT.config.produits).forEach((id) => { produits[id] = ETAT.config.produits[id]; });
+    const r = await api('catalogue', { method: 'PUT', body: JSON.stringify({ produits, objectif: valeur }) });
+    if (r.statut === 200) {
+      ETAT.config = r.corps.config;
+      rendre(true);
+      dire('Objectif enregistré : ' + nombre(valeur) + ' FCFA.', 'ok');
+    } else dire((r.corps && r.corps.error) || 'Enregistrement impossible.', 'ko');
+  },
+  'publier-prix': async () => {
+    const produits = {};
+    $$('[data-prod]').forEach((carte) => {
+      const id = carte.dataset.prod;
+      const prix = Number(carte.querySelector('[data-role="prix"]').value) || 0;
+      const pp = carte.querySelector('[data-role="prixPromo"]').value.trim();
+      produits[id] = {
+        titre: (ETAT.config.produits[id] || {}).titre,
+        pages: (ETAT.config.produits[id] || {}).pages,
         actif: true,
+        prix,
+        prixPromo: pp === '' ? null : Number(pp),
+        promo: carte.querySelector('[data-role="promo"]').checked
       };
     });
-    const bouton = $('#enregistrer');
-    bouton.disabled = true;
-    const { statut, corps } = await api('catalogue', { method:'PUT', body: JSON.stringify({ produits }) });
-    bouton.disabled = false;
-    if (statut !== 200) { message((corps && corps.error) || 'Enregistrement impossible.', 'err'); return; }
-    const v = corps.vitrine.produits;
-    const résumé = Object.keys(v).map((id) => v[id].prix + (v[id].promo ? ' (promo)' : '')).join(' · ');
-    message('Publié. Le site affiche maintenant : ' + résumé + ' FCFA.', 'ok');
-    chargerBoutique();
+    const bouton = document.getElementById('publier-prix');
+    if (bouton) bouton.disabled = true;
+    const r = await api('catalogue', { method: 'PUT', body: JSON.stringify({ produits, objectif: ETAT.config.objectif }) });
+    if (bouton) bouton.disabled = false;
+    if (r.statut === 200) {
+      ETAT.config = r.corps.config;
+      viderCacheStats();
+      rendre(true);
+      const v = r.corps.vitrine.produits;
+      dire('Publié. Le site affiche : ' + Object.keys(v).map((id) => v[id].prix + (v[id].promo ? ' (promo)' : '')).join(' · ') + ' FCFA.', 'ok');
+    } else {
+      dire((r.corps && r.corps.error) || 'Publication impossible.', 'ko');
+    }
+  },
+  facture: (el) => {
+    const id = el.dataset.id;
+    const v = toutesLesVentes().find((x) => String(x.paiementId || x.id) === String(id)) || {};
+    const hote = document.getElementById('dialogues');
+    hote.innerHTML = '<div class="dialogue-voile">' + facture(v) + '</div>';
+    const voile = hote.querySelector('.dialogue-voile');
+    voile.addEventListener('click', (e) => { if (e.target === voile || e.target.hasAttribute('data-fermer')) hote.innerHTML = ''; });
+    const fermer = (e) => { if (e.key === 'Escape') { hote.innerHTML = ''; document.removeEventListener('keydown', fermer); } };
+    document.addEventListener('keydown', fermer);
+    const b = voile.querySelector('[data-fermer]');
+    if (b) b.focus();
+  },
+  'exporter-paniers': () => { window.location.href = '/api/admin/export?type=paniers'; },
+  'exporter-ventes': () => { window.location.href = '/api/admin/export?type=ventes'; },
+  'verifier-formulaire': () => {
+    const email = document.getElementById('f-email');
+    const champ = email.closest('.champ');
+    const ok = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.value);
+    champ.classList.toggle('erreur', !ok);
+    dire(ok ? 'Le formulaire est valide.' : 'Cette adresse ne semble pas valide.', ok ? 'ok' : 'ko');
+  },
+  demonstration: () => dire('Ce bouton ne fait rien de destructeur : c’est une démonstration.', 'ok'),
+  'dire-demo': () => dire('Voici une notification — elle disparaît toute seule.', 'ok'),
+  carrousel: (el) => {
+    const piste = document.getElementById('piste-carrousel');
+    if (!piste) return;
+    const n = piste.children.length;
+    ETAT.carrousel = ((ETAT.carrousel || 0) + Number(el.dataset.sens) + n) % n;
+    piste.style.transform = 'translateX(-' + (ETAT.carrousel * 100) + '%)';
+  },
+  'dialogue-demo': () => dialogue('Confirmer l’action', 'Ce dialogue montre la confirmation : deux choix, un fond sombre, un clic à l’extérieur pour fermer.', [
+    { texte: 'Annuler' }, { texte: 'Confirmer', genre: 'or', action: () => dire('Confirmé.', 'ok') }
+  ]),
+  'ouvrir-menu': (el) => {
+    const cible = document.getElementById(el.dataset.cible);
+    if (cible) cible.hidden = !cible.hidden;
+  },
+  'ouvrir-popover': (el) => {
+    const hote = el.closest('.popover-hote');
+    if (hote) hote.classList.toggle('ouvert');
+  },
+  'vider-stats': async () => {
+    viderCacheStats();
+    ETAT.leads = null; ETAT.ventes = null; ETAT.overview = null;
+    await rendre(true);
+    dire('Caches vidés, données rechargées.', 'ok');
+  },
+  'lignes-par-page': (el) => {
+    Object.keys(TABLEAUX).forEach((id) => { if (TABLEAUX[id]) TABLEAUX[id].parPage = Number(el.value) || 8; });
+    rendre(true);
+  }
+};
+
+/* ---------- délégation ---------- */
+document.addEventListener('click', (e) => {
+  const action = e.target.closest('[data-faire]');
+  if (action && ACTIONS[action.dataset.faire]) {
+    e.preventDefault();
+    ACTIONS[action.dataset.faire](action);
+    return;
+  }
+  const tri = e.target.closest('[data-tri]');
+  if (tri) {
+    const t = TABLEAUX[tri.dataset.tri];
+    if (t) { if (t.tri === tri.dataset.cle) t.sens = -t.sens; else { t.tri = tri.dataset.cle; t.sens = -1; } t.page = 1; majTableau(tri.dataset.tri); }
+    return;
+  }
+  const page = e.target.closest('[data-page]');
+  if (page && !page.disabled) {
+    const t = TABLEAUX[page.dataset.page];
+    if (t) { t.page = Math.max(1, Number(page.dataset.valeur)); majTableau(page.dataset.page); }
+    return;
+  }
+  const ongletDemo = e.target.closest('[data-onglet-demo]');
+  if (ongletDemo) {
+    $$('[data-onglet-demo]').forEach((b) => b.setAttribute('aria-selected', String(b === ongletDemo)));
+    $$('[data-panneau]').forEach((p) => { p.hidden = p.dataset.panneau !== ongletDemo.dataset.ongletDemo; });
+    return;
+  }
+  const lien = e.target.closest('a[href^="#/"]');
+  if (lien) { fermerTiroirs(); return; }
+  if (!e.target.closest('.tiroir') && !e.target.closest('#cloche') && !e.target.closest('#bouton-profil')) fermerTiroirs();
+  if (!e.target.closest('.popover-hote') && !e.target.closest('[data-faire="ouvrir-popover"]')) $$('.popover-hote').forEach((p) => p.classList.remove('ouvert'));
+  if (!e.target.closest('[data-faire="ouvrir-menu"]') && !e.target.closest('#menu-demo')) { const m = document.getElementById('menu-demo'); if (m) m.hidden = true; }
+});
+document.addEventListener('input', (e) => {
+  const champ = e.target.closest('[data-tbl]');
+  if (champ) {
+    const t = TABLEAUX[champ.dataset.tbl];
+    if (t) { t.q = champ.value; t.page = 1; majTableau(champ.dataset.tbl); const c = document.querySelector('[data-tbl="' + champ.dataset.tbl + '"]'); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } }
+  }
+  if (e.target.id === 'recherche-globale') chercherGlobale(e.target.value);
+});
+document.addEventListener('change', (e) => {
+  const filtre = e.target.closest('[data-tbl-filtre]');
+  if (filtre) {
+    const t = TABLEAUX[filtre.dataset.tblFiltre];
+    if (t) { t.filtre = filtre.value; t.page = 1; majTableau(filtre.dataset.tblFiltre); }
+  }
+  if (e.target.hasAttribute('data-theme-bascule')) appliquerTheme(e.target.checked ? 'dark' : 'light');
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+    e.preventDefault();
+    const c = document.getElementById('recherche-globale');
+    if (c) c.focus();
+  }
+  if (e.key === 'Escape') { fermerTiroirs(); }
+});
+
+/* ---------- recherche globale ---------- */
+function chercherGlobale(q) {
+  const hote = document.getElementById('resultats-recherche');
+  if (!hote) return;
+  const terme = sansAccent(q || '').trim();
+  if (!terme) { hote.hidden = true; return; }
+  const trouves = [];
+  MENU.forEach((g) => g.liens.forEach((l) => {
+    if (sansAccent(l.nom).indexOf(terme) !== -1 || sansAccent(g.titre).indexOf(terme) !== -1) trouves.push({ route: l.route, nom: l.nom, groupe: g.titre });
+  }));
+  (ETAT.leads || []).forEach((p) => {
+    if (sansAccent((p.prenom || '') + ' ' + (p.nom || '') + ' ' + (p.email || '')).indexOf(terme) !== -1) {
+      trouves.push({ route: 'clients', nom: (p.prenom || '') + ' ' + (p.nom || '') + ' — ' + (p.email || ''), groupe: 'Client' });
+    }
+  });
+  hote.innerHTML = trouves.length
+    ? trouves.slice(0, 8).map((t) => '<div class="item" data-route-resultat="' + t.route + '"><span class="point"></span><div><b>' + echappe(t.nom) + '</b><p>' + echappe(t.groupe) + '</p></div></div>').join('')
+    : '<div class="item"><div><b>Aucun résultat</b><p>Essayez « prix », « clients », « trafic »…</p></div></div>';
+  hote.hidden = false;
+  $$('[data-route-resultat]').forEach((el) => el.addEventListener('click', () => {
+    location.hash = '#/' + el.dataset.routeResultat;
+    hote.hidden = true;
+    const c = document.getElementById('recherche-globale');
+    if (c) c.value = '';
+  }));
+}
+
+/* ---------- tiroirs ---------- */
+function fermerTiroirs() {
+  ['tiroir-notifs', 'tiroir-profil', 'resultats-recherche'].forEach((id) => { const t = document.getElementById(id); if (t) t.hidden = true; });
+  const cloche = $('#cloche'); if (cloche) cloche.classList.remove('actif');
+  const prof = $('#bouton-profil'); if (prof) prof.classList.remove('actif');
+  const rech = $('#resultats-recherche'); if (rech) rech.hidden = true;
+}
+async function peindreNotifs() {
+  const hote = $('#tiroir-notifs');
+  if (!hote) return;
+  if (hote.hidden === false) { hote.hidden = true; return; }
+  hote.innerHTML = '<h4>Activité récente</h4><div id="notifs-corps">' + '<div class="item"><div class="squelette" style="width:100%"></div></div>' + '</div>' +
+    '<div class="pied" data-route-aller="journal">Voir le journal</div>';
+  hote.hidden = false;
+  $('#cloche').classList.add('actif');
+  await donnees('journal', true);
+  const ev = (ETAT.journal || []).slice(0, 5);
+  const corps = document.getElementById('notifs-corps');
+  if (corps) {
+    corps.innerHTML = ev.length ? ev.map((e) => '<div class="item"><span class="point"></span><div><b>' + echappe(e.texte) + '</b><p>' + dateHeure(e.date) + '</p></div></div>').join('')
+      : '<div class="item"><div><b>Rien pour le moment</b><p>Les paniers et ventes s’afficheront ici.</p></div></div>';
+  }
+  const pied = hote.querySelector('[data-route-aller]');
+  if (pied) pied.addEventListener('click', () => { location.hash = '#/' + pied.dataset.routeAller; fermerTiroirs(); });
+}
+function peindreProfil() {
+  const hote = $('#tiroir-profil');
+  if (!hote) return;
+  if (hote.hidden === false) { hote.hidden = true; return; }
+  hote.innerHTML = '<h4>Propriétaire — Kheops Set</h4>' +
+    '<div class="item" data-route-aller="profil"><div><b>Mon profil</b><p>Session, coordonnées, sécurité</p></div></div>' +
+    '<div class="item" data-route-aller="parametres"><div><b>Paramètres</b><p>Objectif, apparence, données</p></div></div>' +
+    '<div class="item" data-route-aller="integrations"><div><b>Intégrations</b><p>Redis, Chariow, GA4</p></div></div>' +
+    '<div class="pied" data-faire="sortir">Se déconnecter</div>';
+  hote.hidden = false;
+  $('#bouton-profil').classList.add('actif');
+  $$('[data-route-aller]', hote).forEach((el) => el.addEventListener('click', () => {
+    location.hash = '#/' + el.dataset.routeAller;
+    fermerTiroirs();
+  }));
+}
+
+/* ---------- démarrage ---------- */
+async function demarrer() {
+  let theme = 'light';
+  try { theme = localStorage.getItem('kh_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}
+  appliquerTheme(theme);
+
+  /* le routeur écoute dès le départ — sinon, après une connexion, plus aucun
+     lien du menu ne répondrait (le défaut trouvé par check-dashboard) */
+  window.addEventListener('hashchange', () => { fermerTiroirs(); rendre(); });
+
+  /* les icônes de la coquille */
+  $('#burger').innerHTML = ico('burger', 18);
+  $('#cloche').innerHTML = ico('cloche', 18);
+  $('#bascule-theme').addEventListener('click', () => appliquerTheme(ETAT.theme === 'dark' ? 'light' : 'dark'));
+  $('#cloche').addEventListener('click', peindreNotifs);
+  $('#bouton-profil').addEventListener('click', peindreProfil);
+  $('#burger').addEventListener('click', () => {
+    const s = $('#sidebar');
+    const ouvert = s.classList.toggle('ouvert');
+    $('#burger').setAttribute('aria-expanded', String(ouvert));
+    $('#voile').hidden = !ouvert;
+    $('#voile').classList.toggle('vu', ouvert);
+  });
+  $('#voile').addEventListener('click', () => {
+    $('#sidebar').classList.remove('ouvert');
+    $('#voile').classList.add('vu');
+    $('#voile').hidden = true;
+    $('#burger').setAttribute('aria-expanded', 'false');
   });
 
-  /* ---------------- paniers & ventes ---------------- */
-  function tableau(lignes, colonnes, vide) {
-    if (!lignes.length) return el('p', 'vide', vide);
-    const t = el('table');
-    const thead = el('thead'); const trh = el('tr');
-    colonnes.forEach((c) => trh.appendChild(el('th', c.num ? 'num' : null, c.titre)));
-    thead.appendChild(trh); t.appendChild(thead);
-    const tb = el('tbody');
-    lignes.forEach((l) => {
-      const tr = el('tr');
-      colonnes.forEach((c) => tr.appendChild(el('td', c.num ? 'num' : null, c.valeur(l))));
-      tb.appendChild(tr);
-    });
-    t.appendChild(tb);
-    return t;
+  /* le panneau de recherche */
+  const rech = document.createElement('div');
+  rech.id = 'resultats-recherche';
+  rech.className = 'tiroir';
+  rech.hidden = true;
+  rech.style.left = '0';
+  rech.style.right = 'auto';
+  rech.style.width = '380px';
+  $('.recherche').appendChild(rech);
+
+  try {
+    ETAT.session = await (await fetch('/api/admin/session')).json();
+  } catch (e) {
+    ETAT.session = { connecte: false, configure: false, stockage: 'memoire' };
   }
-
-  async function chargerPaniers() {
-    const { corps } = await api('leads?limit=200');
-    const paniers = (corps && corps.paniers) || [];
-    const hote = $('#tous-paniers');
-    hote.innerHTML = '';
-    hote.appendChild(tableau(paniers, [
-      { titre:'Quand', valeur:(p) => heure(p.date) },
-      { titre:'Prénom', valeur:(p) => p.prenom || '—' },
-      { titre:'Nom', valeur:(p) => p.nom || '—' },
-      { titre:'Email', valeur:(p) => p.email || '—' },
-      { titre:'Téléphone', valeur:(p) => (p.telephone ? '+' + p.telephone : '—') },
-      { titre:'Pays', valeur:(p) => p.pays || '—' },
-      { titre:'Guide', valeur:(p) => p.produit || '—' },
-    ], 'Aucun panier enregistré. Ils apparaissent dès qu’une personne valide le formulaire.'));
-  }
-
-  async function chargerVentes() {
-    const { corps } = await api('orders?limit=100');
-    const locales = (corps && corps.locales) || [];
-    const hote = $('#toutes-ventes');
-    hote.innerHTML = '';
-    hote.appendChild(tableau(locales, [
-      { titre:'Quand', valeur:(v) => heure(v.date) },
-      { titre:'Personne', valeur:(v) => v.nom || v.email || '—' },
-      { titre:'Email', valeur:(v) => v.email || '—' },
-      { titre:'Guide', valeur:(v) => v.produit || '—' },
-      { titre:'État', valeur:(v) => (v.paye ? 'payée' : (v.source === 'passerelle' ? 'passerelle ouverte' : 'en attente')) },
-      { titre:'Montant', num:true, valeur:(v) => (v.montant ? nombre(v.montant) + ' ' + (v.devise || '') : '—') },
-    ], 'Aucune vente enregistrée pour le moment.'));
-
-    const chariow = corps && corps.chariow;
-    const etatVentes = $('#etat-ventes');
-    if (chariow && chariow.ok && (chariow.ventes || []).length) {
-      etatVentes.textContent = chariow.ventes.length + ' vente(s) côté Chariow';
-      hote.appendChild(el('h3', null, 'Côté Chariow'));
-      hote.appendChild(tableau(chariow.ventes, [
-        { titre:'Date', valeur:(v) => heure(v.date) },
-        { titre:'Nom', valeur:(v) => v.nom || '—' },
-        { titre:'Email', valeur:(v) => v.email || '—' },
-        { titre:'Téléphone', valeur:(v) => v.telephone || '—' },
-        { titre:'Produit', valeur:(v) => v.produit || '—' },
-        { titre:'État', valeur:(v) => v.statut || (v.paye ? 'payée' : 'en attente') },
-        { titre:'Montant', num:true, valeur:(v) => nombre(v.montant) + ' ' + (v.devise || '') },
-      ], ''));
-    } else {
-      etatVentes.textContent = chariow && chariow.raison === 'droits'
-        ? 'La clé Chariow n’a pas le droit « sales.read » : ajoutez-le dans Chariow → Réglages → Clés API.'
-        : (chariow && chariow.raison === 'cle_absente' ? 'Clé Chariow absente : seules nos propres ventes s’affichent.' : '');
-    }
-  }
-
-  /* ---------------- trafic ---------------- */
-  async function chargerTrafic() {
-    const jours = Number($('#jours').value) || 14;
-    const { corps } = await api('stats?days=' + jours);
-    barres($('#g-barres2'), (corps && corps.serie) || []);
-    const tri = (obj) => Object.keys(obj || {}).map((k) => [k, obj[k]]).sort((a, b) => b[1] - a[1]).slice(0, 12);
-    const peindre = (hote, paires, vide) => {
-      hote.innerHTML = '';
-      if (!paires.length) { hote.appendChild(el('p', 'vide', vide)); return; }
-      const t = el('table');
-      const tb = el('tbody');
-      paires.forEach(([k, v]) => {
-        const tr = el('tr');
-        tr.appendChild(el('td', null, k));
-        tr.appendChild(el('td', 'num', nombre(v)));
-        tb.appendChild(tr);
-      });
-      t.appendChild(tb); hote.appendChild(t);
-    };
-    peindre($('#t-pages'), tri(corps.pages), 'Aucune visite comptée.');
-    peindre($('#t-sources'), tri(corps.sources), 'Aucune provenance enregistrée.');
-    peindre($('#t-appareils'), tri(corps.appareils), 'Aucun appareil enregistré.');
-  }
-  $('#jours').addEventListener('change', chargerTrafic);
-
-  verifierSession();
-})();
+  if (!ETAT.session.connecte) { afficherPorte(); return; }
+  await chargerCatalogue();
+  peindreMenu();
+  await rendre();
+}
+demarrer();
 </script>
 </body>
 </html>
