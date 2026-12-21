@@ -1483,7 +1483,7 @@ Les mêmes règles existent **deux fois** : dans le navigateur (retour immédiat
 | Téléphone | numéro trop court/long **pour le pays choisi**, même chiffre répété, préfixe impossible | « Un numéro Cameroun compte 9 chiffres (exemple : 6 54 17 27 03). » |
 | Anti-robot | champ piège invisible (`ap_hp`) rempli | « Envoi refusé. Recharge la page et réessaie. » |
 
-**38 pays** avec indicatif et longueur attendue : Cameroun (défaut), Côte d'Ivoire, Sénégal, Mali, Burkina, Bénin, Togo, Guinée, Gabon, Congo, RD Congo, Tchad, Centrafrique, Rwanda, Nigeria, Ghana, Kenya, Maroc, Algérie, Tunisie, France, Belgique, Suisse, Luxembourg, Canada, États-Unis, Haïti, Brésil, Royaume-Uni, Allemagne, Espagne, Italie, Portugal, Pays-Bas, Chine, Inde, Émirats, Arabie saoudite. Un numéro saisi avec l'indicatif (`+237 654…`) ou avec le zéro initial (France, Côte d'Ivoire) est reconnu et nettoyé.
+**38 pays** avec indicatif et longueur attendue — le serveur **nettoie comme le formulaire** : `+237 654 17 27 03`, `0612345678` (France) ou `0700000000` (Côte d'Ivoire) sont reconnus, ramenés au numéro national, et un préfixe impossible (`123456789` au Cameroun) est refusé. Liste : Cameroun (défaut), Côte d'Ivoire, Sénégal, Mali, Burkina, Bénin, Togo, Guinée, Gabon, Congo, RD Congo, Tchad, Centrafrique, Rwanda, Nigeria, Ghana, Kenya, Maroc, Algérie, Tunisie, France, Belgique, Suisse, Luxembourg, Canada, États-Unis, Haïti, Brésil, Royaume-Uni, Allemagne, Espagne, Italie, Portugal, Pays-Bas, Chine, Inde, Émirats, Arabie saoudite. Un numéro saisi avec l'indicatif (`+237 654…`) ou avec le zéro initial (France, Côte d'Ivoire) est reconnu et nettoyé.
 
 ### 2. Comment l'erreur est signalée (les gens ne lisent pas)
 
@@ -1511,7 +1511,7 @@ Il quitte le bas du formulaire pour passer **au-dessus des champs**, dans un enc
 ### Contrôles
 
 - `check-form.js` : **40 contrôles** dans un vrai navigateur (Chromium), dont 7 emails refusés un par un, la correction en un clic, la longueur par pays, l'absence de débordement en 390 px et zéro erreur JS.
-- `check-pay.js` : **48 contrôles** (pays, longueur, champ piège, chiffres dans le prénom, faute de domaine proposée par le serveur lui-même).
+- `check-pay.js` : **51 contrôles** (pays, longueur, champ piège, chiffres dans le prénom, faute de domaine proposée par le serveur lui-même).
 - `verify.sh` gagne une étape **10. Formulaire d'achat** ; la livraison reste « Livrable OK ». `?v=91`.
 
 ### v91 en ligne (vérifié le 18 décembre 2026)

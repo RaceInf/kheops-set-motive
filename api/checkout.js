@@ -17,18 +17,20 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
    assets/js/app.js (le navigateur la détaille, le serveur la fait respecter) ;
    check-form.js vérifie que les deux ne divergent pas. */
 const PAYS_BRUT =
-  'CM:9:9:Cameroun,CI:8:10:Côte d’Ivoire,SN:9:9:Sénégal,ML:8:8:Mali,BF:8:8:Burkina Faso,' +
-  'BJ:8:10:Bénin,TG:8:8:Togo,GN:9:9:Guinée,GA:8:9:Gabon,CG:9:9:Congo,CD:9:9:RD Congo,' +
-  'TD:8:8:Tchad,CF:8:8:Centrafrique,RW:9:9:Rwanda,NG:10:10:Nigeria,GH:9:10:Ghana,' +
-  'KE:9:9:Kenya,MA:9:9:Maroc,DZ:9:9:Algérie,TN:8:8:Tunisie,FR:9:9:France,BE:8:9:Belgique,' +
-  'CH:9:9:Suisse,LU:9:9:Luxembourg,CA:10:10:Canada,US:10:10:États-Unis,HT:8:8:Haïti,' +
-  'BR:10:11:Brésil,GB:10:10:Royaume-Uni,DE:10:11:Allemagne,ES:9:9:Espagne,IT:9:10:Italie,' +
-  'PT:9:9:Portugal,NL:9:9:Pays-Bas,CN:11:11:Chine,IN:10:10:Inde,AE:9:9:Émirats arabes unis,' +
-  'SA:9:9:Arabie saoudite';
+  'CM:9:9:+237:26:Cameroun,CI:8:10:+225::Côte d’Ivoire,SN:9:9:+221:7:Sénégal,ML:8:8:+223::Mali,' +
+  'BF:8:8:+226::Burkina Faso,BJ:8:10:+229::Bénin,TG:8:8:+228::Togo,GN:9:9:+224::Guinée,' +
+  'GA:8:9:+241::Gabon,CG:9:9:+242::Congo,CD:9:9:+243::RD Congo,TD:8:8:+235::Tchad,' +
+  'CF:8:8:+236::Centrafrique,RW:9:9:+250::Rwanda,NG:10:10:+234::Nigeria,GH:9:10:+233::Ghana,' +
+  'KE:9:9:+254::Kenya,MA:9:9:+212:67:Maroc,DZ:9:9:+213::Algérie,TN:8:8:+216::Tunisie,' +
+  'FR:9:9:+33::France,BE:8:9:+32::Belgique,CH:9:9:+41::Suisse,LU:9:9:+352::Luxembourg,' +
+  'CA:10:10:+1::Canada,US:10:10:+1::États-Unis,HT:8:8:+509::Haïti,BR:10:11:+55::Brésil,' +
+  'GB:10:10:+44::Royaume-Uni,DE:10:11:+49::Allemagne,ES:9:9:+34::Espagne,IT:9:10:+39::Italie,' +
+  'PT:9:9:+351::Portugal,NL:9:9:+31::Pays-Bas,CN:11:11:+86::Chine,IN:10:10:+91::Inde,' +
+  'AE:9:9:+971::Émirats arabes unis,SA:9:9:+966::Arabie saoudite';
 
 const PAYS = PAYS_BRUT.split(',').reduce((acc, ligne) => {
-  const [code, min, max, nom] = ligne.split(':');
-  acc[code] = { min: Number(min), max: Number(max), nom };
+  const [code, min, max, dial, pre, nom] = ligne.split(':');
+  acc[code] = { min: Number(min), max: Number(max), dial, pre, nom };
   return acc;
 }, {});
 
@@ -96,15 +98,24 @@ function verifieEmail(v) {
   return { ok: true, value: v.toLowerCase() };
 }
 
-function verifieTelephone(digits, code) {
+function verifieTelephone(brut, code) {
   const p = PAYS[code];
   if (!p) return { ok: false, msg: 'Choisis ton pays dans la liste : le numéro doit correspondre à l’indicatif.', field: 'country_code' };
+  let digits = String(brut == null ? '' : brut).replace(/[^0-9]/g, '');
   if (!digits) return { ok: false, msg: 'Indique ton numéro de téléphone : Chariow en a besoin pour la commande.', field: 'phone' };
+  /* même nettoyage que le formulaire : indicatif recopié devant, ou zéro
+     initial du pays (France, Côte d'Ivoire…) — on ne le renvoie pas à Chariow */
+  const dial = String(p.dial || '').replace('+', '');
+  if (dial && digits.length > p.max && digits.indexOf(dial) === 0) digits = digits.slice(dial.length);
+  if (digits.length === p.max + 1 && digits.charAt(0) === '0') digits = digits.slice(1);
   const attendu = p.min === p.max ? String(p.min) : p.min + ' à ' + p.max;
   if (digits.length < p.min || digits.length > p.max) {
-    return { ok: false, msg: 'Un numéro ' + p.nom + ' compte ' + attendu + ' chiffres.', field: 'phone' };
+    return { ok: false, msg: 'Un numéro ' + p.nom + ' compte ' + attendu + ' chiffres (exemple : sans l’indicatif ' + p.dial + ').', field: 'phone' };
   }
   if (/^(\d)\1+$/.test(digits)) return { ok: false, msg: 'Ce numéro ne peut pas être fait du même chiffre répété.', field: 'phone' };
+  if (p.pre && !new RegExp('^[' + p.pre + ']').test(digits)) {
+    return { ok: false, msg: 'Un numéro ' + p.nom + ' commence par ' + p.pre.split('').join(' ou ') + '.', field: 'phone' };
+  }
   return { ok: true, value: digits };
 }
 
@@ -149,7 +160,7 @@ module.exports = async function checkout(req, res) {
   if (!nomFamille.ok) return json(res, 400, { error: nomFamille.msg, field: 'last_name' });
   const mail = verifieEmail(email);
   if (!mail.ok) return json(res, 400, { error: mail.msg, field: mail.field || 'email', fix: mail.fix || undefined });
-  const tel = verifieTelephone(phone.replace(/\D/g, ''), codePays);
+  const tel = verifieTelephone(phone, codePays);
   if (!tel.ok) return json(res, 400, { error: tel.msg, field: tel.field || 'phone' });
 
   const firstOk = nom.value;

@@ -176,6 +176,17 @@ async function main() {
     ok(r.status === 400 && body.field === 'first_name' && /prénom/i.test(body.error || ''),
       'sans prénom : message clair et champ désigné', JSON.stringify(body));
 
+    /* le serveur nettoie comme le formulaire : indicatif recopié, zéro initial */
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '+237 654 17 27 03', country_code: 'CM' });
+    ok(r.status === 200, 'numéro saisi avec l’indicatif +237 : nettoyé et accepté', 'statut ' + r.status);
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '0612345678', country_code: 'FR' });
+    body = await r.json();
+    ok(r.status === 200 && seenRequests[seenRequests.length - 1].body.phone.number === '612345678',
+      'zéro initial français retiré avant l’envoi à Chariow', JSON.stringify(seenRequests[seenRequests.length - 1].body.phone));
+    r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '123456789', country_code: 'CM' });
+    body = await r.json();
+    ok(r.status === 400 && /commence par 2 ou 6/.test(body.error || ''), 'préfixe impossible pour le Cameroun refusé', JSON.stringify(body));
+
     /* le pays choisi compte : la longueur du numéro est vérifiée pays par pays */
     r = await jsonBody(base + '/api/checkout', { product: 'capital', first_name: 'Awa', last_name: 'Diallo', email: 'awa@mail.com', phone: '070000000000', country_code: 'CI' });
     body = await r.json();
