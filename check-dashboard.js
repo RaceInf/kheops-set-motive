@@ -191,7 +191,8 @@ const ROUTES = [
 
     /* ================= 4. le menu et les tiroirs ================= */
     await page.click('#cloche');
-    await page.waitForSelector('#tiroir-notifs #notifs-corps .item', { timeout: 8000 });
+    /* le tiroir peint d'abord un squelette : on attend une vraie ligne */
+    await page.waitForSelector('#tiroir-notifs #notifs-corps b', { timeout: 10000 });
     ok(await page.locator('#tiroir-notifs').isVisible(), 'la cloche ouvre les notifications');
     const texteNotifs = await page.locator('#tiroir-notifs').innerText();
     ok(/panier|vente|Prix|Diallo|Mbarga/i.test(texteNotifs), 'les notifications reprennent le journal', texteNotifs.slice(0, 80).replace(/\n/g, ' '));
@@ -431,6 +432,12 @@ const ROUTES = [
     const reg = await (await fetch(B + '/api/admin/reglages', { headers: { Cookie: cookie } })).json();
     ok(reg.reglages.emailReponse === 'reponse@kheops-set.com' && reg.reglages.accuserReception === true, 'les réglages de réponse sont enregistrés', JSON.stringify(reg.reglages));
     ok(/Pas encore branchée|non branchée/.test(await page.locator('#vue').innerText()), 'la page dit franchement que l’alerte e-mail n’est pas branchée');
+    /* le bouton de test : sans clé, il doit le dire, pas échouer en silence */
+    ok(await page.locator('[data-faire="tester-mail"]').count() === 1, 'la page Réglages propose « Envoyer un e-mail de test »');
+    await page.click('[data-faire="tester-mail"]');
+    await page.waitForTimeout(1500);
+    const resultatMail = await page.locator('#resultat-mail').innerText();
+    ok(/Aucune clé Resend|RESEND_API_KEY/i.test(resultatMail), 'sans clé, le test explique quoi faire au lieu d’échouer en silence', resultatMail.slice(0, 90).replace(/\n/g, ' '));
     const journalReg = await (await fetch(B + '/api/admin/journal?limit=20', { headers: { Cookie: cookie } })).json();
     ok(journalReg.evenements.some((e) => /Réglages de réponse/.test(e.texte || '')), 'l’enregistrement laisse une trace dans le journal');
 

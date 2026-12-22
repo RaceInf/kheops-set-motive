@@ -12,10 +12,10 @@ echo "1. Syntaxe"
 node --check assets/js/app.js  || { ko "assets/js/app.js"; exit 1; }
 node --check tools/server.js || { ko "tools/server.js"; exit 1; }
 node --check check.js 2>/dev/null || { ko "check.js"; exit 1; }
-for f in tools/admin/03-noyau.js tools/admin/04-vues-dash.js tools/admin/05-vues-boutique.js tools/admin/06-vues-pages.js tools/admin/07-routeur.js tools/fake-redis.js check-dashboard.js; do
+for f in tools/admin/03-noyau.js tools/admin/04-vues-dash.js tools/admin/05-vues-boutique.js tools/admin/06-vues-pages.js tools/admin/09-vues-messages.js tools/admin/07-routeur.js tools/fake-redis.js tools/fake-resend.js check-dashboard.js check-mail.js; do
   node --check "$f" || { ko "$f"; exit 1; }
 done
-for f in chariow.config.js api/_chariow.js api/_store.js api/_auth.js api/config.js api/hit.js api/admin.js api/pay.js api/checkout.js api/webhook/chariow.js check-pay.js check-admin.js check-analytics.js check-dist.js build-deploy.py; do
+for f in chariow.config.js api/_chariow.js api/_store.js api/_auth.js api/_mail.js api/admin.js api/contact.js api/config.js api/hit.js api/pay.js api/checkout.js api/webhook/chariow.js check-pay.js check-admin.js check-analytics.js check-dist.js build-deploy.py; do
   case "$f" in *.py) continue;; esac
   node --check "$f" || { ko "$f"; exit 1; }
 done
@@ -94,6 +94,7 @@ echo "9. Tableau de bord assemblé (tools/admin → admin.html)"
 python3 build-admin.py | tail -1
 [ -s admin.html ] || { ko "admin.html manquant"; exit 1; }
 grep -q 'id="vue"' admin.html || { ko "admin.html n'a pas de zone de rendu"; exit 1; }
+node -e "const fs=require('fs');const s=fs.readFileSync('admin.html','utf8');const js=s.slice(s.indexOf('<script>')+8,s.lastIndexOf('</script>'));try{new Function(js);}catch(e){console.log('JS admin : '+e.message);process.exit(1);}" || { ko "le JavaScript assemblé ne se lit pas (concaténation cassée)"; exit 1; }
 ok "admin.html est construit à partir de ses morceaux"
 
 echo "10. Fichiers autonomes"
@@ -137,7 +138,17 @@ else
   exit 1
 fi
 
-echo "14. Dossier de déploiement Vercel"
+echo "14. Chaîne e-mail du formulaire (alerte, réponse, accusé, refus)"
+out12=$(node check-mail.js 2>&1)
+if echo "$out12" | grep -q "chaîne e-mail vérifiée"; then
+  ok "check-mail.js : $(echo "$out12" | grep -c '✓') contrôles d'e-mail"
+else
+  ko "check-mail.js a échoué — une alerte ou une réponse se perdrait"
+  echo "$out12" | grep '✗' | head -10
+  exit 1
+fi
+
+echo "15. Dossier de déploiement Vercel"
 python3 build-deploy.py | head -1
 out6=$(node check-dist.js 2>&1)
 if echo "$out6" | grep -q "dossier de déploiement vérifié"; then

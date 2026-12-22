@@ -1684,7 +1684,7 @@ démonstration couvrent **trente jours de visites**, **huit mois de paniers** et
 cinq ventes payées, pour que les courbes, le calendrier et les totaux soient
 crédibles.
 
-`bash verify.sh` → **14 portes**, toutes vertes, **Livrable OK**.
+`bash verify.sh` → **15 portes**, toutes vertes, **Livrable OK**.
 
 ## v95 — le formulaire de contact entre dans le tableau de bord
 
@@ -1738,9 +1738,38 @@ code**, pas seulement cachées : plus de fonction morte. `Paramètres` devient
 `Réglages` et gagne les réponses types ; la page `Aide` reste, elle explique les
 clés.
 
-### 5. Contrôles
+### 5. La chaîne e-mail, de bout en bout
 
-`check-dashboard.js` — **122 contrôles**, dont le parcours complet du message :
+Une fois `RESEND_API_KEY` posée, chaque message déclenche **une alerte qui
+contient tout** : nom, adresse, sujet, date, texte entier, l'adresse du tableau
+de bord, et surtout un en-tête `Reply-To` sur **l'adresse du visiteur** — dans
+Gmail, un clic sur « Répondre » écrit donc directement à la personne, sans rien
+copier. Deux chemins de réponse, donc : sa boîte mail (rapide) ou le tableau de
+bord (la conversation reste notée).
+
+Resend sans domaine vérifié n'accepte d'écrire qu'à l'adresse du compte : les
+alertes vers soi fonctionnent tout de suite, mais **écrire aux visiteurs**
+(réponse directe ou accusé de réception) demande un domaine vérifié et un
+`MAIL_FROM` sur ce domaine. Jusque-là, le bouton prépare le message dans la
+messagerie du propriétaire — rien ne se perd, et le tableau de bord le dit au
+lieu de laisser croire que c'est parti. Un refus de Resend est traduit en
+français (clé refusée, adresse de test seulement, domaine non vérifié, débit),
+et le message reste dans la boîte.
+
+`Réglages → Envoyer un e-mail de test` fait le tour de la chaîne en un clic :
+il envoie un vrai e-mail et affiche le résultat exact, ou la raison du refus et
+ce qu'il faut corriger.
+
+### 6. Contrôles
+
+`check-mail.js` — **33 contrôles** avec une fausse API Resend (aucun e-mail ne
+sort) : l'alerte part au bon destinataire avec `Reply-To` sur le visiteur et le
+texte complet, la réponse du tableau de bord part au visiteur avec `Re : …` et
+passe le message à « répondu », l'accusé n'est envoyé que s'il est activé, un
+refus de Resend laisse le message en boîte avec une explication en français et
+la réponse en « à envoyer », une clé refusée renvoie vers `RESEND_API_KEY`.
+
+`check-dashboard.js` — **124 contrôles**, dont le parcours complet du message :
 le vrai formulaire du site est rempli dans un navigateur, le visiteur voit
 « Message reçu », le message apparaît **non lu** dans la boîte et dans le
 compteur du menu, l'ouvrir le marque lu (vérifié côté serveur), une réponse vide

@@ -277,11 +277,14 @@ module.exports = async function admin(req, res) {
   if (route === 'messages') {
     if (methode === 'GET') {
       const messages = await store.lireMessages(200);
+      const mail = require('./_mail');
       return json(res, 200, {
         messages,
         nonLus: messages.filter((m) => !m.lu).length,
-        email: require('./_mail').configure() ? 'configuré' : 'absent',
-        destinataire: require('./_mail').DESTINATAIRE(),
+        email: mail.configure() ? 'configuré' : 'absent',
+        destinataire: mail.DESTINATAIRE(),
+        expediteur: mail.EXPEDITEUR(),
+        domaineVerifie: !/resend\.dev/i.test(mail.EXPEDITEUR()),
       });
     }
     if (methode === 'POST' || methode === 'PUT') {
@@ -312,6 +315,7 @@ module.exports = async function admin(req, res) {
           ok: true,
           envoye: !!envoi.envoye,
           raison: envoi.raison || null,
+          explication: envoi.explication || null,
           message: maj,
           /* Sans clé d'e-mail, on rend au tableau de bord de quoi ouvrir la
              messagerie du propriétaire, texte déjà écrit : rien ne se perd. */
@@ -325,13 +329,34 @@ module.exports = async function admin(req, res) {
     return json(res, 405, { error: 'Méthode non autorisée.' });
   }
 
+  /* ---------- l'e-mail : un test à la demande ---------- */
+  if (route === 'mail') {
+    if (methode !== 'POST') return json(res, 405, { error: 'Méthode non autorisée.' });
+    const corps = await lireCorps(req);
+    const mail = require('./_mail');
+    if (!mail.configure()) {
+      return json(res, 200, {
+        envoye: false,
+        raison: 'cle_absente',
+        explication: 'Aucune clé Resend n’est branchée sur cet environnement : ajoutez RESEND_API_KEY dans Vercel (Production), puis redéployez. En attendant, les messages arrivent quand même dans Messages.',
+      });
+    }
+    const r = await mail.test(String(corps.a || '').trim() || undefined);
+    await store.ajouteEvenement('message', r.envoye ? 'E-mail de test envoyé à ' + r.destinataire : 'Test e-mail refusé — ' + (r.raison || '?'));
+    return json(res, 200, r);
+  }
+
   if (route === 'reglages') {
     if (methode === 'GET') {
       const r = await store.lireReglages();
+      const mail = require('./_mail');
       return json(res, 200, {
         reglages: r,
-        email: require('./_mail').configure() ? 'configuré' : 'absent',
-        destinataire: require('./_mail').DESTINATAIRE(),
+        email: mail.configure() ? 'configuré' : 'absent',
+        destinataire: mail.DESTINATAIRE(),
+        expediteur: mail.EXPEDITEUR(),
+        domaineVerifie: !/resend\.dev/i.test(mail.EXPEDITEUR()),
+        tableau: mail.TABLEAU(),
         stockage: store.disponible() ? 'redis' : 'memoire',
       });
     }

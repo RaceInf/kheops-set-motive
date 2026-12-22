@@ -237,6 +237,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .alerte b{display:block;margin-bottom:1px}
 .alerte.info{background:var(--bleu-doux);color:var(--bleu);border-color:color-mix(in srgb,var(--bleu) 22%,transparent)}
 .alerte.succes{background:var(--vert-doux);color:var(--vert);border-color:color-mix(in srgb,var(--vert) 22%,transparent)}
+.alerte.ok{background:var(--vert-doux);color:var(--vert);border-color:color-mix(in srgb,var(--vert) 22%,transparent)}
+.alerte svg{flex:0 0 auto;margin-top:1px}
 .alerte.avertir{background:var(--orange-doux);color:var(--orange);border-color:color-mix(in srgb,var(--orange) 22%,transparent)}
 .alerte.faute{background:var(--rouge-doux);color:var(--rouge);border-color:color-mix(in srgb,var(--rouge) 22%,transparent)}
 .notification-toast{position:fixed;right:20px;bottom:20px;z-index:90;display:grid;gap:10px;max-width:360px}
@@ -554,12 +556,17 @@ async function donnees(quoi, force) {
       const r = await api('messages');
       ETAT.messages = (r.corps && r.corps.messages) || [];
       ETAT.messagesEmail = (r.corps && r.corps.email) || 'absent';
+      ETAT.messagesExpediteur = (r.corps && r.corps.expediteur) || '';
+      ETAT.messagesDomaineVerifie = !!(r.corps && r.corps.domaineVerifie);
       if (ETAT.session) ETAT.session.nonLus = (r.corps && r.corps.nonLus) || 0;
     } else if (quoi === 'reglages') {
       const r = await api('reglages');
       ETAT.reglages = (r.corps && r.corps.reglages) || null;
       ETAT.reglagesEmail = (r.corps && r.corps.email) || 'absent';
       ETAT.reglagesDestinataire = (r.corps && r.corps.destinataire) || '';
+      ETAT.reglagesExpediteur = (r.corps && r.corps.expediteur) || '';
+      ETAT.reglagesDomaineVerifie = !!(r.corps && r.corps.domaineVerifie);
+      ETAT.reglagesTableau = (r.corps && r.corps.tableau) || '';
     }
   } catch (e) { /* l'écran dira ce qui manque */ }
   ETAT.chargement[quoi] = false;
@@ -1377,14 +1384,27 @@ function vueReglages() {
       '<button class="btn or" data-faire="enregistrer-reglages">Enregistrer</button></div>') +
     carteSimple('Alerte e-mail', 'Recevoir chaque message sur votre adresse',
       (emailPret
-        ? '<div class="alerte ok">' + ico('check', 18) + '<div><b>Branchée.</b>Chaque message envoyé depuis la page Contact part sur ' + echappe(ETAT.reglagesDestinataire || 'votre adresse') + ', et vous répondez depuis Messages.</div></div>'
-        : '<div class="alerte info">' + ico('info', 18) + '<div><b>Pas encore branchée</b>Les messages arrivent bien dans Messages, mais aucun e-mail ne vous prévient. ' +
+        ? '<div class="alerte ok">' + ico('check', 18) + '<div><b>Branchée</b>Chaque message envoyé depuis la page Contact part à l’instant sur ' +
+          echappe(ETAT.reglagesDestinataire || 'votre adresse') + ', avec le contenu complet. Vous pouvez y répondre directement depuis votre boîte mail, ou depuis Messages.</div></div>' +
+          '<div class="liens-liste mini" style="margin-top:12px">' +
+          '<span>· Destinataire : <b>' + echappe(ETAT.reglagesDestinataire || '—') + '</b></span>' +
+          '<span>· Expéditeur affiché : ' + echappe(ETAT.reglagesExpediteur || '—') + '</span>' +
+          '<span>· « Répondre à » : l’adresse du visiteur — un clic sur Répondre dans votre messagerie lui écrit directement.</span></div>' +
+          (ETAT.reglagesDomaineVerifie ? '' :
+            '<div class="alerte info" style="margin-top:12px">' + ico('info', 18) + '<div><b>Domaine pas encore vérifié chez Resend</b>' +
+            'L’alerte vers vous fonctionne. En revanche, écrire aux visiteurs depuis Resend (réponse directe ou accusé de réception) demande un domaine vérifié chez Resend : ' +
+            'en attendant, une réponse écrite ici ouvre votre messagerie avec le texte déjà prêt. Ce n’est pas bloquant.</div></div>')
+        : '<div class="alerte info">' + ico('info', 18) + '<div><b>Pas encore branchée</b>Les messages arrivent bien dans <b>Messages</b>, mais aucun e-mail ne vous prévient. ' +
           'Créez une clé chez <b>resend.com</b> (gratuit, 100 e-mails par jour), puis ajoutez-la dans Vercel sous le nom <code>RESEND_API_KEY</code> — et <code>CONTACT_EMAIL</code> pour l’adresse qui reçoit. Redéployez : c’est tout.</div></div>') +
-      '<div class="separateur"></div><div class="liens-liste mini"><span>· Les messages restent lisibles ici, même sans e-mail.</span>' +
+      '<div class="separateur"></div>' +
+      '<div class="ligne" style="gap:10px;flex-wrap:wrap;align-items:center">' +
+      '<button class="btn" data-faire="tester-mail">' + ico('envoyer', 16) + ' Envoyer un e-mail de test</button>' +
+      '<span class="mini" id="resultat-mail">Un test tout de suite, sans attendre qu’un visiteur écrive.</span></div>' +
+      '<div class="separateur"></div><div class="liens-liste mini">' +
+      '<span>· Les messages restent lisibles ici, même sans e-mail.</span>' +
       '<span>· Une réponse écrite ici est conservée dans la conversation.</span>' +
       '<span>· Aucune adresse n’est utilisée pour autre chose que vous répondre.</span></div>') +
     '</div>' +
-    '<div class="grille g2">' +
     carteSimple('Objectif du mois', 'Il pilote la jauge de la vue d’ensemble',
       '<div class="champ" style="margin-bottom:14px"><label for="p-objectif">Montant à encaisser (FCFA)</label>' +
       '<input id="p-objectif" type="number" min="0" step="5000" value="' + objectif + '"></div>' +
@@ -1516,6 +1536,8 @@ function vueMessages() {
   const repondus = messages.filter((m) => m.statut === 'repondu').length;
   const aEnvoyer = messages.filter((m) => m.statut === 'a_envoyer').length;
   const emailPret = (ETAT.messagesEmail || 'absent') === 'configuré';
+  const domaineOk = !!ETAT.messagesDomaineVerifie;
+  const envoiDirect = emailPret && domaineOk;
 
   const liste = messages.length
     ? messages.map((m) => {
@@ -1550,11 +1572,13 @@ function vueMessages() {
       '<div class="separateur"></div>' +
       '<div class="champ"><label>Répondre à ' + echappe(choisi.nom || 'cette personne') + '</label>' +
       '<textarea id="reponse-texte" rows="4" placeholder="Bonjour ' + echappe(String(choisi.nom || '').split(' ')[0]) + ', merci de votre message…"></textarea>' +
-      '<div class="mini" style="margin-top:6px">' + (emailPret
-        ? 'La réponse part directement par e-mail et s’ajoute à la conversation.'
-        : 'Aucun service d’e-mail n’est branché : le bouton ouvrira votre messagerie avec le texte déjà écrit, et la réponse restera notée ici.') + '</div></div>' +
+      '<div class="mini" style="margin-top:6px">' + (envoiDirect
+        ? 'La réponse part directement au visiteur par e-mail, et s’ajoute à la conversation.'
+        : (emailPret
+          ? 'Votre messagerie s’ouvrira avec ce texte, adressé au visiteur, et la réponse restera notée ici. (L’envoi direct par e-mail demande un domaine vérifié chez Resend.)'
+          : 'Aucun service d’e-mail n’est branché : le bouton ouvrira votre messagerie avec le texte déjà écrit, et la réponse restera notée ici.')) + '</div></div>' +
       '<div class="ligne" style="justify-content:flex-end;gap:8px;margin-top:10px">' +
-      '<button class="btn nuit" data-faire="repondre-message" data-id="' + echappe(choisi.id) + '">' + ico('envoyer', 15) + ' ' + (emailPret ? 'Envoyer la réponse' : 'Préparer la réponse') + '</button></div>' +
+      '<button class="btn nuit" data-faire="repondre-message" data-id="' + echappe(choisi.id) + '">' + ico('envoyer', 15) + ' ' + (envoiDirect ? 'Envoyer la réponse' : 'Préparer la réponse') + '</button></div>' +
       '</div>'
     : carteSimple('Choisissez un message', 'La conversation s’ouvre ici.',
       '<div class="vide">' + ico('mail', 30) + '<b>Rien de sélectionné</b><span>Cliquez sur un message à gauche pour le lire et y répondre.</span></div>');
@@ -1568,6 +1592,11 @@ function vueMessages() {
     metrique({ icone: 'envoyer', libelle: 'Répondus', valeur: nombre(repondus), note: aEnvoyer ? aEnvoyer + (aEnvoyer > 1 ? ' réponses à envoyer' : ' réponse à envoyer') : 'rien en attente' }) +
     metrique({ icone: 'cle', libelle: 'Alerte e-mail', valeur: '<small style="font-size:14px">' + (emailPret ? 'branchée' : 'non branchée') + '</small>', note: emailPret ? 'chaque message vous est envoyé' : 'les messages restent ici — voir Réglages' }) +
     '</div>' +
+    (emailPret && !domaineOk
+      ? '<div class="alerte info" style="margin-bottom:18px">' + ico('info', 18) + '<div><b>Les alertes e-mail sont branchées.</b>' +
+        'Chaque message part sur ' + echappe(ETAT.session && ETAT.session.destinataire || 'votre adresse') + ' avec son contenu complet : vous pouvez y répondre depuis votre boîte mail. ' +
+        'La réponse directe <i>aux visiteurs</i> demande un domaine vérifié chez Resend — en attendant, le bouton prépare le message dans votre messagerie.</div></div>'
+      : '') +
     (emailPret ? '' : '<div class="alerte info" style="margin-bottom:18px">' + ico('info', 18) + '<div><b>Les messages arrivent ici, mais aucun e-mail ne vous prévient encore.</b>' +
       'Pour recevoir chaque message sur votre adresse — et répondre depuis ce tableau de bord — ajoutez la variable <code>RESEND_API_KEY</code> dans Vercel (Resend, gratuit jusqu’à 100 e-mails par jour), puis redéployez. ' +
       'En attendant, une réponse écrite ici ouvre votre messagerie avec le texte déjà prêt.</div></div>') +
@@ -2014,6 +2043,24 @@ const ACTIONS = {
       ['c-prenom', 'c-nom', 'c-email', 'c-tel', 'c-pays', 'c-note'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
       await donnees('leads', true);
     } else dire((r.corps && r.corps.error) || 'Ajout impossible.', 'ko');
+  },
+  'tester-mail': async (el) => {
+    const zone = document.getElementById('resultat-mail');
+    if (zone) zone.textContent = 'Envoi en cours…';
+    if (el) el.disabled = true;
+    const r = await api('mail', { method: 'POST', body: JSON.stringify({}) });
+    if (el) el.disabled = false;
+    const c = r.corps || {};
+    if (c.envoye) {
+      ETAT.reglagesEmail = 'configuré';
+      if (zone) zone.innerHTML = 'Test envoyé à <b>' + echappe(c.destinataire || '') + '</b> — regardez cette boîte (et les indésirables).';
+      dire('E-mail de test envoyé : la chaîne complète fonctionne.', 'ok');
+    } else {
+      const explication = c.explication || 'L’envoi n’est pas passé.';
+      if (zone) zone.innerHTML = '<b style="color:var(--rouge)">Test refusé.</b> ' + echappe(explication);
+      dire(explication, 'ko');
+    }
+    await donnees('reglages', true);
   },
   'enregistrer-reglages': async () => {
     const v = (id) => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };

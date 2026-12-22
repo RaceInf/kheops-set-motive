@@ -90,6 +90,27 @@ conséquence (« les ventes Chariow ne remonteront pas »), pas un code d'erreur
 Tant que la clé n'est pas posée, le tableau de bord **le dit franchement** (bandeau
 bleu dans Messages, avertissement dans Réglages) — il ne fait pas semblant.
 
+### Être prévenu, et répondre depuis sa boîte mail
+
+L'alerte envoyée sur votre adresse contient **tout** : nom, adresse email, sujet,
+date, texte entier, plus l'adresse du tableau de bord. Et surtout, l'en-tête
+`Répondre à` porte **l'adresse du visiteur** : dans Gmail, un clic sur
+« Répondre » écrit directement à la personne — rien à copier, aucun fil à
+retrouver. Vous avez donc les deux chemins : votre boîte (rapide) ou le tableau
+de bord (l'échange reste noté dans la conversation).
+
+Un bouton **`Réglages → Envoyer un e-mail de test`** fait le tour de la chaîne en
+un clic et affiche le résultat exact — ou la raison du refus, en français, et
+quoi corriger. À faire une fois la clé posée.
+
+**La limite à connaître** : Resend, tant qu'aucun domaine n'est vérifié, n'écrit
+qu'à l'adresse du compte Resend. Vos alertes arrivent donc tout de suite ; en
+revanche, répondre **au visiteur** depuis Resend (réponse directe ou accusé de
+réception) demande de vérifier un domaine chez Resend et de mettre `MAIL_FROM`
+sur ce domaine. En attendant, le bouton prépare le message dans votre messagerie
+— et le tableau de bord le dit franchement au lieu de faire croire que c'est
+parti.
+
 ### Réglages de réponse
 
 Dans **Réglages → Vos réponses** : nom de signature, adresse de réponse,
@@ -176,14 +197,21 @@ le compteur, la boîte remplie, un message ouvert, la réponse envoyée, les
 réglages, l'ajout d'un contact, le journal, le formulaire du site avant et après
 l'envoi, le message arrivé du site, et cinq vues à 390 px.
 
-`bash verify.sh` → **14 portes**, **Livrable OK**. `?v=95`.
+`check-mail.js` — **33 contrôles** avec une fausse API Resend (aucun e-mail
+ne sort) : alerte, `Reply-To`, réponse, accusé, refus traduit, e-mail de test.
+
+`bash verify.sh` → **15 portes**, **Livrable OK**. `?v=95`.
 
 ---
 
-## 6. Ce qui reste à faire à la main (2 minutes)
+## 6. Ce qui reste à faire à la main
 
-1. Poser `RESEND_API_KEY` dans Vercel (section 3) — sinon les messages arrivent
-   quand même, mais sans alerte e-mail.
-2. Envoyer **un vrai message** depuis `/contact` en production et vérifier qu'il
-   apparaît bien dans **Messages**. C'est le seul contrôle qu'on ne peut pas
-   faire depuis ici : il demande la production.
+1. ~~Poser `RESEND_API_KEY`~~ — fait (`RESEND_API_KEY`, Production, type
+   sensitive). Un redéploiement était nécessaire pour qu'elle prenne effet :
+   c'est fait par le push.
+2. Envoyer un vrai message depuis `/contact` en production, puis
+   `Réglages → Envoyer un e-mail de test` pour voir la chaîne complète se
+   dérouler sur votre adresse.
+3. Pour pouvoir répondre **aux visiteurs** par e-mail (et activer l'accusé de
+   réception), vérifier un domaine chez Resend et poser `MAIL_FROM`. Sinon, la
+   réponse directe passe par votre messagerie, texte déjà écrit — sans perte.

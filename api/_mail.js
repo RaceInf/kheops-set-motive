@@ -21,6 +21,32 @@ const API = () => String(process.env.MAIL_API_URL || 'https://api.resend.com').r
 
 const configure = () => !!process.env.RESEND_API_KEY;
 
+/* Où ouvrir le tableau de bord depuis un e-mail. Vercel donne l'adresse du
+   projet ; on retombe sur l'adresse publique connue. */
+const TABLEAU = () => {
+  const hote = String(process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || 'kheops-set-raceinferieure-3364s-projects.vercel.app').replace(/^https?:\/\//, '');
+  return 'https://' + hote + '/admin#/messages';
+};
+
+/* Resend refuse pour trois raisons qui n'ont rien à voir ; on explique quoi faire. */
+function explique(raison, statut) {
+  const r = String(raison || '');
+  if (statut === 401 || /api key is invalid|missing api key|unauthorized/i.test(r)) {
+    return 'La clé RESEND_API_KEY est refusée. Vérifiez qu’elle est complète (elle commence par re_) et qu’elle est bien posée sur l’environnement Production, puis redéployez.';
+  }
+  if (/testing emails|own email address|verify a domain/i.test(r)) {
+    return 'Resend n’accepte, sans domaine vérifié, que les envois vers l’adresse du compte Resend. L’alerte doit donc partir vers cette adresse-là : mettez-la dans CONTACT_EMAIL. Pour écrire aux visiteurs, vérifiez un domaine chez Resend et mettez MAIL_FROM sur ce domaine.';
+  }
+  if (/domain is not verified|not verified/i.test(r)) {
+    return 'Le domaine de MAIL_FROM n’est pas encore vérifié chez Resend. Vérifiez-le (DNS), ou laissez MAIL_FROM vide : les alertes partiront quand même.';
+  }
+  if (/rate limit|too many/i.test(r)) {
+    return 'Trop d’e-mails d’un coup : Resend limite le débit. Réessayez dans une minute.';
+  }
+  if (statut >= 500) return 'Resend est momentanément indisponible. Réessayez plus tard ; le message reste dans le tableau de bord.';
+  return 'Resend a refusé l’envoi : ' + (r || 'raison inconnue') + '. Le message reste dans le tableau de bord, rien n’est perdu.';
+}
+
 const echappe = (t) => String(t == null ? '' : t)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -46,12 +72,17 @@ async function envoie({ a, sujet, texte, html, repondreA }) {
     if (!r.ok) {
       const raison = (j && (j.message || j.name)) || ('http_' + r.status);
       console.log('[mail] refusé : ' + raison);
-      return { envoye: false, raison: String(raison).slice(0, 200), statut: r.status };
+      return {
+        envoye: false,
+        raison: String(raison).slice(0, 200),
+        statut: r.status,
+        explication: explique(raison, r.status),
+      };
     }
     return { envoye: true, id: (j && j.id) || null };
   } catch (e) {
     console.log('[mail] injoignable : ' + (e && e.message));
-    return { envoye: false, raison: 'injoignable' };
+    return { envoye: false, raison: 'injoignable', explication: 'La connexion à Resend a échoué (réseau ou délai). Le message reste dans le tableau de bord.' };
   }
 }
 
@@ -70,8 +101,12 @@ async function alerteMessage(message, reglages) {
     message.texte || '',
     '---',
     '',
-    'Répondre : ' + ((reglages && reglages.emailReponse) || DESTINATAIRE()) + ' depuis le tableau de bord',
-    '(onglet « Messages »).',
+    '',
+    'POUR RÉPONDRE, deux chemins :',
+    '  · répondez directement à cet e-mail — il part vers ' + (message.email || 'le visiteur') + ' ;',
+    '  · ou ouvrez le tableau de bord → Messages : la réponse y reste notée.',
+    '',
+    'Tableau de bord : ' + TABLEAU(),
   ].join('\n');
   const html = '<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.6;color:#14110a">' +
     '<p style="margin:0 0 14px"><b>Nouveau message</b> depuis la page Contact.</p>' +
@@ -79,7 +114,10 @@ async function alerteMessage(message, reglages) {
     [['Nom', message.nom], ['Email', message.email], ['Sujet', message.sujet], ['Reçu', new Date(message.date || Date.now()).toLocaleString('fr-FR')]]
       .map((l) => '<tr><td style="padding:2px 14px 2px 0;color:#6b6a63">' + l[0] + '</td><td style="padding:2px 0"><b>' + echappe(l[1] || '—') + '</b></td></tr>').join('') +
     '</table><div style="border-left:3px solid #b8912f;padding:2px 0 2px 14px;white-space:pre-wrap">' + echappe(message.texte || '') + '</div>' +
-    '<p style="margin:18px 0 0;color:#6b6a63;font-size:13px">Ouvrez le tableau de bord → <b>Messages</b> pour répondre.</p></div>';
+    '<div style="margin:20px 0 0;padding:14px 16px;background:#f7f3e8;border-radius:10px">' +
+    '<p style="margin:0 0 6px"><b>Pour répondre</b></p>' +
+    '<p style="margin:0;color:#4a463b">Répondez directement à cet e-mail : il part vers ' + echappe(message.email || 'le visiteur') +
+    '. Ou ouvrez <a href="' + TABLEAU() + '" style="color:#8a6a18">le tableau de bord → Messages</a> pour garder la conversation notée ici.</p></div></div>';
   const r = await envoie({ a: DESTINATAIRE(), sujet, texte, html, repondreA: message.email || undefined });
   await webhook(message, 'message');
   return r;
@@ -114,6 +152,29 @@ async function reponse(message, texte, reglages) {
   });
 }
 
+/* Un e-mail de test : on vérifie la clé et l'adresse de réception tout de suite,
+   sans attendre qu'un visiteur écrive. */
+async function test(a) {
+  const destinataire = String(a || DESTINATAIRE()).trim() || DESTINATAIRE();
+  const texte = [
+    'Ceci est un test envoyé depuis le tableau de bord Kheops Set.',
+    '',
+    'Si vous lisez ce message, les alertes du formulaire de contact arriveront',
+    'sur cette adresse : ' + destinataire + '.',
+    '',
+    'Expéditeur affiché : ' + EXPEDITEUR(),
+    'Répondre à : la personne qui a écrit (sur les vrais messages)',
+    '',
+    'Tableau de bord : ' + TABLEAU(),
+  ].join('\n');
+  const html = '<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.6;color:#14110a">' +
+    '<p style="margin:0 0 12px"><b>Tout fonctionne.</b> Ce test est bien arrivé de Resend jusqu’à cette boîte.</p>' +
+    '<p style="margin:0 0 12px;color:#4a463b">Les messages du formulaire de contact arriveront ici, avec le contenu complet et l’adresse du visiteur dans « Répondre à ».</p>' +
+    '<p style="margin:0;color:#6b6a63;font-size:13px">Expéditeur : ' + echappe(EXPEDITEUR()) + ' · <a href="' + TABLEAU() + '" style="color:#8a6a18">ouvrir le tableau de bord</a></p></div>';
+  const r = await envoie({ a: destinataire, sujet: '[Kheops Set] Test de l’alerte e-mail', texte, html });
+  return Object.assign({ destinataire, expediteur: EXPEDITEUR() }, r);
+}
+
 /* Un webhook facultatif : Slack, Zapier, Google Sheets… */
 async function webhook(message, type) {
   const url = process.env.CONTACT_WEBHOOK_URL;
@@ -129,4 +190,4 @@ async function webhook(message, type) {
   } catch (e) { return false; }
 }
 
-module.exports = { configure, envoie, alerteMessage, accuse, reponse, webhook, DESTINATAIRE };
+module.exports = { configure, envoie, alerteMessage, accuse, reponse, webhook, test, DESTINATAIRE, EXPEDITEUR, TABLEAU };
