@@ -197,6 +197,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .vide{padding:40px 20px;text-align:center;color:var(--mute)}
 .vide svg{opacity:.35;margin-bottom:10px}
 .vide b{display:block;color:var(--ink-2);font-size:14px;margin-bottom:4px}
+.vide span{display:block;font-size:13px;line-height:1.55;max-width:420px;margin:0 auto}
 .jauge{height:8px;border-radius:6px;background:var(--card-2);overflow:hidden}
 .jauge > i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--brand-2),var(--brand))}
 .separateur{height:1px;background:var(--line);margin:18px 0}
@@ -786,7 +787,9 @@ function vueEnsemble() {
     '</div>' +
 
     '<div class="grille g23" style="margin-bottom:18px">' +
-    carteSimple('Activité sur 12 mois', 'Paniers et ventes, mois par mois', barresHtml(serieM, { hauteur: 200, format: nombre })) +
+    carteSimple('Activité sur 12 mois', 'Paniers et ventes, mois par mois',
+      serieM.some((m) => m.v > 0) ? barresHtml(serieM, { hauteur: 200, format: nombre })
+        : '<div class="vide">' + ico('barres', 26) + '<b>Rien à dessiner pour l’instant</b><span>Dès le premier panier ou la première vente, les barres apparaissent ici — mois par mois.</span></div>') +
     carteSimple('Objectif du mois', 'Encaissé depuis le 1<sup>er</sup> du mois', 
       '<div class="anneau" style="margin-top:8px">' + graphiqueRadial(partObjectif) +
       '<div class="centre"><div><b>' + pct(partObjectif * 100) + '</b><span>de ' + nombre(objectif) + ' FCFA</span></div></div></div>' +
