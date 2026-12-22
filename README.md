@@ -1653,6 +1653,10 @@ ligne.
   pas dans une case.
 - **Factures** : le numéro était illisible (`KS-202612-AP_002`) et la référence
   vide alors que la vente en avait une.
+- **Deux rendus pouvaient se croiser** : un rendu lent (chargement des données)
+  repeignait par-dessus la page qu'on venait d'ouvrir — ouvrir `#/404` juste après
+  la connexion affichait la vue d'ensemble. Un compteur de rendu fait que seul le
+  dernier demandé peint.
 
 ### 3. Deux corrections côté Chariow (`api/webhook/chariow.js`)
 

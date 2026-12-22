@@ -1776,9 +1776,13 @@ async function chargerPour(route, force) {
   if (besoin.indexOf('stats') !== -1) travaux.push(chargerStats(14).then(() => chargerStats(30)));
   await Promise.all(travaux);
 }
+let RENDU = 0;
 async function rendre(force) {
   const route = routeCourante();
   const corps = $('#vue');
+  /* un rendu lent (chargement des données) ne doit jamais repeindre par-dessus
+     la page que l'on vient d'ouvrir : seul le dernier rendu demandé peint. */
+  const mien = ++RENDU;
   if (!ETAT.session || !ETAT.session.connecte) { afficherPorte(); return; }
   document.body.classList.remove('porte');
   $('#sidebar').hidden = false;
@@ -1786,14 +1790,17 @@ async function rendre(force) {
   if (!force) corps.innerHTML = '<div style="display:grid;place-items:center;padding:80px"><span class="chargement"></span></div>';
   try {
     await chargerPour(route, force);
+    if (mien !== RENDU) return;
     corps.innerHTML = routeVersVue(route)();
     peindreMenu();
     apresRendu(route);
   } catch (e) {
+    if (mien !== RENDU) return;
     corps.innerHTML = hautDePage('Cette page n’a pas pu s’afficher', 'Le reste du tableau de bord fonctionne.',
       '<button class="btn" data-faire="rafraichir">Réessayer</button>') +
       '<div class="alerte faute">' + ico('alerte', 18) + '<div><b>' + echappe(e.message) + '</b>Prévenez-moi si cela se reproduit : la page et l’heure suffisent à retrouver la cause.</div></div>';
   }
+  if (mien !== RENDU) return;
   window.scrollTo({ top: 0 });
   corps.focus({ preventScroll: true });
 }
