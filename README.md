@@ -1756,6 +1756,11 @@ lieu de laisser croire que c'est parti. Un refus de Resend est traduit en
 français (clé refusée, adresse de test seulement, domaine non vérifié, débit),
 et le message reste dans la boîte.
 
+Constaté en production : le compte Resend est `raceinferieure@gmail.com`, et
+sans domaine vérifié Resend n'écrit qu'à cette adresse. `CONTACT_EMAIL` est donc
+réglée sur celle-ci ; `CONTACT_EMAIL` accepte plusieurs adresses séparées par une
+virgule, pour plus tard.
+
 `Réglages → Envoyer un e-mail de test` fait le tour de la chaîne en un clic :
 il envoie un vrai e-mail et affiche le résultat exact, ou la raison du refus et
 ce qu'il faut corriger.

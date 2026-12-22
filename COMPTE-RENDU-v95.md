@@ -103,6 +103,16 @@ Un bouton **`Réglages → Envoyer un e-mail de test`** fait le tour de la chaî
 un clic et affiche le résultat exact — ou la raison du refus, en français, et
 quoi corriger. À faire une fois la clé posée.
 
+**Ce qui a été constaté en production** : le compte Resend est
+`raceinferieure@gmail.com`. Tant qu'aucun domaine n'est vérifié, Resend n'écrit
+qu'à cette adresse — pas à `kheopset@gmail.com`. `CONTACT_EMAIL` a donc été
+réglée sur `raceinferieure@gmail.com` dans Vercel, et la chaîne fonctionne :
+l'e-mail de test et l'alerte d'un message sont partis (identifiants Resend
+renvoyés). Pour recevoir aussi sur `kheopset@gmail.com`, deux solutions :
+une redirection depuis `raceinferieure@gmail.com`, ou vérifier un domaine chez
+Resend puis mettre les deux adresses dans `CONTACT_EMAIL` (séparées par une
+virgule, c'est prévu).
+
 **La limite à connaître** : Resend, tant qu'aucun domaine n'est vérifié, n'écrit
 qu'à l'adresse du compte Resend. Vos alertes arrivent donc tout de suite ; en
 revanche, répondre **au visiteur** depuis Resend (réponse directe ou accusé de

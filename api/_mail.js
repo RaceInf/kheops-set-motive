@@ -15,7 +15,12 @@
      CONTACT_WEBHOOK_URL  facultatif : reçoit aussi chaque message en JSON
    ========================================================================== */
 
-const DESTINATAIRE = () => String(process.env.CONTACT_EMAIL || 'kheopset@gmail.com').trim();
+/* CONTACT_EMAIL accepte plusieurs adresses séparées par une virgule : pratique
+   quand on veut l'alerte sur deux boîtes (une fois un domaine vérifié, Resend
+   n'accepte plus qu'une seule adresse tant qu'il ne l'est pas). */
+const DESTINATAIRES = () => String(process.env.CONTACT_EMAIL || 'kheopset@gmail.com')
+  .split(/[,;\s]+/).map((x) => x.trim()).filter((x) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(x));
+const DESTINATAIRE = () => DESTINATAIRES()[0] || 'kheopset@gmail.com';
 const EXPEDITEUR = () => String(process.env.MAIL_FROM || 'Kheops Set <onboarding@resend.dev>').trim();
 const API = () => String(process.env.MAIL_API_URL || 'https://api.resend.com').replace(/\/+$/, '');
 
@@ -118,7 +123,7 @@ async function alerteMessage(message, reglages) {
     '<p style="margin:0 0 6px"><b>Pour répondre</b></p>' +
     '<p style="margin:0;color:#4a463b">Répondez directement à cet e-mail : il part vers ' + echappe(message.email || 'le visiteur') +
     '. Ou ouvrez <a href="' + TABLEAU() + '" style="color:#8a6a18">le tableau de bord → Messages</a> pour garder la conversation notée ici.</p></div></div>';
-  const r = await envoie({ a: DESTINATAIRE(), sujet, texte, html, repondreA: message.email || undefined });
+  const r = await envoie({ a: DESTINATAIRES(), sujet, texte, html, repondreA: message.email || undefined });
   await webhook(message, 'message');
   return r;
 }
@@ -190,4 +195,4 @@ async function webhook(message, type) {
   } catch (e) { return false; }
 }
 
-module.exports = { configure, envoie, alerteMessage, accuse, reponse, webhook, test, DESTINATAIRE, EXPEDITEUR, TABLEAU };
+module.exports = { configure, envoie, alerteMessage, accuse, reponse, webhook, test, DESTINATAIRE, DESTINATAIRES, EXPEDITEUR, TABLEAU };
