@@ -28,20 +28,11 @@ function ok(cond, label, extra) {
 /* toutes les routes du menu, écrites à la main : si une entrée disparaît du
    menu sans que ce test change, il échoue — c'est voulu. */
 const ROUTES = [
-  '', 'ventes', 'trafic', 'marketing', 'clients',
+  '', 'messages', 'ventes', 'trafic', 'marketing', 'clients', 'contact-ajout',
   'guides', 'prix', 'commandes', 'transactions', 'factures', 'calendrier',
   'graphiques/courbe', 'graphiques/barres', 'graphiques/camembert', 'graphiques/radar', 'graphiques/radial',
   'tableau-simple', 'tableau-donnees',
-  'form-elements', 'form-layout',
-  'profil', 'parametres', 'journal', 'integrations', 'faq', 'etats-vides', 'vide',
-  '404', '500', '503', 'bientot', 'maintenance', 'succes',
-  'composants/alertes', 'composants/avatars', 'composants/badges', 'composants/fil-ariane',
-  'composants/boutons', 'composants/cartes', 'composants/carrousel', 'composants/dialogues',
-  'composants/menus', 'composants/images', 'composants/liens', 'composants/listes',
-  'composants/notifications', 'composants/pagination', 'composants/popovers',
-  'composants/progression', 'composants/rubans', 'composants/spinners', 'composants/onglets',
-  'composants/tooltips', 'composants/videos', 'composants/etapes',
-  'connexion', 'mot-de-passe', 'double-etape'
+  'journal', 'integrations', 'reglages', 'profil', 'faq'
 ];
 
 (async () => {
@@ -169,7 +160,7 @@ const ROUTES = [
     const nbLiens = await page.locator('.menu .lien').count();
     ok(nbLiens === ROUTES.length, 'le menu contient toutes les entrées (' + nbLiens + ' attendues : ' + ROUTES.length + ')', String(nbLiens));
     const groupes = await page.locator('.menu .groupe').count();
-    ok(groupes === 8, 'huit groupes : Tableau de bord, Boutique, Analyse, Tableaux, Formulaires, Pages, Composants, Authentification', String(groupes));
+    ok(groupes === 6, 'six groupes : Tableau de bord, Clients, Boutique, Analyse, Tableaux, Outils', String(groupes));
 
     /* ================= 2. chaque page, à 1440 px ================= */
     for (const route of ROUTES) {
@@ -202,7 +193,8 @@ const ROUTES = [
     await page.click('#cloche');
     await page.waitForSelector('#tiroir-notifs #notifs-corps .item', { timeout: 8000 });
     ok(await page.locator('#tiroir-notifs').isVisible(), 'la cloche ouvre les notifications');
-    ok(/panier|vente|Prix|Diallo|Mbarga/i.test(await page.locator('#tiroir-notifs').innerText()), 'les notifications reprennent le journal', (await page.locator('#tiroir-notifs').innerText()).slice(0, 80));
+    const texteNotifs = await page.locator('#tiroir-notifs').innerText();
+    ok(/panier|vente|Prix|Diallo|Mbarga/i.test(texteNotifs), 'les notifications reprennent le journal', texteNotifs.slice(0, 80).replace(/\n/g, ' '));
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
     ok(await page.locator('#tiroir-notifs').isHidden(), 'Échap referme la notification');
@@ -210,9 +202,9 @@ const ROUTES = [
     await page.click('#bouton-profil');
     await page.waitForTimeout(300);
     ok(await page.locator('#tiroir-profil').isVisible(), 'le profil ouvre son menu');
-    await page.click('#tiroir-profil [data-route-aller="parametres"]');
+    await page.click('#tiroir-profil [data-route-aller="reglages"]');
     await page.waitForTimeout(500);
-    ok(/#\/parametres/.test(page.url()), 'le menu du profil mène aux paramètres');
+    ok(/#\/reglages/.test(page.url()), 'le menu du profil mène aux réglages');
 
     /* recherche globale */
     await page.fill('#recherche-globale', 'trafic');
@@ -227,12 +219,12 @@ const ROUTES = [
     await page.fill('#recherche-globale', '');
 
     /* groupes du menu */
-    await page.click('[data-faire="basculer-groupe"][data-cle="composants"]');
+    await page.click('[data-faire="basculer-groupe"][data-cle="analyse"]');
     await page.waitForTimeout(200);
-    ok(!(await page.locator('[data-groupe="composants"]').getAttribute('class')).includes('ouvert'), 'un groupe du menu se replie');
-    await page.click('[data-faire="basculer-groupe"][data-cle="composants"]');
+    ok(!(await page.locator('[data-groupe="analyse"]').getAttribute('class')).includes('ouvert'), 'un groupe du menu se replie');
+    await page.click('[data-faire="basculer-groupe"][data-cle="analyse"]');
     await page.waitForTimeout(200);
-    ok((await page.locator('[data-groupe="composants"]').getAttribute('class')).includes('ouvert'), 'et se déplie de nouveau');
+    ok((await page.locator('[data-groupe="analyse"]').getAttribute('class')).includes('ouvert'), 'et se déplie de nouveau');
 
     /* thème */
     await page.click('#bascule-theme');
@@ -303,7 +295,7 @@ const ROUTES = [
     ok(apres.produits.capital.prix === 7990 && apres.produits.capital.promo === false, 'les prix sont revenus à la normale', JSON.stringify(apres.produits.capital));
 
     /* objectif */
-    await page.goto(B + '/admin#/parametres', { waitUntil: 'load' });
+    await page.goto(B + '/admin#/reglages', { waitUntil: 'load' });
     await page.waitForTimeout(500);
     await page.fill('#p-objectif', '250000');
     await page.evaluate(() => document.querySelector('[data-faire="enregistrer-objectif"]').click());
@@ -334,36 +326,140 @@ const ROUTES = [
     ok(/"?Prénom"?;"?Nom"?;"?Email"?/.test(texte) && /Awa/.test(texte), 'le CSV contient les bonnes colonnes et les vraies lignes', texte.slice(0, 60));
     ok(octets[0] === 0xef && octets[1] === 0xbb && octets[2] === 0xbf, 'il commence par le BOM (Excel en français l’ouvre d’un coup)', octets.slice(0, 3).toString('hex'));
 
-    /* ================= 8. les composants réagissent ================= */
-    await page.goto(B + '/admin#/composants/onglets', { waitUntil: 'load' });
-    await page.waitForTimeout(400);
-    await page.click('[data-onglet-demo="2"]');
-    await page.waitForTimeout(200);
-    ok(await page.locator('[data-panneau="2"]').isVisible() && await page.locator('[data-panneau="1"]').isHidden(), 'les onglets changent de panneau');
+    /* ================= 8. le formulaire de contact remplit la boîte ================= */
+    /* 8a. le site envoie vraiment : on se sert de la route publique */
+    const mauvais = await post('/api/contact', { nom: 'A', mail: 'x', msg: 'court' });
+    ok(mauvais.status === 400, 'un message incomplet est refusé (400)', String(mauvais.status));
+    const piege = await post('/api/contact', { nom: 'Robot', mail: 'robot@exemple.com', msg: 'achetez chez moi vite', site: 'spam.example' });
+    ok(piege.status === 200 && (await piege.json()).discret === true, 'le champ piège écarte le robot sans rien stocker');
+    /* le vrai formulaire du site, rempli par un vrai visiteur */
+    const site = await navigateur.newPage({ viewport: { width: 1440, height: 900 } });
+    await site.route('**://*.googletagmanager.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+    await site.route('**://*.google-analytics.com/**', (r) => r.fulfill({ status: 204, body: '' }));
+    let reponseContact = null;
+    site.on('response', async (r) => {
+      if (/\/api\/contact$/.test(r.url())) { try { reponseContact = { statut: r.status(), corps: await r.json() }; } catch (e) { reponseContact = { statut: r.status(), corps: {} }; } }
+    });
+    await site.goto(B + '/index.html?page=contact', { waitUntil: 'load' });
+    await site.waitForSelector('.ct-f [name="nom"]', { timeout: 15000 });
+    ok(await site.locator('.ct-f [name="site"]').count() === 1, 'le formulaire du site a son champ piège, invisible pour un humain');
+    await site.fill('.ct-f [name="nom"]', 'A');
+    await site.fill('.ct-f [name="mail"]', 'awa.diallo@exemple.com');
+    await site.fill('.ct-f [name="msg"]', 'Bonjour, le guide est-il utilisable depuis un téléphone ? Merci.');
+    await site.click('.ct-f button[type="submit"]');
+    await site.waitForTimeout(500);
+    ok(/nom/.test(await site.locator('.ct-f-ko').innerText()) && await site.locator('.ct-f-ko').isVisible(), 'une saisie incomplète est refusée sur place, avec la raison');
+    await site.fill('.ct-f [name="nom"]', 'Awa Diallo');
+    await site.selectOption('.ct-f [name="sujet"]', 'Avant d’acheter');
+    await site.click('.ct-f button[type="submit"]');
+    await site.waitForSelector('.ct-f-ok:not([hidden])', { timeout: 15000 });
+    ok(/Message reçu/.test(await site.locator('.ct-f-ok').innerText()), 'le visiteur voit « Message reçu » — le message est parti du site');
+    ok(await site.inputValue('.ct-f [name="nom"]') === '', 'le formulaire se vide après l’envoi');
+    await site.close();
+    const corpsEnvoi = (reponseContact && reponseContact.corps) || {};
+    ok(reponseContact && reponseContact.statut === 200 && corpsEnvoi.ok === true && /^msg_/.test(corpsEnvoi.id || ''), 'le formulaire du site est reçu (200 + identifiant)', JSON.stringify(reponseContact).slice(0, 90));
+    ok(corpsEnvoi.email && corpsEnvoi.email.envoye === false && corpsEnvoi.email.raison === 'cle_absente', 'sans clé Resend, l’envoi d’e-mail est signalé, pas simulé', JSON.stringify(corpsEnvoi.email));
+    const boite = await (await fetch(B + '/api/admin/messages', { headers: { Cookie: cookie } })).json();
+    ok(boite.messages.length === 1 && boite.nonLus === 1, 'le message est dans la boîte du tableau de bord, non lu', JSON.stringify({ n: boite.messages.length, nonLus: boite.nonLus }));
+    ok(boite.messages[0].nom === 'Awa Diallo' && boite.messages[0].texte.indexOf('téléphone') > 0 && boite.messages[0].sujet === 'Avant d’acheter', 'le contenu reçu est intact (nom, sujet, texte)');
+    ok(boite.destinataire === 'kheopset@gmail.com', 'le tableau de bord connaît l’adresse de réception', boite.destinataire);
 
-    await page.goto(B + '/admin#/composants/dialogues', { waitUntil: 'load' });
-    await page.waitForTimeout(400);
-    await page.click('[data-faire="dialogue-demo"]');
-    await page.waitForTimeout(300);
-    ok(await page.locator('.dialogue').isVisible(), 'le dialogue s’ouvre');
-    await page.click('.dialogue .pied .btn');
-    await page.waitForTimeout(300);
-    ok(await page.locator('.dialogue').count() === 0, 'il se ferme');
+    /* 8b. on la voit, on la lit, on y répond depuis le navigateur */
+    await page.goto(B + '/admin#/', { waitUntil: 'load' });
+    await page.waitForTimeout(700);
+    ok(await page.locator('.menu a[data-route="messages"] .pastille').count() === 1, 'le menu affiche le compteur de messages non lus');
+    await page.goto(B + '/admin#/messages', { waitUntil: 'load' });
+    await page.waitForSelector('.message-ligne', { timeout: 10000 });
+    ok(await page.locator('.message-ligne').count() === 1, 'la boîte de réception liste le message');
+    ok(/Avant d’acheter/.test(await page.locator('.liste-messages').innerText()), 'le sujet choisi dans le formulaire s’affiche');
+    ok(await page.locator('.message-ligne.non-lu').count() === 1, 'il est marqué non lu (point bleu)');
+    await page.click('.message-ligne');
+    await page.waitForTimeout(700);
+    ok(await page.locator('#reponse-texte').isVisible(), 'le panneau de lecture s’ouvre avec le champ de réponse');
+    ok(/utilisable depuis un téléphone/.test(await page.locator('.message-panneau').innerText()), 'le texte complet du visiteur est lisible');
+    ok(await page.locator('.message-ligne.non-lu').count() === 0, 'l’ouvrir le marque lu');
+    const apresLecture = await (await fetch(B + '/api/admin/messages', { headers: { Cookie: cookie } })).json();
+    ok(apresLecture.nonLus === 0, 'le serveur a bien enregistré la lecture');
 
-    await page.goto(B + '/admin#/composants/carrousel', { waitUntil: 'load' });
-    await page.waitForTimeout(400);
-    await page.click('[data-faire="carrousel"][data-sens="1"]');
-    await page.waitForTimeout(400);
-    const transform = await page.evaluate(() => document.getElementById('piste-carrousel').style.transform);
-    ok(/translateX\(-100%\)/.test(transform), 'le carrousel avance d’un panneau', transform);
+    /* répondre sans texte : refusé, avec un message clair */
+    await page.click('[data-faire="repondre-message"]');
+    await page.waitForTimeout(500);
+    ok(/Écrivez votre réponse/.test(await page.locator('#toasts').innerText()), 'une réponse vide est refusée avec un message clair');
+    await page.fill('#reponse-texte', 'Bonjour Awa, oui : les trois guides se lisent très bien sur téléphone.');
+    await page.click('[data-faire="repondre-message"]');
+    await page.waitForTimeout(1200);
+    ok(/messagerie s’ouvre|Réponse envoyée/.test(await page.locator('#toasts').innerText()), 'la réponse est acceptée et l’envoi est expliqué', (await page.locator('#toasts').innerText()).slice(0, 80));
+    ok(/envoyé par e-mail|non envoyé/.test(await page.locator('.message-panneau').innerText()), 'la réponse est conservée dans la conversation');
+    const apresReponse = await (await fetch(B + '/api/admin/messages', { headers: { Cookie: cookie } })).json();
+    ok(apresReponse.messages[0].reponses.length === 1 && apresReponse.messages[0].statut === 'a_envoyer', 'le serveur garde la réponse, avec son état d’envoi', JSON.stringify({ r: apresReponse.messages[0].reponses.length, s: apresReponse.messages[0].statut }));
 
-    await page.goto(B + '/admin#/composants/notifications', { waitUntil: 'load' });
+    /* marquer non lu / lu */
+    await page.click('[data-faire="marquer-message"]');
+    await page.waitForTimeout(900);
+    ok(await page.locator('.message-ligne.non-lu').count() === 1, 'on peut remettre un message en non lu');
+    await page.click('[data-faire="marquer-message"]');
+    await page.waitForTimeout(900);
+    ok(await page.locator('.message-ligne.non-lu').count() === 0, 'et le remettre en lu');
+
+    /* un second message, puis suppression du premier */
+    await post('/api/contact', { nom: 'Serge Mbarga', mail: 'serge.mbarga@exemple.com', sujet: 'Facture', msg: 'Puis-je recevoir une facture au nom de ma société ? Merci.' });
+    await page.goto(B + '/admin#/messages', { waitUntil: 'load' });
+    await page.reload({ waitUntil: 'load' }); /* même adresse : on force la relecture */
+    await page.waitForTimeout(500);
+    await page.waitForFunction(() => document.querySelectorAll('.message-ligne').length === 2, { timeout: 8000 }).catch(() => {});
+    ok(await page.locator('.message-ligne').count() === 2, 'un deuxième message arrive dans la même boîte', 'lignes : ' + await page.locator('.message-ligne').count());
+    await page.click('.message-ligne');
+    await page.waitForTimeout(600);
+    await page.click('[data-faire="supprimer-message"]');
     await page.waitForTimeout(400);
-    await page.click('[data-faire="dire-demo"]');
-    await page.waitForTimeout(300);
-    ok(await page.locator('#toasts .item').count() === 1, 'une notification apparaît');
-    await page.waitForTimeout(4200);
-    ok(await page.locator('#toasts .item').count() === 0, 'et disparaît toute seule');
+    ok(await page.locator('.dialogue').isVisible(), 'supprimer demande confirmation');
+    await page.click('.dialogue .pied .btn.rouge');
+    await page.waitForTimeout(1000);
+    ok(await page.locator('.message-ligne').count() === 1, 'le message supprimé quitte la liste');
+    const boiteFin = await (await fetch(B + '/api/admin/messages', { headers: { Cookie: cookie } })).json();
+    ok(boiteFin.messages.length === 1, 'et il a bien disparu du stockage', String(boiteFin.messages.length));
+
+    /* 8c. les réglages de réponse servent vraiment */
+    await page.goto(B + '/admin#/reglages', { waitUntil: 'load' });
+    await page.waitForSelector('#r-email', { timeout: 10000 });
+    await page.fill('#r-nom', 'Kheops Set');
+    await page.fill('#r-email', 'reponse@kheops-set.com');
+    await page.fill('#r-signature', 'Kheops Set · WhatsApp +237 654 172 703');
+    await page.evaluate(() => { const c = document.getElementById('r-accuse'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.click('[data-faire="enregistrer-reglages"]');
+    await page.waitForTimeout(1100);
+    const reg = await (await fetch(B + '/api/admin/reglages', { headers: { Cookie: cookie } })).json();
+    ok(reg.reglages.emailReponse === 'reponse@kheops-set.com' && reg.reglages.accuserReception === true, 'les réglages de réponse sont enregistrés', JSON.stringify(reg.reglages));
+    ok(/Pas encore branchée|non branchée/.test(await page.locator('#vue').innerText()), 'la page dit franchement que l’alerte e-mail n’est pas branchée');
+    const journalReg = await (await fetch(B + '/api/admin/journal?limit=20', { headers: { Cookie: cookie } })).json();
+    ok(journalReg.evenements.some((e) => /Réglages de réponse/.test(e.texte || '')), 'l’enregistrement laisse une trace dans le journal');
+
+    /* 8d. ajouter un contact à la main */
+    await page.goto(B + '/admin#/contact-ajout', { waitUntil: 'load' });
+    await page.waitForSelector('#c-prenom', { timeout: 10000 });
+    await page.fill('#c-prenom', 'Nadia');
+    await page.fill('#c-nom', 'Sow');
+    await page.fill('#c-email', 'pas-une-adresse');
+    await page.click('[data-faire="ajouter-contact"]');
+    await page.waitForTimeout(700);
+    ok(/adresse e-mail ne semble pas valide/.test(await page.locator('#toasts').innerText()), 'une adresse fausse est refusée, sans être enregistrée');
+    await page.fill('#c-email', 'nadia.sow@exemple.com');
+    await page.fill('#c-tel', '781234567');
+    await page.fill('#c-note', 'Rencontrée sur WhatsApp, rappeler lundi.');
+    await page.click('[data-faire="ajouter-contact"]');
+    await page.waitForTimeout(1200);
+    const leads = await (await fetch(B + '/api/admin/leads?limit=1000', { headers: { Cookie: cookie } })).json();
+    ok(leads.paniers.some((l) => l.prenom === 'Nadia' && l.etape === 'manuel'), 'le contact ajouté rejoint la liste des clients');
+    const csvLeads = await (await fetch(B + '/api/admin/export?type=paniers', { headers: { Cookie: cookie } })).text();
+    ok(/Nadia/.test(csvLeads), 'et il sort dans l’export CSV');
+
+    /* 8e. une adresse inconnue le dit, et le journal garde les messages */
+    await page.goto(B + '/admin#/composants/boutons', { waitUntil: 'load' });
+    await page.waitForTimeout(500);
+    ok(/Page introuvable/.test(await page.locator('#vue').innerText()), 'une adresse qui n’existe plus affiche « Page introuvable », pas une page vide');
+    await page.goto(B + '/admin#/journal', { waitUntil: 'load' });
+    await page.waitForTimeout(900);
+    ok(/Awa Diallo/.test(await page.locator('#vue').innerText()) || /message/i.test(await page.locator('#vue').innerText()), 'le journal reprend les messages reçus');
 
     /* ================= 9. le téléphone, page par page ================= */
     const mobile = await navigateur.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

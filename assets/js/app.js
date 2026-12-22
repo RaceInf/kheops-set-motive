@@ -946,9 +946,10 @@ function contact(){
           </select>
         </label>
         <label>Ton message<textarea name="msg" rows="5" placeholder="Dis-nous ce qui se passe."></textarea></label>
+        <div class="ct-f-piege" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
         <button class="pill dark" type="submit">Envoyer le message</button>
-        <p class="ct-f-note">Ça ouvre ta messagerie avec le message déjà écrit. Rien n’est stocké sur ce site.</p>
-        <p class="ct-f-ok" hidden>Merci. Ta messagerie s’ouvre avec le message prêt à partir.</p>
+        <p class="ct-f-note">Le message arrive directement dans la boîte du tableau de bord. Réponse sous 24 h — et rien n’est publié.</p>
+        <p class="ct-f-ok" hidden role="status">Message reçu. On te répond sous 24 h.</p><p class="ct-f-ko" hidden role="alert"></p>
       </form>
     </div>
 
@@ -1234,7 +1235,7 @@ function legal(){
         <li><strong>Mesure d’audience.</strong> Le site compte ses visites avec Google Analytics 4 : pages vues, type d’appareil, provenance. Aucun nom, aucune adresse email, aucun contenu de commande ne lui est transmis. Un compteur peut être refusé ou coupé avec <code>?ga=0</code> à la fin de l’adresse.</li>
         <li><strong>Paiement.</strong> Traité par Chariow, qui applique sa propre politique de confidentialité pour les données de paiement.</li>
         <li><strong>Cookies.</strong> Ce site ne dépose pas de cookie publicitaire et ne suit pas ta navigation d’un site à l’autre.</li>
-        <li><strong>Formulaire de contact.</strong> Il ouvre ta messagerie avec le message déjà écrit. Rien n’est stocké sur ce site.</li>
+        <li><strong>Formulaire de contact.</strong> Ton nom, ton adresse email et ton message sont envoyés à notre tableau de bord pour qu’on puisse te répondre ; ils y restent le temps de la réponse, puis sont effacés. Aucune autre utilisation, aucune revente.</li>
         <li><strong>Tes droits.</strong> Tu peux demander à voir, corriger ou supprimer tes informations : un message suffit, et c’est fait.</li>
       </ul>
 
@@ -2079,19 +2080,43 @@ if(featuresBento){
   addEventListener('pagehide',stop);
 })();
 
-// ===== Page « Contact » : le vrai formulaire ouvre la messagerie, déjà remplie =====
+// ===== Page « Contact » : le message part au tableau de bord =====
 (function initCtForm(){
   const form=document.querySelector('.ct-f');
   if(!form)return;
   const ok=form.querySelector('.ct-f-ok');
+  const ko=form.querySelector('.ct-f-ko');
+  const bouton=form.querySelector('button[type="submit"]');
   const val=n=>{const el=form.querySelector(`[name="${n}"]`);return el&&el.value?el.value.trim():''};
-  form.addEventListener('submit',e=>{
+  const dire=(texte,bon)=>{
+    if(ok)ok.hidden=!bon;
+    if(ko){ko.hidden=bon;ko.textContent=bon?'':texte;}
+    if(!bon&&ko&&!ko.textContent)ko.textContent=texte;
+  };
+  form.addEventListener('submit',async e=>{
     e.preventDefault();
-    const nom=val('nom'),mail=val('mail'),sujet=val('sujet')||'Une question',msg=val('msg');
-    const corps=`Nom : ${nom}\nEmail : ${mail}\n\n${msg}`;
-    const url='mailto:kheopset@gmail.com?subject='+encodeURIComponent('[Contact] '+sujet)+'&body='+encodeURIComponent(corps);
-    if(ok)ok.hidden=false;
-    window.location.href=url;
+    const nom=val('nom'),mail=val('mail'),sujet=val('sujet')||'Une question',msg=val('msg'),site=val('site');
+    if(ko){ko.hidden=true;ko.textContent='';}
+    if(nom.length<2){dire('Indique ton nom (deux lettres au moins).',false);return;}
+    if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(mail)){dire('Cette adresse e-mail ne semble pas valide.',false);return;}
+    if(msg.length<10){dire('Écris au moins une phrase (dix caractères).',false);return;}
+    const texteBouton=bouton?bouton.textContent:'';
+    if(bouton){bouton.disabled=true;bouton.textContent='Envoi…';}
+    try{
+      const r=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({nom,mail,sujet,msg,site,page:location.pathname})});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok&&j.ok){
+        form.reset();
+        dire(j.message||'Message reçu. Réponse sous 24 heures.',true);
+        if(bouton){bouton.textContent='Envoyé';bouton.disabled=true;}
+        return;
+      }
+      dire(j.error||'Le message n’est pas parti. Réessaie, ou écris à kheopset@gmail.com.',false);
+    }catch(err){
+      dire('Pas de connexion. Réessaie, ou écris à kheopset@gmail.com.',false);
+    }
+    if(bouton){bouton.disabled=false;bouton.textContent=texteBouton;}
   });
 })();
 

@@ -15,6 +15,7 @@ parts = [
     '04-vues-dash.js',
     '05-vues-boutique.js',
     '06-vues-pages.js',
+    '09-vues-messages.js',
     '07-routeur.js',
     '08-pied.html',
 ]

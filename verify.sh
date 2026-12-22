@@ -127,7 +127,7 @@ else
   exit 1
 fi
 
-echo "13. Tableau de bord complet (58 pages, chaque option)"
+echo "13. Tableau de bord complet (25 pages, chaque option)"
 out11=$(node check-dashboard.js 2>&1)
 if echo "$out11" | grep -q "tableau de bord complet vérifié"; then
   ok "check-dashboard.js : $(echo "$out11" | grep -c '✓') contrôles d'interface"

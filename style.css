@@ -1759,6 +1759,9 @@ body.menu-locked{overflow:hidden}
 .ct-f-note{font-size:12.5px;line-height:1.5;color:#a0a19b;margin:0}
 .ct-f-ok{font-size:13px;line-height:1.5;color:#7a6a3d;margin:0;padding-left:12px;
  border-left:2px solid rgb(198 154 74/.6)}
+.ct-f-ko{font-size:13px;line-height:1.5;color:#a33a2a;margin:0;padding-left:12px;
+ border-left:2px solid rgb(163 58 42/.55)}
+.ct-f-piege{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 
 .ct-cards{display:grid;gap:12px}
 .ct-card{display:grid;gap:6px;padding:20px 22px;border:1px solid rgb(23 24 23/.1);border-radius:16px;

@@ -96,10 +96,17 @@ module.exports = async function admin(req, res) {
   /* --- ce que le tableau de bord doit savoir avant tout --- */
   if (route === 'session') {
     const s = auth.session(req);
+    let nonLus = 0;
+    if (s) {
+      try { nonLus = (await store.lireMessages(200)).filter((m) => !m.lu).length; } catch (e) { nonLus = 0; }
+    }
     return json(res, 200, {
       connecte: !!s,
       configure: auth.configure(),
       stockage: store.disponible() ? 'redis' : 'memoire',
+      email: require('./_mail').configure() ? 'configuré' : 'absent',
+      destinataire: require('./_mail').DESTINATAIRE(),
+      nonLus,
       expire: s ? s.exp : null,
     });
   }
@@ -161,6 +168,32 @@ module.exports = async function admin(req, res) {
       return json(res, 200, { ok: true, config: propre, vitrine: store.vitrine(propre) });
     }
     return json(res, 405, { error: 'Méthode non autorisée.' });
+  }
+
+  /* Ajouter un contact à la main (WhatsApp, salon, téléphone…) : il rejoint
+     exactement la même liste que les paniers du site. */
+  if (route === 'contacts' && (methode === 'POST' || methode === 'PUT')) {
+    const corps = await lireCorps(req);
+    const net = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+    const prenom = net(corps.prenom, 60);
+    const email = net(corps.email, 160);
+    if (!prenom) return json(res, 400, { error: 'Indiquez au moins un prénom.' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return json(res, 400, { error: 'Cette adresse e-mail ne semble pas valide.' });
+    const lead = {
+      date: new Date().toISOString(),
+      produit: net(corps.produit, 40) || 'capital',
+      prenom,
+      nom: net(corps.nom, 60),
+      email,
+      telephone: net(corps.telephone, 40).replace(/[^0-9+]/g, ''),
+      pays: net(corps.pays, 8).toUpperCase() || 'CM',
+      etape: 'manuel',
+      statut: 'contact',
+      note: net(corps.note, 400),
+    };
+    if (!store.disponible()) return json(res, 409, { error: 'Le stockage n’est pas branché : le contact ne serait pas conservé.' });
+    await store.ajouteLead(lead);
+    return json(res, 200, { ok: true, contact: lead });
   }
 
   if (route === 'leads') {
@@ -238,6 +271,77 @@ module.exports = async function admin(req, res) {
       sources: stats.sources,
       appareils: stats.appareils,
     });
+  }
+
+  /* ---------- la boîte de réception ---------- */
+  if (route === 'messages') {
+    if (methode === 'GET') {
+      const messages = await store.lireMessages(200);
+      return json(res, 200, {
+        messages,
+        nonLus: messages.filter((m) => !m.lu).length,
+        email: require('./_mail').configure() ? 'configuré' : 'absent',
+        destinataire: require('./_mail').DESTINATAIRE(),
+      });
+    }
+    if (methode === 'POST' || methode === 'PUT') {
+      const corps = await lireCorps(req);
+      const action = String(corps.action || 'lire');
+      const id = String(corps.id || '');
+      if (!id) return json(res, 400, { error: 'Message inconnu.' });
+      if (action === 'supprimer') {
+        const ok = await store.supprimeMessage(id);
+        return json(res, ok ? 200 : 404, ok ? { ok: true } : { error: 'Message introuvable.' });
+      }
+      if (action === 'repondre') {
+        const texte = String(corps.texte || '').trim().slice(0, 4000);
+        if (texte.length < 2) return json(res, 400, { error: 'La réponse est vide.' });
+        const messages = await store.lireMessages(200);
+        const message = messages.find((m) => String(m.id) === id);
+        if (!message) return json(res, 404, { error: 'Message introuvable.' });
+        const reglages = await store.lireReglages();
+        let envoi = { envoye: false, raison: 'cle_absente' };
+        try { envoi = await require('./_mail').reponse(message, texte, reglages); } catch (e) { envoi = { envoye: false, raison: 'erreur' }; }
+        const maintenant = new Date().toISOString();
+        const maj = await store.majMessage(id, (m) => Object.assign(m, {
+          lu: true,
+          statut: envoi.envoye ? 'repondu' : 'a_envoyer',
+          reponses: (m.reponses || []).concat([{ date: maintenant, texte, envoye: !!envoi.envoye, raison: envoi.raison || null }]),
+        }));
+        return json(res, 200, {
+          ok: true,
+          envoye: !!envoi.envoye,
+          raison: envoi.raison || null,
+          message: maj,
+          /* Sans clé d'e-mail, on rend au tableau de bord de quoi ouvrir la
+             messagerie du propriétaire, texte déjà écrit : rien ne se perd. */
+          lienMail: envoi.envoye ? null : 'mailto:' + (message.email || '') + '?subject=' + encodeURIComponent('Re : ' + (message.sujet || 'votre message')) + '&body=' + encodeURIComponent(texte),
+        });
+      }
+      const lu = corps.lu !== false;
+      const maj = await store.majMessage(id, (m) => Object.assign(m, { lu }));
+      return json(res, maj ? 200 : 404, maj ? { ok: true, message: maj } : { error: 'Message introuvable.' });
+    }
+    return json(res, 405, { error: 'Méthode non autorisée.' });
+  }
+
+  if (route === 'reglages') {
+    if (methode === 'GET') {
+      const r = await store.lireReglages();
+      return json(res, 200, {
+        reglages: r,
+        email: require('./_mail').configure() ? 'configuré' : 'absent',
+        destinataire: require('./_mail').DESTINATAIRE(),
+        stockage: store.disponible() ? 'redis' : 'memoire',
+      });
+    }
+    if (methode === 'POST' || methode === 'PUT') {
+      const corps = await lireCorps(req);
+      const propre = await store.ecritReglages(corps || {});
+      await store.ajouteEvenement('reglages', 'Réglages de réponse enregistrés');
+      return json(res, 200, { ok: true, reglages: propre });
+    }
+    return json(res, 405, { error: 'Méthode non autorisée.' });
   }
 
   return json(res, 404, { error: 'Route inconnue.' });

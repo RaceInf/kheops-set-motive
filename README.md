@@ -1606,7 +1606,7 @@ compteur maison est un complément à GA4, il ne le remplace pas et ne le retard
 - Comparaison en temps constant, **5 essais par quart d'heure et par IP**, puis fermeture temporaire.
 - Le stockage est **Redis Upstash** (intégration Vercel : `UPSTASH_REDIS_REST_URL`/`_TOKEN`, ou `KV_REST_API_*`, injectées seules). Le bandeau du tableau de bord affiche « stockage connecté » ou « stockage non branché ». Sans base, **publier un prix est refusé** (409) avec le mode d'emploi à l'écran : mieux vaut un refus clair qu'un prix qui s'évapore au redémarrage. Les prix livrés avec le site restent affichés en attendant.
 
-**Contrôles** : `check-admin.js` **44 contrôles** (base Redis simulée, aucun octet vers Internet) — la porte (mot de passe, verrouillage, cookie), la publication d'un prix et d'une promotion, l'effet réel sur `/api/config`, le prix barré à **1440 px et 390 px**, les paniers identiques à Chariow, les visites, les ventes ; `check-dist.js` **26 contrôles** (dont « le tableau de bord est servi sur `/admin` », « les paniers sont fermés sans mot de passe »). `?v=93`.
+**Contrôles** : `check-admin.js` **44 contrôles** (base Redis simulée, aucun octet vers Internet) — la porte (mot de passe, verrouillage, cookie), la publication d'un prix et d'une promotion, l'effet réel sur `/api/config`, le prix barré à **1440 px et 390 px**, les paniers identiques à Chariow, les visites, les ventes ; `check-dist.js` **26 contrôles** (dont « le tableau de bord est servi sur `/admin` », « les paniers sont fermés sans mot de passe »). `?v=95`.
 
 ## v94 — Le tableau de bord refait comme le démo TailAdmin (58 pages, tout fonctionnel)
 
@@ -1625,11 +1625,12 @@ capitales grises, valeurs en gras, mode sombre complet.
 | `tools/admin/04-vues-dash.js` | vue d'ensemble, ventes, trafic, marketing, clients |
 | `tools/admin/05-vues-boutique.js` | guides, prix, commandes, transactions, factures, calendrier, tableaux |
 | `tools/admin/06-vues-pages.js` | formulaires, composants, pages d'erreur, profil, intégrations… |
-| `tools/admin/07-routeur.js` | les 58 routes, la porte, les actions (`data-faire`) |
+| `tools/admin/07-routeur.js` | le menu (6 groupes, 25 pages), la porte, les actions (`data-faire`) |
+| `tools/admin/09-vues-messages.js` | la boîte de réception du formulaire de contact |
 | `tools/admin/08-pied.html` | fermeture du document |
 
-`python3 build-admin.py` recolle le tout dans **`admin.html`** (149 Ko) — l'ordre
-`01, 03, 04, 05, 06, 07, 08` est impératif : `01` ouvre `<script>`, les suivants
+`python3 build-admin.py` recolle le tout dans **`admin.html`** (147 Ko) — l'ordre
+`01, 03, 04, 05, 06, 09, 07, 08` est impératif : `01` ouvre `<script>`, les suivants
 sont du JavaScript nu, `08` le ferme. `verify.sh` reconstruit et vérifie ce
 fichier à chaque passage (porte 9) : un morceau oublié ne peut pas partir en
 ligne.
@@ -1684,3 +1685,69 @@ cinq ventes payées, pour que les courbes, le calendrier et les totaux soient
 crédibles.
 
 `bash verify.sh` → **14 portes**, toutes vertes, **Livrable OK**.
+
+## v95 — le formulaire de contact entre dans le tableau de bord
+
+### 1. Ce qui n'allait pas
+
+Le formulaire de la page Contact ouvrait la messagerie du visiteur
+(`mailto:kheopset@gmail.com`). Rien n'était enregistré : un visiteur sans
+logiciel de messagerie — le cas le plus fréquent sur téléphone — n'avait aucun
+moyen d'écrire, et aucun message ne laissait de trace. Le tableau de bord et le
+site ne se parlaient donc pas sur ce point.
+
+### 2. Ce qui a été construit
+
+| Morceau | Rôle |
+| --- | --- |
+| `api/contact.js` | `POST /api/contact` : validation (nom ≥ 2, email, message ≥ 10), champ piège contre les robots, 5 messages par heure et par IP, enregistrement **toujours**, alerte e-mail si une clé est posée |
+| `api/_mail.js` | un seul fournisseur, **Resend** (`RESEND_API_KEY`, `CONTACT_EMAIL`) ; jamais d'exception : `{envoye:false, raison}` |
+| `api/_store.js` | `kh:message:<id>` (une clé par message, six mois de vie) + la liste `kh:messages` des identifiants + `kh:reglages` |
+| `tools/admin/09-vues-messages.js` | la boîte de réception : liste, lecture, marquage lu/non lu, réponse, suppression ; **Ajouter un contact** |
+| `api/admin.js` | `GET /api/admin/messages`, `POST {action: lire|repondre|supprimer}`, `GET|POST /api/admin/reglages`, `POST /api/admin/contacts` |
+
+Chaque message modifie **une seule clé** : marquer lu ou répondre ne réécrit
+jamais la liste entière. C'est ce qui empêche un message arrivé pendant la
+lecture d'un autre d'être écrasé (le bug a été trouvé par
+`check-dashboard.js`, pas à l'œil).
+
+### 3. Répondre depuis le tableau de bord, avec ou sans e-mail
+
+- **Clé Resend posée** : la réponse part par e-mail, signée par
+  `Réglages → vos réponses` (nom, adresse de réponse, signature), et l'accusé de
+  réception au visiteur est facultatif.
+- **Pas de clé** : la réponse est quand même enregistrée dans la conversation,
+  et le bouton ouvre la messagerie du propriétaire avec le texte déjà écrit.
+  Aucune réponse n'est jamais perdue, et le tableau de bord le dit franchement
+  (« alerte e-mail : non branchée ») au lieu de faire semblant.
+
+Pour brancher l'alerte : `RESEND_API_KEY` (+ `CONTACT_EMAIL`, facultative —
+`kheopset@gmail.com` par défaut) dans Vercel → *Settings → Environment
+Variables*, puis redéploiement. Gratuit jusqu'à 100 e-mails par jour.
+
+### 4. Les pages qui ne servaient à rien ont été retirées
+
+Le menu passe de **58 entrées à 25**, en **6 groupes** : Tableau de bord,
+Clients, Boutique, Analyse, Tableaux, Outils. Sont partis : les démonstrations
+de composants (alertes, avatars, boutons… — elles n'affichaient que des
+exemples), les pages d'erreur 404/500/503, « Bientôt », « Maintenance »,
+« Succès », « Vide », « États vides », les gabarits de formulaire, et les écrans
+Connexion / Mot de passe / Double authentification (le tableau de bord n'a
+qu'une porte, un mot de passe). Les vues correspondantes ont été **supprimées du
+code**, pas seulement cachées : plus de fonction morte. `Paramètres` devient
+`Réglages` et gagne les réponses types ; la page `Aide` reste, elle explique les
+clés.
+
+### 5. Contrôles
+
+`check-dashboard.js` — **122 contrôles**, dont le parcours complet du message :
+le vrai formulaire du site est rempli dans un navigateur, le visiteur voit
+« Message reçu », le message apparaît **non lu** dans la boîte et dans le
+compteur du menu, l'ouvrir le marque lu (vérifié côté serveur), une réponse vide
+est refusée avec un message clair, une réponse pleine est conservée, marquer
+non lu / lu fonctionne, la suppression demande confirmation et efface la clé,
+les réglages enregistrés laissent une trace dans le journal, un contact ajouté à
+la main rejoint `Clients` et l'export CSV, et une adresse inconnue affiche
+« Page introuvable » au lieu d'une page blanche.
+
+`bash verify.sh` → **Livrable OK**, `?v=95`.

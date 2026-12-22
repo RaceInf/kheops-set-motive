@@ -48,6 +48,10 @@
       "dest": "/api/config.js"
     },
     {
+      "src": "/api/contact",
+      "dest": "/api/contact.js"
+    },
+    {
       "src": "/api/hit",
       "dest": "/api/hit.js"
     },

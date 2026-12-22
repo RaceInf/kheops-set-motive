@@ -129,7 +129,8 @@ h1,h2,h3,h4,p{margin:0}
 .g32{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 @media(max-width:1250px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g23,.g32{grid-template-columns:1fr}}
 @media(max-width:1000px){.g3{grid-template-columns:1fr}}
-@media(max-width:760px){.g2,.g4{grid-template-columns:1fr}}
+@media(max-width:760px){.g2{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:760px){.grille.g32 > .message-panneau{order:-1}} /* le message ouvert passe avant la liste */
 .carte{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--ombre);padding:20px}
 .carte.serre{padding:0;overflow:hidden}
 .carte > h3{font-size:15px;letter-spacing:-.01em;margin-bottom:2px}
@@ -198,6 +199,21 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .vide svg{opacity:.35;margin-bottom:10px}
 .vide b{display:block;color:var(--ink-2);font-size:14px;margin-bottom:4px}
 .vide span{display:block;font-size:13px;line-height:1.55;max-width:420px;margin:0 auto}
+/* ---------- la boîte de réception ---------- */
+.liste-messages{display:grid;gap:4px;margin:-6px}
+.message-ligne{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;
+ border-radius:10px;padding:10px;cursor:pointer;font:inherit;color:inherit}
+.message-ligne:hover{background:var(--card-2)}
+.message-ligne.choisi{background:var(--brand-doux)}
+.message-ligne.non-lu .message-texte b{font-weight:800}
+.message-texte{display:grid;gap:2px;min-width:0}
+.message-texte .mini{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.point-non-lu{width:7px;height:7px;border-radius:50%;background:var(--brand);display:inline-block}
+.message-panneau{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;
+ box-shadow:0 1px 2px rgba(16,24,40,.05);align-self:start}
+.message-corps{white-space:pre-wrap;line-height:1.6;font-size:14px;color:var(--ink-2);margin:0}
+.message-reponse{background:var(--card-2);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+
 .jauge{height:8px;border-radius:6px;background:var(--card-2);overflow:hidden}
 .jauge > i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--brand-2),var(--brand))}
 .separateur{height:1px;background:var(--line);margin:18px 0}
@@ -455,7 +471,9 @@ const TRACE = {
   fleche: '<path d="m9 6 6 6-6 6"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
-  poubelle: '<path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.6 6.4 8.4 6.2 8.4-6.2"/>',
+  envoyer: '<path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-3.6-7.4L3.4 10z"/>',
+    poubelle: '<path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"/>',
   telecharger: '<path d="M12 4v10"/><path d="m8 11 4 4 4-4"/><path d="M4.5 20h15"/>',
   oeil: '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
   croix: '<path d="m6 6 12 12M18 6 6 18"/>',
@@ -493,6 +511,9 @@ const ETAT = {
   leads: null,
   ventes: null,
   journal: null,
+  messages: null,
+  messageOuvert: null,
+  reglages: null,
   chargement: {},
   theme: 'light',
   menuOuvert: { dashboard: true, boutique: true },
@@ -509,6 +530,9 @@ async function api(chemin, options) {
   return { statut: reponse.status, corps };
 }
 async function donnees(quoi, force) {
+  /* la boîte de réception change sans nous : on la relit à chaque visite
+     plutôt que de servir une liste vide gardée en cache. */
+  if (quoi === 'messages' || quoi === 'journal') force = true;
   if (!force && ETAT[quoi] && !ETAT.chargement[quoi]) return ETAT[quoi];
   ETAT.chargement[quoi] = true;
   try {
@@ -526,6 +550,17 @@ async function donnees(quoi, force) {
       const r = await api('journal?limit=200');
       ETAT.journal = (r.corps && r.corps.evenements) || [];
     }
+    else if (quoi === 'messages') {
+      const r = await api('messages');
+      ETAT.messages = (r.corps && r.corps.messages) || [];
+      ETAT.messagesEmail = (r.corps && r.corps.email) || 'absent';
+      if (ETAT.session) ETAT.session.nonLus = (r.corps && r.corps.nonLus) || 0;
+    } else if (quoi === 'reglages') {
+      const r = await api('reglages');
+      ETAT.reglages = (r.corps && r.corps.reglages) || null;
+      ETAT.reglagesEmail = (r.corps && r.corps.email) || 'absent';
+      ETAT.reglagesDestinataire = (r.corps && r.corps.destinataire) || '';
+    }
   } catch (e) { /* l'écran dira ce qui manque */ }
   ETAT.chargement[quoi] = false;
   return ETAT[quoi];
@@ -536,6 +571,7 @@ async function chargerCatalogue(force) {
   if (r.statut === 200) { ETAT.config = r.corps.config; ETAT.vitrine = r.corps.config; }
   return ETAT.config;
 }
+const nonLus = () => (ETAT.messages || []).filter((m) => !m.lu).length;
 async function chargerStats(jours) {
   const n = Number(jours) || 14;
   if (ETAT.stats[n]) return ETAT.stats[n];
@@ -1253,51 +1289,6 @@ function vueTableauDonnees() {
 }
 
 /* ---------- FORMULAIRES ---------- */
-function vueFormElements() {
-  return hautDePage('Éléments de formulaire', 'Les champs du tableau de bord, tous fonctionnels.',
-    '', '<span>Formulaires</span>' + ico('fleche', 12) + '<b>Éléments</b>') +
-    '<div class="grille g2">' +
-    carteSimple('Champs', 'Texte, email, mot de passe, nombre, date',
-      '<div style="display:grid;gap:16px">' +
-      '<div class="champ"><label for="f-texte">Nom complet</label><input id="f-texte" type="text" placeholder="Awa Diallo"><span class="aide">Comme sur le formulaire d’achat.</span></div>' +
-      '<div class="champ"><label for="f-email">Adresse email</label><input id="f-email" type="email" placeholder="prenom.nom@exemple.com" data-controle="email"><span class="faute">Cette adresse ne semble pas valide.</span></div>' +
-      '<div class="champ"><label for="f-mdp">Mot de passe</label><input id="f-mdp" type="password" value="motdepasse"><span class="aide">Masqué par le navigateur.</span></div>' +
-      '<div class="champ"><label for="f-nombre">Nombre</label><input id="f-nombre" type="number" value="7990" min="0" step="5"></div>' +
-      '<div class="champ"><label for="f-date">Date</label><input id="f-date" type="date" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
-      '<button class="btn or" data-faire="verifier-formulaire">Vérifier</button>' +
-      '</div>') +
-    carteSimple('Choix et zones de texte', 'Sélecteur, case, radio, zone de texte',
-      '<div style="display:grid;gap:16px">' +
-      '<div class="champ"><label for="f-select">Guide</label><select id="f-select">' +
-      Object.keys((ETAT.config && ETAT.config.produits) || {}).map((id) => '<option value="' + id + '">' + echappe(ETAT.config.produits[id].titre) + '</option>').join('') + '</select></div>' +
-      '<label class="bascule"><input type="checkbox" checked><span class="rail"></span>Recevoir un email à chaque panier</label>' +
-      '<div class="ligne" style="gap:18px"><label class="ligne" style="gap:7px"><input type="radio" name="r1" checked> Payant</label>' +
-      '<label class="ligne" style="gap:7px"><input type="radio" name="r1"> Gratuit</label></div>' +
-      '<div class="champ"><label for="f-zone">Note interne</label><textarea id="f-zone" placeholder="Ce que tu veux retenir sur ce contact…"></textarea></div>' +
-      '<button class="btn" data-faire="demonstration">Bouton de démonstration</button>' +
-      '</div>') +
-    '</div>';
-}
-function vueFormLayout() {
-  return hautDePage('Mise en page de formulaire', 'Deux colonnes, sections, et un pied collant.',
-    '', '<span>Formulaires</span>' + ico('fleche', 12) + '<b>Mise en page</b>') +
-    '<div class="grille g23">' +
-    carteSimple('Nouveau contact', 'Exemple de fiche',
-      '<div class="grille g2" style="margin-bottom:16px">' +
-      '<div class="champ"><label>Prénom</label><input type="text" placeholder="Awa"></div>' +
-      '<div class="champ"><label>Nom</label><input type="text" placeholder="Diallo"></div>' +
-      '<div class="champ"><label>Email</label><input type="email" placeholder="awa@exemple.com"></div>' +
-      '<div class="champ"><label>Téléphone</label><input type="tel" placeholder="6 12 34 56 78"></div>' +
-      '</div>' +
-      '<div class="champ" style="margin-bottom:16px"><label>Guide</label><select>' +
-      Object.keys((ETAT.config && ETAT.config.produits) || {}).map((id) => '<option>' + echappe(ETAT.config.produits[id].titre) + '</option>').join('') + '</select></div>' +
-      '<div class="champ"><label>Message</label><textarea placeholder="Bonjour…"></textarea></div>' +
-      '<div class="ligne" style="margin-top:16px"><button class="btn or" data-faire="demonstration">Enregistrer</button>' +
-      '<button class="btn" data-faire="demonstration">Annuler</button></div>') +
-    carteSimple('Aide', 'À quoi sert cet écran',
-      '<p class="mini" style="margin-bottom:10px">Le tableau de bord n’invente pas de contacts : il affiche ceux du formulaire d’achat. Cet écran montre la mise en page disponible si vous voulez en ajouter un jour.</p>' +
-      '<div class="alerte info">' + ico('info', 18) + '<div><b>Une seule source</b>Les paniers viennent de <code>/api/checkout</code>, les ventes de la passerelle.</div></div>');
-}
 
 /* ---------- GRAPHIQUES ---------- */
 function vueGraphique(type) {
@@ -1366,10 +1357,33 @@ function vueProfil() {
 }
 
 /* ---------- PARAMÈTRES ---------- */
-function vueParametres() {
+function vueReglages() {
   const objectif = Number((ETAT.config && ETAT.config.objectif) || 200000);
-  return hautDePage('Paramètres', 'Objectif, apparence et données.',
-    '', '<span>Pages</span>' + ico('fleche', 12) + '<b>Paramètres</b>') +
+  const r = ETAT.reglages || {};
+  const emailPret = (ETAT.reglagesEmail || 'absent') === 'configuré';
+  return hautDePage('Réglages', 'Réponses aux messages, objectif, apparence et données.',
+    '', '<span>Outils</span>' + ico('fleche', 12) + '<b>Réglages</b>') +
+    '<div class="grille g2" style="margin-bottom:18px">' +
+    carteSimple('Vos réponses', 'Ce que le visiteur voit quand vous lui répondez',
+      '<div class="grille g2" style="gap:14px">' +
+      '<div class="champ"><label for="r-nom">Votre nom (signature)</label><input id="r-nom" value="' + echappe(r.nom || 'Kheops Set') + '"></div>' +
+      '<div class="champ"><label for="r-email">Adresse de réponse</label><input id="r-email" type="email" placeholder="kheopset@gmail.com" value="' + echappe(r.emailReponse || '') + '"></div>' +
+      '</div>' +
+      '<div class="champ" style="margin-top:12px"><label for="r-signature">Signature ajoutée aux réponses</label>' +
+      '<textarea id="r-signature" rows="2" placeholder="Kheops Set · kheopset@gmail.com · +237 654 172 703">' + echappe(r.signature || '') + '</textarea></div>' +
+      '<label class="bascule" style="margin-top:12px"><input type="checkbox" id="r-accuse"' + (r.accuserReception ? ' checked' : '') + '><span class="rail"></span>Envoyer un accusé de réception au visiteur</label>' +
+      '<div class="ligne" style="justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap">' +
+      '<span class="mini">' + (emailPret ? 'E-mail branché : les réponses partent d’ici.' : 'Aucun service d’e-mail : les réponses ouvrent votre messagerie.') + '</span>' +
+      '<button class="btn or" data-faire="enregistrer-reglages">Enregistrer</button></div>') +
+    carteSimple('Alerte e-mail', 'Recevoir chaque message sur votre adresse',
+      (emailPret
+        ? '<div class="alerte ok">' + ico('check', 18) + '<div><b>Branchée.</b>Chaque message envoyé depuis la page Contact part sur ' + echappe(ETAT.reglagesDestinataire || 'votre adresse') + ', et vous répondez depuis Messages.</div></div>'
+        : '<div class="alerte info">' + ico('info', 18) + '<div><b>Pas encore branchée</b>Les messages arrivent bien dans Messages, mais aucun e-mail ne vous prévient. ' +
+          'Créez une clé chez <b>resend.com</b> (gratuit, 100 e-mails par jour), puis ajoutez-la dans Vercel sous le nom <code>RESEND_API_KEY</code> — et <code>CONTACT_EMAIL</code> pour l’adresse qui reçoit. Redéployez : c’est tout.</div></div>') +
+      '<div class="separateur"></div><div class="liens-liste mini"><span>· Les messages restent lisibles ici, même sans e-mail.</span>' +
+      '<span>· Une réponse écrite ici est conservée dans la conversation.</span>' +
+      '<span>· Aucune adresse n’est utilisée pour autre chose que vous répondre.</span></div>') +
+    '</div>' +
     '<div class="grille g2">' +
     carteSimple('Objectif du mois', 'Il pilote la jauge de la vue d’ensemble',
       '<div class="champ" style="margin-bottom:14px"><label for="p-objectif">Montant à encaisser (FCFA)</label>' +
@@ -1385,7 +1399,7 @@ function vueParametres() {
     carteSimple('Données', 'Ce qui est stocké, et ce qui ne l’est pas',
       '<div class="grille g2"><div><h3 style="font-size:14px;margin-bottom:8px">Stocké dans Redis</h3>' +
       '<div class="liens-liste mini"><span>· la configuration (prix, promos, objectif)</span><span>· les paniers (formulaire validé)</span>' +
-      '<span>· les ventes (passerelle, paiement)</span><span>· les visites par jour, page, source, appareil</span><span>· le journal des événements</span></div></div>' +
+      '<span>· les ventes (passerelle, paiement)</span><span>· les visites par jour, page, source, appareil</span><span>· les messages du formulaire de contact et vos réponses</span><span>· le journal des événements</span></div></div>' +
       '<div><h3 style="font-size:14px;margin-bottom:8px">Jamais stocké</h3>' +
       '<div class="liens-liste mini"><span>· aucune donnée de carte bancaire</span><span>· aucune adresse IP</span>' +
       '<span>· aucun cookie publicitaire</span><span>· aucun mot de passe client</span></div></div></div>' +
@@ -1398,7 +1412,7 @@ function vueParametres() {
 /* ---------- JOURNAL ---------- */
 function vueJournal() {
   const ev = ETAT.journal || [];
-  const genre = { panier: 'bleu', vente: 'vert', catalogue: 'or' };
+  const genre = { panier: 'bleu', vente: 'vert', catalogue: 'or', message: 'bleu', reglages: '' };
   return hautDePage('Journal', 'Tout ce qui vient de se passer, dans l’ordre.',
     '<button class="btn" data-faire="rafraichir-journal">' + ico('echange', 16) + ' Rafraîchir</button>',
     '<span>Pages</span>' + ico('fleche', 12) + '<b>Journal</b>') +
@@ -1460,120 +1474,8 @@ const vueMaintenance = () => pageMarque('', 'Maintenance', 'La boutique reste ou
 const vueSucces = () => pageMarque('✓', 'C’est fait', 'L’action a réussi. Vous pouvez fermer cet écran.');
 const vueVide = () => hautDePage('Page vide', 'Un point de départ, sans rien dessus.',
   '', '<span>Pages</span>' + ico('fleche', 12) + '<b>Page vide</b>') + carteSimple('', '', '<div style="height:320px;display:grid;place-items:center;color:var(--mute)">Rien ici — c’est voulu.</div>');
-function vueEtatsVides() {
-  const v = [
-    ['Aucun panier', 'Le premier formulaire validé apparaîtra ici.'],
-    ['Aucune vente', 'Les commandes payées arriveront au premier client.'],
-    ['Aucune visite', 'Le compteur démarre à la première page vue.'],
-    ['Aucune recherche', 'Essayez un autre mot-clé.'],
-    ['Aucun journal', 'Les événements s’inscriront d’eux-mêmes.']
-  ];
-  return hautDePage('États vides', 'Ce que montre un écran quand il n’y a rien à montrer.',
-    '', '<span>Pages</span>' + ico('fleche', 12) + '<b>États vides</b>') +
-    '<div class="grille g2">' + v.map((x) => carteSimple('', '', vide(x[0], x[1]))).join('') + '</div>';
-}
 
 /* ---------- COMPOSANTS ---------- */
-function vueComposant(nom) {
-  const vues = {
-    alertes: ['Alertes', 'Quatre tons, quatre intentions',
-      '<div style="display:grid;gap:12px">' +
-      '<div class="alerte info">' + ico('info', 18) + '<div><b>Information</b>Le site lit les prix publiés dans la minute.</div></div>' +
-      '<div class="alerte succes">' + ico('check', 18) + '<div><b>Succès</b>Promotion publiée, le site affiche le prix barré.</div></div>' +
-      '<div class="alerte avertir">' + ico('alerte', 18) + '<div><b>Attention</b>Le stockage n’est pas branché.</div></div>' +
-      '<div class="alerte faute">' + ico('croix', 18) + '<div><b>Erreur</b>Mot de passe incorrect.</div></div></div>'],
-    avatars: ['Avatars', 'Initiales, tailles, groupe',
-      '<div class="ligne" style="gap:16px;flex-wrap:wrap"><span class="avatar grand">AD</span><span class="avatar">SM</span><span class="avatar petit">FN</span>' +
-      '<span class="avatar groupe"><span class="avatar petit">AD</span><span class="avatar petit">SM</span><span class="avatar petit">FN</span><span class="avatar petit">KY</span></span></div>' +
-      '<div class="separateur"></div>' + (tousLesPaniers().slice(0, 6).length ? tousLesPaniers().slice(0, 6).map((p) =>
-        '<div class="ligne" style="padding:8px 0"><span class="avatar petit">' + echappe(initiales(p.prenom, p.nom)) + '</span>' +
-        '<div><div class="fort" style="font-size:12.5px">' + echappe((p.prenom || '') + ' ' + (p.nom || '')) + '</div><div class="mini">' + echappe(p.email || '') + '</div></div></div>').join('') : vide('Aucun contact'))],
-    badges: ['Badges', 'Pastilles et étiquettes',
-      '<div class="puces"><span class="pastille">neutre</span><span class="pastille vert">payée</span><span class="pastille rouge">erreur</span>' +
-      '<span class="pastille or">promo</span><span class="pastille bleu">nouveau</span><span class="pastille orange">en attente</span></div>' +
-      '<div class="separateur"></div><div class="puces">' +
-      ['Recherche', 'Vente', 'Panier', 'Trafic', 'Journal'].map((t) => '<span class="pastille or">' + t + '</span>').join('') + '</div>'],
-    'fil-ariane': ['Fil d’Ariane', 'Où l’on est',
-      '<div class="fil"><a href="#/">Tableau de bord</a>' + ico('fleche', 12) + '<a href="#/guides">Boutique</a>' + ico('fleche', 12) + '<b>Guides</b></div>' +
-      '<div class="fil"><a href="#/">Tableau de bord</a>' + ico('fleche', 12) + '<b>Vue d’ensemble</b></div>'],
-    boutons: ['Boutons', 'Formes, tailles, états',
-      '<div class="ligne" style="gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn or">Action principale</button>' +
-      '<button class="btn nuit">Sombre</button><button class="btn">Neutre</button><button class="btn rouge">Danger</button>' +
-      '<button class="btn" disabled>Désactivé</button></div>' +
-      '<div class="ligne" style="gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn petit or">Petit</button>' +
-      '<button class="btn icone">' + ico('plus', 16) + '</button><button class="btn icone">' + ico('crayon', 16) + '</button>' +
-      '<button class="btn icone">' + ico('poubelle', 16) + '</button></div>' +
-      '<button class="btn or" style="width:100%" data-faire="demonstration">Bouton pleine largeur</button>'],
-    cartes: ['Cartes', 'La brique de base',
-      '<div class="grille g2">' + carteSimple('Carte simple', 'Titre et sous-titre', '<p class="mini">Un contenu, une bordure, une ombre discrète.</p>') +
-      carteSimple('Carte à outils', 'Avec une action', '<p class="mini">Le bouton vit à droite du titre.</p>', { outils: '<button class="btn petit">Action</button>' }) + '</div>'],
-    carrousel: ['Carrousel', 'Trois panneaux, deux flèches',
-      '<div class="carrousel"><div class="piste" id="piste-carrousel">' +
-      ['Le Capital du Bâtisseur', 'Le Code du Bâtisseur', 'Le Protocole d’Isolation'].map((t, i) =>
-        '<div><h3 style="font-size:17px">' + echappe(t) + '</h3><p class="mini" style="margin-top:6px">Panneau ' + (i + 1) + ' sur 3</p></div>').join('') +
-      '</div><div class="fleches"><button class="btn petit" data-faire="carrousel" data-sens="-1">‹</button>' +
-      '<button class="btn petit" data-faire="carrousel" data-sens="1">›</button></div></div>'],
-    dialogues: ['Dialogues', 'Une fenêtre modale, un fond, deux choix',
-      '<button class="btn or" data-faire="dialogue-demo">Ouvrir la fenêtre</button>' +
-      '<div class="separateur"></div><p class="mini">Les dialogues servent aux confirmations : ouvrir une facture, supprimer, se déconnecter.</p>'],
-    menus: ['Menus déroulants', 'Un menu qui s’ouvre sur un clic',
-      '<div class="ligne" style="gap:14px;flex-wrap:wrap"><div style="position:relative">' +
-      '<button class="btn" data-faire="ouvrir-menu" data-cible="menu-demo">Actions ' + ico('chevron', 14) + '</button>' +
-      '<div id="menu-demo" class="carte" hidden style="position:absolute;top:46px;left:0;width:200px;padding:8px;z-index:5">' +
-      ['Ouvrir la fiche', 'Copier le lien', 'Exporter', 'Supprimer'].map((t) => '<button class="btn petit" style="width:100%;justify-content:flex-start;border:0;background:none">' + t + '</button>').join('') +
-      '</div></div><span class="mini">Cliquez : le menu s’ouvre et se referme.</span></div>'],
-    images: ['Images', 'Rendu et ratio',
-      '<div class="grille g3">' + ['capital', 'code', 'protocole'].map((id) =>
-        '<figure style="margin:0"><div style="aspect-ratio:3/4;border-radius:12px;background:var(--card-2);border:1px solid var(--line);display:grid;place-items:center;color:var(--mute)">' + ico('livre', 26) + '</div>' +
-        '<figcaption class="mini" style="margin-top:6px">Couverture — ' + id + '</figcaption></figure>').join('') + '</div>' +
-      '<p class="mini" style="margin-top:12px">Les vraies couvertures vivent sur le site public ; ici, seules les vignettes génériques sont chargées.</p>'],
-    liens: ['Liens', 'Sortants et internes',
-      '<div class="liens-liste"><a href="#/trafic">Le trafic en détail</a><a href="#/clients">Les clients</a>' +
-      '<a href="https://chariow.dev" target="_blank" rel="noopener">Documentation Chariow</a></div>'],
-    listes: ['Listes', 'À puces, numérotée, sans marque',
-      '<div class="grille g3"><div><b style="font-size:13px">À puces</b><ul class="mini" style="margin:8px 0 0;padding-left:18px"><li>Prix normal</li><li>Prix promo</li><li>Bascule</li></ul></div>' +
-      '<div><b style="font-size:13px">Numérotée</b><ol class="mini" style="margin:8px 0 0;padding-left:18px"><li>Choisir le guide</li><li>Remplir le formulaire</li><li>Payer</li></ol></div>' +
-      '<div><b style="font-size:13px">Sans marque</b><div class="mini" style="margin-top:8px"><div>Visites</div><div>Paniers</div><div>Ventes</div></div></div></div>'],
-    notifications: ['Notifications', 'Les messages qui apparaissent en bas',
-      '<button class="btn" data-faire="dire-demo">Afficher une notification</button>' +
-      '<div class="separateur"></div><p class="mini">Elles restent quatre secondes, ne bloquent rien et ne se répètent pas.</p>'],
-    pagination: ['Pagination', 'Des pages, un compteur',
-      '<div class="pagination" style="border:1px solid var(--line);border-radius:12px"><button class="page">‹</button>' +
-      [1, 2, 3, 4].map((n) => '<button class="page' + (n === 2 ? ' actif' : '') + '">' + n + '</button>').join('') +
-      '<button class="page">›</button><span class="info">9–16 sur 42</span></div>'],
-    popovers: ['Popovers', 'Un panneau au clic',
-      '<div class="popover-hote" id="pop-demo"><button class="btn" data-faire="ouvrir-popover">Afficher le panneau</button>' +
-      '<div class="popover">Un popover peut porter du texte long, un lien ou un petit formulaire — sans quitter la page.</div></div>'],
-    progression: ['Barres de progression', 'Quatre niveaux',
-      '<div style="display:grid;gap:14px">' + [[25, 'Début'], [50, 'À moitié'], [75, 'Presque'], [100, 'Terminé']].map((x) =>
-        '<div><div class="ligne" style="justify-content:space-between;margin-bottom:5px"><span class="mini">' + x[1] + '</span><b style="font-size:12px">' + x[0] + ' %</b></div>' +
-        '<div class="jauge"><i style="width:' + x[0] + '%"></i></div></div>').join('') + '</div>'],
-    rubans: ['Rubans', 'Un coin qui dépasse',
-      '<div class="grille g2"><div class="ruban"><div class="coin">PROMO</div><b>Le Capital du Bâtisseur</b><p class="mini">Prix barré, remise calculée.</p></div>' +
-      '<div class="ruban"><div class="coin">NOUVEAU</div><b>Le Protocole d’Isolation</b><p class="mini">Gratuit, 6 pages.</p></div></div>'],
-    spinners: ['Indicateurs de chargement', 'Ronds, squelettes',
-      '<div class="ligne" style="gap:18px"><span class="chargement"></span><span class="chargement" style="border-top-color:var(--vert)"></span>' +
-      '<span class="chargement" style="border-top-color:var(--rouge)"></span></div>' +
-      '<div class="separateur"></div><div style="display:grid;gap:8px"><div class="squelette" style="width:70%"></div><div class="squelette"></div><div class="squelette" style="width:45%"></div></div>'],
-    onglets: ['Onglets', 'Trois panneaux',
-      '<div class="onglets" role="tablist"><button role="tab" aria-selected="true" data-onglet-demo="1">Résumé</button>' +
-      '<button role="tab" aria-selected="false" data-onglet-demo="2">Détail</button><button role="tab" aria-selected="false" data-onglet-demo="3">Historique</button></div>' +
-      '<div data-panneau="1">' + carteSimple('', '', '<p class="mini">Le résumé tient en trois chiffres : visites, paniers, ventes.</p>') + '</div>' +
-      '<div data-panneau="2" hidden>' + carteSimple('', '', '<p class="mini">Le détail descend au niveau de chaque page vue.</p>') + '</div>' +
-      '<div data-panneau="3" hidden>' + carteSimple('', '', '<p class="mini">L’historique garde les 500 derniers événements.</p>') + '</div>'],
-    tooltips: ['Infobulles', 'Au survol',
-      '<div class="ligne" style="gap:22px"><span class="tooltip-hote"><button class="btn petit">Survolez-moi</button><span class="infobulle">Une phrase courte</span></span>' +
-      '<span class="tooltip-hote"><span class="pastille or">promo</span><span class="infobulle">Le prix réel est barré</span></span></div>'],
-    videos: ['Vidéos', 'Un cadre 16/9',
-      '<div style="aspect-ratio:16/9;border-radius:12px;border:1px solid var(--line);background:var(--card-2);display:grid;place-items:center;color:var(--mute)">' +
-      ico('oeil', 30) + '</div><p class="mini" style="margin-top:10px">Aucune vidéo n’est intégrée : le tableau de bord ne charge rien depuis l’extérieur.</p>'],
-    etapes: ['Étapes', 'Où en est un parcours',
-      '<div class="etapes"><div class="e fait"><span>Visite</span></div><div class="e fait"><span>Formulaire</span></div>' +
-      '<div class="e ici"><span>Paiement</span></div><div class="e"><span>Livraison</span></div></div>']
-  };
-  const v = vues[nom] || vues['boutons'];
-  return hautDePage(v[0], v[1], '', '<span>Composants</span>' + ico('fleche', 12) + '<b>' + v[0] + '</b>') + carteSimple('', '', v[2]);
-}
 
 /* ---------- AUTHENTIFICATION ---------- */
 function vueConnexion() {
@@ -1587,31 +1489,122 @@ function vueConnexion() {
     '<button class="btn or" style="width:100%" data-faire="entrer">Entrer</button>' +
     '<div class="mini" style="text-align:center;margin-top:14px"><a href="#/" style="color:var(--brand-texte);font-weight:700">← Revenir au site</a></div></div></div>';
 }
-function vueMotDePasse() {
-  return hautDePage('Mot de passe', 'Comment le changer',
-    '', '<span>Authentification</span>' + ico('fleche', 12) + '<b>Mot de passe</b>') +
-    '<div class="grille g2">' + carteSimple('Changer le mot de passe', 'Trois étapes, une fois',
-      '<ol class="mini" style="padding-left:18px;line-height:1.9"><li>Vercel → <b>Settings</b> → <b>Environment Variables</b></li>' +
-      '<li><code>ADMIN_PASSWORD</code> → <b>Edit</b> → nouvelle valeur → <b>Save</b></li>' +
-      '<li><b>Deployments</b> → dernier déploiement → <b>Redeploy</b></li></ol>' +
-      '<div class="alerte info" style="margin-top:14px">' + ico('info', 18) + '<div><b>Pourquoi redéployer</b>Les fonctions lisent les variables au démarrage : un changement sans redéploiement ne prend pas effet.</div></div>') +
-    carteSimple('Ce qu’il faut savoir', '',
-      '<div class="alerte succes" style="margin-bottom:10px">' + ico('check', 18) + '<div><b>Comparaison sûre</b>Le mot de passe n’est jamais stocké : seule son empreinte sert à signer le cookie.</div></div>' +
-      '<div class="alerte succes" style="margin-bottom:10px">' + ico('check', 18) + '<div><b>Verrouillage</b>Cinq essais ratés par quart d’heure et par adresse.</div></div>' +
-      '<div class="alerte info">' + ico('info', 18) + '<div><b>Pas de « mot de passe oublié »</b>Aucun email n’est envoyé par le site : la récupération passe par Vercel, c’est justement ce qui la rend sûre.</div></div>') + '</div>';
+/* ==========================================================================
+   v95 · la boîte de réception : les messages du formulaire de contact.
+   Chaque message arrive ici, qu'il y ait ou non un e-mail configuré.
+   On peut le lire, le marquer lu, y répondre (l'e-mail part si Resend est
+   branché, sinon la messagerie du propriétaire s'ouvre, texte déjà écrit),
+   et le supprimer.
+   ========================================================================== */
+
+function jourLisible(date) {
+  const d = new Date(date || Date.now());
+  const auj = new Date();
+  const memeJour = d.toDateString() === auj.toDateString();
+  const heure = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  if (memeJour) return 'aujourd’hui ' + heure;
+  const hier = new Date(Date.now() - 86400000);
+  if (d.toDateString() === hier.toDateString()) return 'hier ' + heure;
+  return dateCourt(date) + ' ' + heure;
 }
-function vueDoubleEtape() {
-  return hautDePage('Double vérification', 'Ce que le site fait déjà, sans téléphone',
-    '', '<span>Authentification</span>' + ico('fleche', 12) + '<b>Double étape</b>') +
-    '<div class="grille g2">' + carteSimple('Déjà en place', '',
-      '<div style="display:grid;gap:10px">' +
-      [['Cookie HttpOnly', 'Illisible par un script'], ['Signature HMAC-SHA256', 'Impossible à falsifier sans le mot de passe'],
-      ['Expiration 8 h', 'La session ne vit pas éternellement'], ['5 essais / quart d’heure', 'Le forçage devient inutile'],
-      ['SameSite=Lax', 'Pas d’envoi depuis un autre site']].map((x) =>
-        '<div class="ligne"><span class="pastille vert">actif</span><div><b style="font-size:12.5px">' + x[0] + '</b><div class="mini">' + x[1] + '</div></div></div>').join('') + '</div>') +
-    carteSimple('Si vous voulez aller plus loin', '',
-      '<p class="mini">Un second facteur par application d’authentification demanderait de dépendre d’un service d’envoi. Le choix retenu — un mot de passe long, un verrouillage, une session courte — protège la porte sans rien installer.</p>' +
-      '<div class="alerte avertir" style="margin-top:12px">' + ico('alerte', 18) + '<div><b>Un conseil</b>Un mot de passe de 16 caractères ou plus rend le forçage hors de portée, même sans second facteur.</div></div>') + '</div>';
+
+function vueMessages() {
+  const messages = ETAT.messages || [];
+  const ouverts = ETAT.messageOuvert;
+  const choisi = (ouverts && messages.find((m) => String(m.id) === String(ouverts))) || null;
+  const enAttente = messages.filter((m) => !m.lu).length;
+  const repondus = messages.filter((m) => m.statut === 'repondu').length;
+  const aEnvoyer = messages.filter((m) => m.statut === 'a_envoyer').length;
+  const emailPret = (ETAT.messagesEmail || 'absent') === 'configuré';
+
+  const liste = messages.length
+    ? messages.map((m) => {
+      const actif = choisi && String(choisi.id) === String(m.id);
+      return '<button class="message-ligne' + (m.lu ? '' : ' non-lu') + (actif ? ' choisi' : '') + '" data-faire="ouvrir-message" data-id="' + echappe(m.id) + '">' +
+        '<span class="avatar petit">' + echappe(initiales(String(m.nom || '').split(' ')[0], String(m.nom || '').split(' ')[1] || '')) + '</span>' +
+        '<span class="message-texte"><span class="ligne" style="gap:8px"><b>' + echappe(m.nom || '—') + '</b>' +
+        (m.lu ? '' : '<span class="point-non-lu" aria-label="non lu"></span>') +
+        (m.statut === 'repondu' ? '<span class="pastille vert">répondu</span>' : '') +
+        (m.statut === 'a_envoyer' ? '<span class="pastille orange">à envoyer</span>' : '') + '</span>' +
+        '<span class="mini">' + echappe(m.sujet || 'sans sujet') + ' — ' + echappe(String(m.texte || '').slice(0, 70)) + '</span></span>' +
+        '<span class="mini pousse" style="text-align:right">' + jourLisible(m.date) + '</span></button>';
+    }).join('')
+    : vide('Aucun message pour l’instant', 'Chaque message envoyé depuis la page Contact du site arrive ici.');
+
+  const panneau = choisi
+    ? '<div class="message-panneau">' +
+      '<div class="ligne" style="justify-content:space-between;align-items:flex-start;gap:12px">' +
+      '<div><h3 style="font-size:17px">' + echappe(choisi.sujet || 'Sans sujet') + '</h3>' +
+      '<div class="mini">' + echappe(choisi.nom || '—') + ' · <a href="mailto:' + echappe(choisi.email || '') + '">' + echappe(choisi.email || '—') + '</a> · ' + jourLisible(choisi.date) + '</div></div>' +
+      '<div class="ligne" style="gap:8px;flex-wrap:wrap">' +
+      '<button class="btn petit" data-faire="marquer-message" data-id="' + echappe(choisi.id) + '" data-lu="' + (choisi.lu ? '0' : '1') + '">' + ico(choisi.lu ? 'oeil' : 'check', 14) + ' ' + (choisi.lu ? 'Marquer non lu' : 'Marquer lu') + '</button>' +
+      '<button class="btn petit" data-faire="supprimer-message" data-id="' + echappe(choisi.id) + '">' + ico('poubelle', 14) + ' Supprimer</button>' +
+      '</div></div>' +
+      '<div class="separateur"></div>' +
+      '<p class="message-corps">' + echappe(choisi.texte || '').replace(/\n/g, '<br>') + '</p>' +
+      ((choisi.reponses || []).length
+        ? '<div class="separateur"></div><div class="mini" style="margin-bottom:6px">Vos réponses</div>' +
+          choisi.reponses.map((r) => '<div class="message-reponse"><div class="mini">' + jourLisible(r.date) + (r.envoye ? ' · envoyé par e-mail' : ' · non envoyé (copié dans votre messagerie)') + '</div>' +
+            '<p class="message-corps" style="margin:4px 0 0">' + echappe(r.texte || '').replace(/\n/g, '<br>') + '</p></div>').join('')
+        : '') +
+      '<div class="separateur"></div>' +
+      '<div class="champ"><label>Répondre à ' + echappe(choisi.nom || 'cette personne') + '</label>' +
+      '<textarea id="reponse-texte" rows="4" placeholder="Bonjour ' + echappe(String(choisi.nom || '').split(' ')[0]) + ', merci de votre message…"></textarea>' +
+      '<div class="mini" style="margin-top:6px">' + (emailPret
+        ? 'La réponse part directement par e-mail et s’ajoute à la conversation.'
+        : 'Aucun service d’e-mail n’est branché : le bouton ouvrira votre messagerie avec le texte déjà écrit, et la réponse restera notée ici.') + '</div></div>' +
+      '<div class="ligne" style="justify-content:flex-end;gap:8px;margin-top:10px">' +
+      '<button class="btn nuit" data-faire="repondre-message" data-id="' + echappe(choisi.id) + '">' + ico('envoyer', 15) + ' ' + (emailPret ? 'Envoyer la réponse' : 'Préparer la réponse') + '</button></div>' +
+      '</div>'
+    : carteSimple('Choisissez un message', 'La conversation s’ouvre ici.',
+      '<div class="vide">' + ico('mail', 30) + '<b>Rien de sélectionné</b><span>Cliquez sur un message à gauche pour le lire et y répondre.</span></div>');
+
+  return hautDePage('Messages', 'Le formulaire de contact du site, directement ici — lire, répondre, archiver.',
+    '<button class="btn" data-faire="rafraichir">' + ico('echange', 16) + ' Rafraîchir</button>',
+    '<span>Clients</span>' + ico('fleche', 12) + '<b>Messages</b>') +
+    '<div class="grille g4" style="margin-bottom:18px">' +
+    metrique({ icone: 'mail', libelle: 'Messages reçus', valeur: nombre(messages.length), note: messages.length ? 'depuis le formulaire' : 'aucun pour l’instant' }) +
+    metrique({ icone: 'cloche', libelle: 'Non lus', valeur: nombre(enAttente), note: enAttente ? 'à traiter' : 'tout est lu' }) +
+    metrique({ icone: 'envoyer', libelle: 'Répondus', valeur: nombre(repondus), note: aEnvoyer ? aEnvoyer + (aEnvoyer > 1 ? ' réponses à envoyer' : ' réponse à envoyer') : 'rien en attente' }) +
+    metrique({ icone: 'cle', libelle: 'Alerte e-mail', valeur: '<small style="font-size:14px">' + (emailPret ? 'branchée' : 'non branchée') + '</small>', note: emailPret ? 'chaque message vous est envoyé' : 'les messages restent ici — voir Réglages' }) +
+    '</div>' +
+    (emailPret ? '' : '<div class="alerte info" style="margin-bottom:18px">' + ico('info', 18) + '<div><b>Les messages arrivent ici, mais aucun e-mail ne vous prévient encore.</b>' +
+      'Pour recevoir chaque message sur votre adresse — et répondre depuis ce tableau de bord — ajoutez la variable <code>RESEND_API_KEY</code> dans Vercel (Resend, gratuit jusqu’à 100 e-mails par jour), puis redéployez. ' +
+      'En attendant, une réponse écrite ici ouvre votre messagerie avec le texte déjà prêt.</div></div>') +
+    '<div class="grille g32">' +
+    carteSimple('Boîte de réception', messages.length + (messages.length > 1 ? ' messages' : ' message'), '<div class="liste-messages">' + liste + '</div>') +
+    panneau +
+    '</div>';
+}
+
+/* ---------- ajouter un contact à la main ---------- */
+function vueAjouterContact() {
+  const produits = (ETAT.config && ETAT.config.produits) || {};
+  return hautDePage('Ajouter un contact', 'Quelqu’un vous a écrit sur WhatsApp ou vous a donné ses coordonnées : gardez-le ici, il rejoint les clients et l’export.',
+    '', '<span>Clients</span>' + ico('fleche', 12) + '<b>Ajouter un contact</b>') +
+    '<div class="grille g32">' +
+    carteSimple('Ses coordonnées', 'Mêmes champs que le formulaire du site',
+      '<div class="grille g2" style="gap:14px">' +
+      '<div class="champ"><label>Prénom</label><input id="c-prenom" placeholder="Awa"></div>' +
+      '<div class="champ"><label>Nom</label><input id="c-nom" placeholder="Diallo"></div>' +
+      '</div>' +
+      '<div class="champ" style="margin-top:12px"><label>Email</label><input id="c-email" type="email" placeholder="awa.diallo@exemple.com"></div>' +
+      '<div class="grille g2" style="gap:14px;margin-top:12px">' +
+      '<div class="champ"><label>Téléphone</label><input id="c-tel" inputmode="tel" placeholder="690112233"></div>' +
+      '<div class="champ"><label>Pays</label><input id="c-pays" placeholder="CM"></div>' +
+      '</div>' +
+      '<div class="champ" style="margin-top:12px"><label>Guide qui l’intéresse</label><select id="c-produit">' +
+      Object.keys(produits).map((id) => '<option value="' + id + '">' + echappe(produits[id].titre) + '</option>').join('') +
+      '</select></div>' +
+      '<div class="champ" style="margin-top:12px"><label>Note interne</label><textarea id="c-note" rows="3" placeholder="Ce qu’il faut retenir : demandé un devis, rappeler lundi…"></textarea></div>' +
+      '<div class="ligne" style="justify-content:flex-end;margin-top:12px"><button class="btn nuit" data-faire="ajouter-contact">' + ico('plus', 15) + ' Ajouter ce contact</button></div>') +
+    carteSimple('À quoi ça sert', 'Trois usages concrets',
+      '<div style="display:grid;gap:12px">' +
+      '<div class="ligne" style="gap:10px;align-items:flex-start"><span class="pastille vert">1</span><div><b>Il apparaît dans Clients</b><div class="mini">Avec les visiteurs du site, au même endroit.</div></div></div>' +
+      '<div class="ligne" style="gap:10px;align-items:flex-start"><span class="pastille vert">2</span><div><b>Il sort dans l’export CSV</b><div class="mini">Une seule liste à ouvrir dans Excel.</div></div></div>' +
+      '<div class="ligne" style="gap:10px;align-items:flex-start"><span class="pastille vert">3</span><div><b>Il entre dans les compteurs</b><div class="mini">Contacts, guides demandés, pays : les chiffres restent justes.</div></div></div>' +
+      '<div class="separateur"></div><p class="mini">Un contact ajouté ici ne déclenche aucun e-mail et ne crée aucune vente : c’est votre carnet, pas une commande.</p></div>') +
+    '</div>';
 }
 /* ==========================================================================
    v94 · le menu, le routeur, les actions et le démarrage
@@ -1622,8 +1615,12 @@ const MENU = [
     { route: '', nom: 'Vue d’ensemble', icone: 'grille' },
     { route: 'ventes', nom: 'Ventes', icone: 'billet' },
     { route: 'trafic', nom: 'Trafic', icone: 'courbe' },
-    { route: 'marketing', nom: 'Marketing', icone: 'megaphone' },
-    { route: 'clients', nom: 'Clients', icone: 'personnes' }
+    { route: 'marketing', nom: 'Marketing', icone: 'megaphone' }
+  ] },
+  { cle: 'clients', titre: 'Clients', icone: 'personnes', liens: [
+    { route: 'messages', nom: 'Messages', icone: 'mail' },
+    { route: 'clients', nom: 'Clients', icone: 'personnes' },
+    { route: 'contact-ajout', nom: 'Ajouter un contact', icone: 'plus' }
   ] },
   { cle: 'boutique', titre: 'Boutique', icone: 'livre', liens: [
     { route: 'guides', nom: 'Guides', icone: 'livre' },
@@ -1644,55 +1641,15 @@ const MENU = [
     { route: 'tableau-simple', nom: 'Tableau simple', icone: 'tableau' },
     { route: 'tableau-donnees', nom: 'Tableau de données', icone: 'liste' }
   ] },
-  { cle: 'formulaires', titre: 'Formulaires', icone: 'formulaire', liens: [
-    { route: 'form-elements', nom: 'Éléments', icone: 'formulaire' },
-    { route: 'form-layout', nom: 'Mise en page', icone: 'mise' }
-  ] },
-  { cle: 'pages', titre: 'Pages', icone: 'page', liens: [
-    { route: 'profil', nom: 'Profil', icone: 'user' },
-    { route: 'parametres', nom: 'Paramètres', icone: 'reglage' },
+  { cle: 'outils', titre: 'Outils', icone: 'reglage', liens: [
     { route: 'journal', nom: 'Journal', icone: 'journal' },
     { route: 'integrations', nom: 'Clés & intégrations', icone: 'cle' },
-    { route: 'faq', nom: 'FAQ', icone: 'question' },
-    { route: 'etats-vides', nom: 'États vides', icone: 'vide' },
-    { route: 'vide', nom: 'Page vide', icone: 'page' },
-    { route: '404', nom: '404', icone: 'alerte' },
-    { route: '500', nom: '500', icone: 'alerte' },
-    { route: '503', nom: '503', icone: 'alerte' },
-    { route: 'bientot', nom: 'Bientôt', icone: 'calendrier' },
-    { route: 'maintenance', nom: 'Maintenance', icone: 'reglage' },
-    { route: 'succes', nom: 'Succès', icone: 'check' }
-  ] },
-  { cle: 'composants', titre: 'Composants', icone: 'groupe', liens: [
-    { route: 'composants/alertes', nom: 'Alertes', icone: 'info' },
-    { route: 'composants/avatars', nom: 'Avatars', icone: 'user' },
-    { route: 'composants/badges', nom: 'Badges', icone: 'etiquettes' },
-    { route: 'composants/fil-ariane', nom: 'Fil d’Ariane', icone: 'fleche' },
-    { route: 'composants/boutons', nom: 'Boutons', icone: 'groupe' },
-    { route: 'composants/cartes', nom: 'Cartes', icone: 'page' },
-    { route: 'composants/carrousel', nom: 'Carrousel', icone: 'image' },
-    { route: 'composants/dialogues', nom: 'Dialogues', icone: 'page' },
-    { route: 'composants/menus', nom: 'Menus', icone: 'liste' },
-    { route: 'composants/images', nom: 'Images', icone: 'image' },
-    { route: 'composants/liens', nom: 'Liens', icone: 'lien' },
-    { route: 'composants/listes', nom: 'Listes', icone: 'liste' },
-    { route: 'composants/notifications', nom: 'Notifications', icone: 'cloche' },
-    { route: 'composants/pagination', nom: 'Pagination', icone: 'fleche' },
-    { route: 'composants/popovers', nom: 'Popovers', icone: 'page' },
-    { route: 'composants/progression', nom: 'Progression', icone: 'cible' },
-    { route: 'composants/rubans', nom: 'Rubans', icone: 'etiquettes' },
-    { route: 'composants/spinners', nom: 'Chargement', icone: 'echange' },
-    { route: 'composants/onglets', nom: 'Onglets', icone: 'mise' },
-    { route: 'composants/tooltips', nom: 'Infobulles', icone: 'info' },
-    { route: 'composants/videos', nom: 'Vidéos', icone: 'oeil' },
-    { route: 'composants/etapes', nom: 'Étapes', icone: 'check' }
-  ] },
-  { cle: 'auth', titre: 'Authentification', icone: 'cle', liens: [
-    { route: 'connexion', nom: 'Connexion', icone: 'cle' },
-    { route: 'mot-de-passe', nom: 'Mot de passe', icone: 'reglage' },
-    { route: 'double-etape', nom: 'Double étape', icone: 'check' }
+    { route: 'reglages', nom: 'Réglages', icone: 'reglage' },
+    { route: 'profil', nom: 'Profil', icone: 'user' },
+    { route: 'faq', nom: 'Aide', icone: 'question' }
   ] }
 ];
+
 
 /* ---------- le menu ---------- */
 function peindreMenu() {
@@ -1706,7 +1663,8 @@ function peindreMenu() {
       '<div class="sous">' + g.liens.map((l) =>
         '<a class="lien' + (l.route === ici ? ' actif' : '') + '" href="#/' + l.route + '" data-route="' + l.route + '">' +
         ico(l.icone, 17) + '<span>' + l.nom + '</span>' +
-        (l.route === 'ventes' && toutesLesVentes().length ? '<span class="pastille">' + toutesLesVentes().filter((v) => !v.paye).length + '</span>' : '') +
+        (l.route === 'ventes' && toutesLesVentes().filter((v) => !v.paye).length ? '<span class="pastille">' + toutesLesVentes().filter((v) => !v.paye).length + '</span>' : '') +
+        (l.route === 'messages' && nonLus() ? '<span class="pastille">' + nonLus() + '</span>' : '') +
         '</a>').join('') + '</div></div>';
   }).join('');
 }
@@ -1718,10 +1676,12 @@ function routeCourante() {
 }
 function routeVersVue(route) {
   if (route === '') return vueEnsemble;
+  if (route === 'messages') return vueMessages;
   if (route === 'ventes') return vueVentes;
   if (route === 'trafic') return vueTrafic;
   if (route === 'marketing') return vueMarketing;
   if (route === 'clients') return vueClients;
+  if (route === 'contact-ajout') return vueAjouterContact;
   if (route === 'guides') return vueGuides;
   if (route === 'prix') return vuePrix;
   if (route === 'commandes') return vueCommandes;
@@ -1731,42 +1691,38 @@ function routeVersVue(route) {
   if (route.indexOf('graphiques/') === 0) return () => vueGraphique(route.split('/')[1]);
   if (route === 'tableau-simple') return vueTableauSimple;
   if (route === 'tableau-donnees') return vueTableauDonnees;
-  if (route === 'form-elements') return vueFormElements;
-  if (route === 'form-layout') return vueFormLayout;
-  if (route === 'profil') return vueProfil;
-  if (route === 'parametres') return vueParametres;
   if (route === 'journal') return vueJournal;
   if (route === 'integrations') return vueIntegrations;
+  if (route === 'reglages') return vueReglages;
+  if (route === 'profil') return vueProfil;
   if (route === 'faq') return vueFaq;
-  if (route === 'etats-vides') return vueEtatsVides;
-  if (route === 'vide') return vueVide;
-  if (route === '404') return vue404;
-  if (route === '500') return vue500;
-  if (route === '503') return vue503;
-  if (route === 'bientot') return vueBientot;
-  if (route === 'maintenance') return vueMaintenance;
-  if (route === 'succes') return vueSucces;
-  if (route.indexOf('composants/') === 0) return () => vueComposant(route.split('/')[1]);
-  if (route === 'connexion') return vueConnexion;
-  if (route === 'mot-de-passe') return vueMotDePasse;
-  if (route === 'double-etape') return vueDoubleEtape;
-  return vue404;
+  return vueIntrouvable;
+}
+/* Une adresse tapée à la main qui ne correspond à rien : on le dit franchement,
+   sans quitter le tableau de bord. */
+function vueIntrouvable() {
+  return hautDePage('Page introuvable', 'Cette adresse ne correspond à aucune page du tableau de bord.',
+    '<a class="btn" href="#/">' + ico('grille', 16) + ' Revenir à la vue d’ensemble</a>', '') +
+    carteSimple('', '', vide('Rien ici', 'Le menu de gauche mène partout ailleurs.'));
 }
 const CACHE_ROUTE = {
-  '': ['overview', 'leads', 'ventes', 'config', 'stats'],
+  '': ['overview', 'leads', 'ventes', 'config', 'stats', 'messages'],
   ventes: ['ventes', 'config'],
   trafic: ['stats'],
   marketing: ['stats', 'leads', 'ventes'],
   clients: ['leads', 'ventes'],
+  messages: ['messages'],
+  'contact-ajout': ['config'],
+  reglages: ['reglages', 'messages'],
   guides: ['config', 'ventes'],
   prix: ['config'],
   commandes: ['ventes'],
   transactions: ['ventes'],
   factures: ['ventes', 'config'],
   calendrier: ['stats', 'ventes'],
+  journal: ['journal'],
   'tableau-simple': ['leads'],
-  'tableau-donnees': ['leads', 'ventes'],
-  'composants/avatars': ['leads']
+  'tableau-donnees': ['leads', 'ventes']
 };
 async function chargerPour(route, force) {
   const besoin = CACHE_ROUTE[route] || (route.indexOf('graphiques/') === 0 ? ['stats', 'leads', 'ventes', 'config'] : null);
@@ -1777,6 +1733,9 @@ async function chargerPour(route, force) {
   if (besoin.indexOf('ventes') !== -1) travaux.push(donnees('ventes', force));
   if (besoin.indexOf('config') !== -1) travaux.push(chargerCatalogue(force));
   if (besoin.indexOf('stats') !== -1) travaux.push(chargerStats(14).then(() => chargerStats(30)));
+  if (besoin.indexOf('messages') !== -1) travaux.push(donnees('messages', force));
+  if (besoin.indexOf('reglages') !== -1) travaux.push(donnees('reglages', force));
+  if (besoin.indexOf('journal') !== -1) travaux.push(donnees('journal', true));
   await Promise.all(travaux);
 }
 let RENDU = 0;
@@ -1808,7 +1767,7 @@ async function rendre(force) {
   corps.focus({ preventScroll: true });
 }
 function apresRendu(route) {
-  if (route === 'parametres') {
+  if (route === 'reglages') {
     const sel = document.getElementById('p-ligne');
     if (sel) sel.value = String(TABLEAUX.donnees ? TABLEAUX.donnees.parPage : 8);
   }
@@ -1887,6 +1846,7 @@ const ACTIONS = {
   },
   rafraichir: async () => {
     ETAT.leads = null; ETAT.ventes = null; ETAT.overview = null; ETAT.stats = {}; ETAT.config = null;
+    ETAT.messages = null; ETAT.reglages = null; ETAT.journal = null;
     await rendre(true);
     dire('Chiffres à jour.', 'ok');
   },
@@ -1987,6 +1947,85 @@ const ACTIONS = {
     ETAT.leads = null; ETAT.ventes = null; ETAT.overview = null;
     await rendre(true);
     dire('Caches vidés, données rechargées.', 'ok');
+  },
+  'ouvrir-message': async (el) => {
+    ETAT.messageOuvert = el.dataset.id;
+    const m = (ETAT.messages || []).find((x) => String(x.id) === String(el.dataset.id));
+    if (m && !m.lu) {
+      await api('messages', { method: 'POST', body: JSON.stringify({ action: 'lire', id: m.id, lu: true }) });
+      m.lu = true;
+    }
+    await rendre(true);
+    /* sur téléphone, la conversation s'ouvre au-dessus de la liste : on l'amène
+       sous les yeux, sinon on croit que le clic n'a rien fait. */
+    const panneau = document.querySelector('.message-panneau');
+    if (panneau && window.innerWidth <= 900) panneau.scrollIntoView({ block: 'start' });
+    const zone = document.getElementById('reponse-texte');
+    if (zone) zone.focus({ preventScroll: true });
+  },
+  'marquer-message': async (el) => {
+    const lu = el.dataset.lu === '1';
+    const r = await api('messages', { method: 'POST', body: JSON.stringify({ action: 'lire', id: el.dataset.id, lu }) });
+    if (r.statut === 200) {
+      await donnees('messages', true);
+      rendre(true);
+      dire(lu ? 'Marqué comme lu.' : 'Marqué comme non lu.', 'ok');
+    } else dire((r.corps && r.corps.error) || 'Impossible de mettre à jour ce message.', 'ko');
+  },
+  'supprimer-message': (el) => dialogue('Supprimer ce message ?', 'Il disparaîtra de la boîte de réception. Cette action ne se défait pas.', [
+    { texte: 'Annuler' },
+    { texte: 'Supprimer', genre: 'rouge', action: async () => {
+      const r = await api('messages', { method: 'POST', body: JSON.stringify({ action: 'supprimer', id: el.dataset.id }) });
+      if (r.statut === 200) {
+        ETAT.messageOuvert = null;
+        await donnees('messages', true);
+        rendre(true);
+        dire('Message supprimé.', 'ok');
+      } else dire((r.corps && r.corps.error) || 'Suppression impossible.', 'ko');
+    } }
+  ]),
+  'repondre-message': async (el) => {
+    const zone = document.getElementById('reponse-texte');
+    const texte = zone ? zone.value.trim() : '';
+    if (texte.length < 2) { dire('Écrivez votre réponse avant de l’envoyer.', 'ko'); if (zone) zone.focus(); return; }
+    const r = await api('messages', { method: 'POST', body: JSON.stringify({ action: 'repondre', id: el.dataset.id, texte }) });
+    if (r.statut !== 200) { dire((r.corps && r.corps.error) || 'La réponse n’est pas partie.', 'ko'); return; }
+    await donnees('messages', true);
+    rendre(true);
+    if (r.corps.envoye) dire('Réponse envoyée par e-mail.', 'ok');
+    else {
+      dire('Réponse enregistrée. Votre messagerie s’ouvre avec le texte prêt.', 'ok');
+      if (r.corps.lienMail) window.open(r.corps.lienMail, '_blank');
+    }
+  },
+  'ajouter-contact': async () => {
+    const v = (id) => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+    const prenom = v('c-prenom') || 'Contact';
+    const email = v('c-email');
+    if (email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) { dire('Cette adresse e-mail ne semble pas valide.', 'ko'); return; }
+    if (!prenom) { dire('Indiquez au moins un prénom.', 'ko'); return; }
+    const r = await api('contacts', { method: 'POST', body: JSON.stringify({
+      prenom, nom: v('c-nom'), email, telephone: v('c-tel'), pays: v('c-pays') || 'CM',
+      produit: v('c-produit') || 'capital', note: v('c-note'),
+    }) });
+    if (r.statut === 200) {
+      ETAT.leads = null; ETAT.overview = null;
+      dire('Contact ajouté à la liste des clients.', 'ok');
+      ['c-prenom', 'c-nom', 'c-email', 'c-tel', 'c-pays', 'c-note'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+      await donnees('leads', true);
+    } else dire((r.corps && r.corps.error) || 'Ajout impossible.', 'ko');
+  },
+  'enregistrer-reglages': async () => {
+    const v = (id) => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+    const accuse = document.getElementById('r-accuse');
+    const r = await api('reglages', { method: 'POST', body: JSON.stringify({
+      nom: v('r-nom'), emailReponse: v('r-email'), signature: v('r-signature'), accuserReception: !!(accuse && accuse.checked),
+    }) });
+    if (r.statut === 200) {
+      ETAT.reglages = r.corps.reglages;
+      rendre(true);
+      dire('Réglages enregistrés.', 'ok');
+    } else dire((r.corps && r.corps.error) || 'Enregistrement impossible.', 'ko');
   },
   'lignes-par-page': (el) => {
     Object.keys(TABLEAUX).forEach((id) => { if (TABLEAUX[id]) TABLEAUX[id].parPage = Number(el.value) || 8; });
@@ -2109,7 +2148,7 @@ function peindreProfil() {
   if (hote.hidden === false) { hote.hidden = true; return; }
   hote.innerHTML = '<h4>Propriétaire — Kheops Set</h4>' +
     '<div class="item" data-route-aller="profil"><div><b>Mon profil</b><p>Session, coordonnées, sécurité</p></div></div>' +
-    '<div class="item" data-route-aller="parametres"><div><b>Paramètres</b><p>Objectif, apparence, données</p></div></div>' +
+    '<div class="item" data-route-aller="reglages"><div><b>Réglages</b><p>Réponses, objectif, apparence</p></div></div>' +
     '<div class="item" data-route-aller="integrations"><div><b>Intégrations</b><p>Redis, Chariow, GA4</p></div></div>' +
     '<div class="pied" data-faire="sortir">Se déconnecter</div>';
   hote.hidden = false;

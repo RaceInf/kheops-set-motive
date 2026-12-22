@@ -16,6 +16,7 @@ const webhook = require('../api/webhook/chariow');
 const admin = require('../api/admin');
 const configPub = require('../api/config');
 const hit = require('../api/hit');
+const contact = require('../api/contact');
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -112,6 +113,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     /* 3ter — mesure maison */
+    if (pathname === '/api/contact' || pathname === '/api/contact/') {
+      return contact(req, res);
+    }
     if (pathname === '/api/hit') {
       const { raw } = await readBody(req, 4096);
       req.body = raw.toString('utf8');

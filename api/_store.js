@@ -209,6 +209,100 @@ async function ajouteVente(vente) {
 }
 
 
+/* ---------- la boîte de réception (formulaire de contact) ---------- */
+
+/* Un message = une clé à lui (kh:message:<id>) + son identifiant dans la liste
+   kh:messages, du plus récent au plus ancien. Pourquoi pas une liste de JSON ?
+   Parce que marquer lu ou répondre obligerait à réécrire toute la liste : deux
+   opérations simultanées (un message qui arrive pendant qu'on en lit un autre)
+   se perdraient. Ici, chaque modification touche une seule clé : rien ne
+   s'écrase, et la suppression est un simple DEL. */
+const MAX_MESSAGES = 500;
+const VIE_MESSAGE = 180 * 24 * 3600; /* six mois, puis la clé s'efface seule */
+
+const cleMessage = (id) => 'kh:message:' + String(id);
+const estJson = (v) => typeof v === 'string' && v.charAt(0) === '{';
+
+async function ajouteMessage(message) {
+  const m = Object.assign({
+    id: 'msg_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    date: new Date().toISOString(),
+    lu: false,
+    reponses: [],
+  }, message);
+  await pipe([
+    ['SET', cleMessage(m.id), JSON.stringify(m)],
+    ['EXPIRE', cleMessage(m.id), VIE_MESSAGE],
+    ['LPUSH', 'kh:messages', String(m.id)],
+    ['LTRIM', 'kh:messages', 0, MAX_MESSAGES - 1],
+    ['INCR', 'kh:compteur:messages'],
+  ]);
+  await ajouteEvenement('message', (m.nom || '—') + ' — ' + (m.sujet || 'sans sujet') + ' (' + (m.email || '') + ')');
+  return m;
+}
+
+async function lireMessages(limite) {
+  const max = Math.max(0, Math.min(MAX_MESSAGES, limite || 200));
+  const refs = await cmd('LRANGE', 'kh:messages', 0, max - 1);
+  const liste = Array.isArray(refs) ? refs : [];
+  if (!liste.length) return [];
+  /* une seule requête pour tous les messages (pipeline) */
+  const aLire = liste.filter((r) => !estJson(r));
+  const lus = aLire.length ? await pipe(aLire.map((id) => ['GET', cleMessage(id)])) : [];
+  const parId = new Map();
+  aLire.forEach((id, i) => {
+    const brut = lus[i] && lus[i].result;
+    if (!brut) return;
+    try { parId.set(String(id), JSON.parse(brut)); } catch (e) { /* clé abîmée : ignorée */ }
+  });
+  return liste.map((r) => {
+    if (estJson(r)) { try { return JSON.parse(r); } catch (e) { return null; } } /* anciens messages */
+    return parId.get(String(r)) || null; /* supprimé (ou expiré) : il disparaît */
+  }).filter(Boolean);
+}
+
+/* transforme un message et n'écrit que sa clé ; renvoie le message à jour */
+async function majMessage(id, transformation) {
+  const brut = await cmd('GET', cleMessage(id));
+  if (!brut) return null;
+  let m = null;
+  try { m = JSON.parse(brut); } catch (e) { return null; }
+  const change = transformation(Object.assign({}, m));
+  if (!change) return null;
+  await pipe([
+    ['SET', cleMessage(id), JSON.stringify(change)],
+    ['EXPIRE', cleMessage(id), VIE_MESSAGE],
+  ]);
+  return change;
+}
+
+async function supprimeMessage(id) {
+  const n = await cmd('DEL', cleMessage(id));
+  return Number(n) > 0;
+}
+
+/* ---------- les réglages du propriétaire (réponse, signature) ---------- */
+const REGLAGES_DEFAUT = { nom: 'Kheops Set', emailReponse: '', signature: '', accuserReception: false };
+
+async function lireReglages() {
+  let brut = null;
+  try { brut = await cmd('GET', 'kh:reglages'); } catch (e) { brut = null; }
+  if (!brut) return Object.assign({}, REGLAGES_DEFAUT);
+  try { return Object.assign({}, REGLAGES_DEFAUT, JSON.parse(brut)); } catch { return Object.assign({}, REGLAGES_DEFAUT); }
+}
+
+async function ecritReglages(reglages) {
+  const avant = await lireReglages();
+  const propre = {
+    nom: String((reglages && reglages.nom) || avant.nom || 'Kheops Set').slice(0, 60),
+    emailReponse: String((reglages && reglages.emailReponse) || avant.emailReponse || '').slice(0, 120),
+    signature: String((reglages && reglages.signature) != null ? reglages.signature : avant.signature || '').slice(0, 400),
+    accuserReception: !!(reglages && reglages.accuserReception != null ? reglages.accuserReception : avant.accuserReception),
+  };
+  await cmd('SET', 'kh:reglages', JSON.stringify(propre));
+  return propre;
+}
+
 async function lireListe(cle, limite) {
   const l = await cmd('LRANGE', cle, 0, Math.max(0, limite - 1));
   return (Array.isArray(l) ? l : []).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
@@ -292,6 +386,12 @@ module.exports = {
   lireConfig,
   ecrireConfig,
   lireVitrine,
+  ajouteMessage,
+  lireMessages,
+  majMessage,
+  supprimeMessage,
+  lireReglages,
+  ecritReglages,
   ajouteLead,
   ajouteVente,
   lireLeads,
