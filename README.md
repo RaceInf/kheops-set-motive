@@ -1606,7 +1606,7 @@ compteur maison est un complément à GA4, il ne le remplace pas et ne le retard
 - Comparaison en temps constant, **5 essais par quart d'heure et par IP**, puis fermeture temporaire.
 - Le stockage est **Redis Upstash** (intégration Vercel : `UPSTASH_REDIS_REST_URL`/`_TOKEN`, ou `KV_REST_API_*`, injectées seules). Le bandeau du tableau de bord affiche « stockage connecté » ou « stockage non branché ». Sans base, **publier un prix est refusé** (409) avec le mode d'emploi à l'écran : mieux vaut un refus clair qu'un prix qui s'évapore au redémarrage. Les prix livrés avec le site restent affichés en attendant.
 
-**Contrôles** : `check-admin.js` **44 contrôles** (base Redis simulée, aucun octet vers Internet) — la porte (mot de passe, verrouillage, cookie), la publication d'un prix et d'une promotion, l'effet réel sur `/api/config`, le prix barré à **1440 px et 390 px**, les paniers identiques à Chariow, les visites, les ventes ; `check-dist.js` **26 contrôles** (dont « le tableau de bord est servi sur `/admin` », « les paniers sont fermés sans mot de passe »). `?v=95`.
+**Contrôles** : `check-admin.js` **44 contrôles** (base Redis simulée, aucun octet vers Internet) — la porte (mot de passe, verrouillage, cookie), la publication d'un prix et d'une promotion, l'effet réel sur `/api/config`, le prix barré à **1440 px et 390 px**, les paniers identiques à Chariow, les visites, les ventes ; `check-dist.js` **26 contrôles** (dont « le tableau de bord est servi sur `/admin` », « les paniers sont fermés sans mot de passe »). `?v=96`.
 
 ## v94 — Le tableau de bord refait comme le démo TailAdmin (58 pages, tout fonctionnel)
 
@@ -1767,14 +1767,14 @@ ce qu'il faut corriger.
 
 ### 6. Contrôles
 
-`check-mail.js` — **33 contrôles** avec une fausse API Resend (aucun e-mail ne
-sort) : l'alerte part au bon destinataire avec `Reply-To` sur le visiteur et le
+`check-mail.js` — **47 contrôles** avec une fausse API Resend et une fausse API
+Brevo (aucun e-mail ne sort) : l'alerte part au bon destinataire avec `Reply-To` sur le visiteur et le
 texte complet, la réponse du tableau de bord part au visiteur avec `Re : …` et
 passe le message à « répondu », l'accusé n'est envoyé que s'il est activé, un
 refus de Resend laisse le message en boîte avec une explication en français et
 la réponse en « à envoyer », une clé refusée renvoie vers `RESEND_API_KEY`.
 
-`check-dashboard.js` — **124 contrôles**, dont le parcours complet du message :
+`check-dashboard.js` — **142 contrôles**, dont le parcours complet du message :
 le vrai formulaire du site est rempli dans un navigateur, le visiteur voit
 « Message reçu », le message apparaît **non lu** dans la boîte et dans le
 compteur du menu, l'ouvrir le marque lu (vérifié côté serveur), une réponse vide
@@ -1784,4 +1784,72 @@ les réglages enregistrés laissent une trace dans le journal, un contact ajout�
 la main rejoint `Clients` et l'export CSV, et une adresse inconnue affiche
 « Page introuvable » au lieu d'une page blanche.
 
-`bash verify.sh` → **Livrable OK**, `?v=95`.
+`bash verify.sh` → **Livrable OK**, `?v=96`.
+
+## v96 — la réponse atteint le visiteur, les animations, et les trois écrans
+
+### 1. Le bug : « non envoyé (copié dans votre messagerie) »
+
+Le tableau de bord répondait bien, mais le visiteur ne recevait rien. La cause
+n'était pas dans le bouton : **Resend, sans domaine vérifié, n'écrit qu'à
+l'adresse du compte Resend** — le refus est un `403` que le code prenait pour
+une clé invalide. Trois changements :
+
+1. `api/_mail.js` accepte **deux fournisseurs** : Brevo dès que `BREVO_API_KEY`
+   est posée (`POST /v3/smtp/email`, en-tête `api-key`), sinon Resend
+   (`MAIL_PROVIDER` force l'un ou l'autre, `BREVO_API_URL` / `MAIL_API_URL`
+   restent surchargeables pour les tests).
+2. `peutEcrireAuxVisiteurs()` dit la vérité au tableau de bord : avec Brevo et
+   une adresse d'expéditeur validée, **oui** ; avec Resend seul, **non**. Le
+   bandeau des Réglages et la page Messages expliquent alors quoi faire, en
+   français, avec le chemin exact (Brevo → *Senders & Domains* → clé API →
+   `BREVO_API_KEY` → redéploiement).
+3. `explique()` traduit chaque refus dans l'ordre où il doit l'être — « testing
+   emails » avant le code HTTP, puisque Resend répond `403` dans les deux cas.
+
+`tools/fake-brevo.js` rejoue l'API Brevo hors ligne : `check-mail.js` vérifie que
+**le visiteur reçoit la réponse** — `to` = son adresse, objet `Re : …`, texte
+transmis, statut `répondu`, accusé de réception, refus « Sender not valid »
+traduit, et repli `mailto:` quand rien n'est branché (**47 contrôles**).
+
+### 2. Les animations du démo TailAdmin
+
+Tout est en CSS, rien n'est chargé de l'extérieur, et chaque rendu les rejoue :
+
+- les cartes et les chiffres **entrent en fondu montant**, décalées de 50 ms ;
+- les grands chiffres **se comptent** de 0 à leur valeur (520 ms, JS) ;
+- les courbes **se tracent** du premier au dernier point (`getTotalLength()` →
+  `stroke-dashoffset`), l'aire apparaît ensuite, les points « pocent » ;
+- les barres **poussent du sol**, l'une après l'autre (40 ms d'écart) ;
+- les jauges **se remplissent**, les anneaux apparaissent en zoom ;
+- les lignes de tableau **arrivent en cascade**, le survol les éclaire ;
+- le menu latéral glisse sous le doigt, les boutons s'enfoncent au clic, les
+  tiroirs, fenêtres et notifications ont leur entrée ;
+- un réglage **« Animations »** dans *Réglages → Apparence* les coupe pour de
+  bon (mémorisé, `data-anim="non"`), et `prefers-reduced-motion` est respecté.
+
+### 3. Le responsive, sur les trois écrans
+
+| Largeur | Ce qui change |
+|---|---|
+| ≥ 1281 px | barre latérale 248 px, quatre cartes par ligne |
+| 1025–1280 px | barre latérale 218 px |
+| 641–1024 px | deux cartes par ligne, tableaux **denses** (les six colonnes tiennent), en-têtes repliés |
+| ≤ 760 px | marges resserrées, boutons pleine largeur, recherche et menus adaptés |
+| ≤ 640 px | **chaque ligne de tableau devient une fiche étiquetée** (`data-col`), listes lisibles au pouce |
+| ≤ 420 px | titres et chiffres réduits, actions empilées |
+
+Corrigé au passage : cartes de graphique qui s'étiraient à la hauteur de leur
+voisine, grands chiffres qui ne s'alignaient plus d'une carte à l'autre, badge
+de tendance qui passait à la ligne, étiquettes d'axe qui débordaient.
+
+### 4. Contrôles
+
+| Porte | Résultat |
+|---|---|
+| `check-mail.js` | **47** ✓ (dont « LE VISITEUR REÇOIT LA RÉPONSE ») |
+| `check-dashboard.js` | **142** ✓ (animations, bascule, tablette 834 px, fiches à 390 px) |
+| `audit-resp.js` | 6 largeurs × 10 pages : **aucun débordement** |
+| `bash verify.sh` | **Livrable OK** — quinze portes |
+| `captures-v96.js` | 22 images : 1440 px, 834 px, 390 px |
+

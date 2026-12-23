@@ -507,6 +507,168 @@ const ROUTES = [
     ok(erreursMobile.length === 0, 'aucune erreur JavaScript sur téléphone', erreursMobile.slice(0, 2).join(' | '));
     await mobile.close();
 
+    /* ================= 9 bis. les animations (v96) ================= */
+    await page.goto(B + '/admin#/', { waitUntil: 'load' });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('.metrique', { timeout: 8000 });
+    await page.waitForTimeout(900);
+
+    ok(await page.evaluate(() => document.documentElement.getAttribute('data-anim')) === 'oui',
+      'les animations sont actives au premier chargement');
+
+    const mouv = await page.evaluate(() => {
+      const carte = document.querySelector('.metrique');
+      const bouton = document.querySelector('.btn');
+      const style = getComputedStyle(carte);
+      let reduit = false;
+      try { reduit = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+      return {
+        nom: style.animationName,
+        duree: parseFloat(style.animationDuration) || 0,
+        survol: getComputedStyle(carte).transitionProperty,
+        bouton: getComputedStyle(bouton).transitionProperty,
+        reduit,
+      };
+    });
+    ok(mouv.nom === 'kh-monte' && mouv.duree > 0 && !mouv.reduit,
+      'une carte entre en fondu au chargement', JSON.stringify(mouv));
+    ok(/transform/.test(mouv.survol) && /transform/.test(mouv.bouton),
+      'les cartes et les boutons répondent au survol et au clic');
+
+    const chiffre = await page.evaluate(() => {
+      const el = document.querySelector('.metrique .valeur');
+      return { pris: el.dataset.compteFait || '', texte: el.textContent.trim(), valeur: ETAT && ETAT.stats && ETAT.stats[1] ? ETAT.stats[1].vues : null };
+    });
+    ok(chiffre.pris === '1' && /^[0-9]/.test(chiffre.texte),
+      'le grand chiffre est compté jusqu’à sa valeur', JSON.stringify(chiffre));
+
+    /* la courbe : elle connaît sa longueur, donc le tracé part du début */
+    await page.goto(B + '/admin#/graphiques/courbe', { waitUntil: 'load' });
+    await page.waitForTimeout(700);
+    const courbe = await page.evaluate(() => {
+      const trace = document.querySelector('.graphique .serie');
+      if (!trace) return null;
+      return {
+        mesure: Number(trace.style.getPropertyValue('--long')) || 0,
+        reelle: Math.round(trace.getTotalLength()),
+        nom: getComputedStyle(trace).animationName,
+        dash: getComputedStyle(trace).strokeDasharray,
+      };
+    });
+    ok(courbe && courbe.mesure > 100 && Math.abs(courbe.mesure - courbe.reelle) < 24 && courbe.nom === 'kh-trace',
+      'la courbe se trace du premier au dernier point', JSON.stringify(courbe));
+
+    /* les barres poussent du sol, les jauges se remplissent */
+    await page.goto(B + '/admin#/graphiques/barres', { waitUntil: 'load' });
+    await page.waitForTimeout(600);
+    const barres = await page.evaluate(() => {
+      const b = document.querySelector('.barres .b');
+      if (!b) return null;
+      const s = getComputedStyle(b);
+      /* « bottom » se calcule en pixels : l'origine doit tomber sur le bas de la barre */
+      const origine = parseFloat(String(s.transformOrigin).split(' ')[1]) || 0;
+      return {
+        nom: s.animationName,
+        bas: Math.abs(origine - b.getBoundingClientRect().height) < 2.5,
+        origine: s.transformOrigin,
+        hauteur: Math.round(b.getBoundingClientRect().height),
+        secondes: parseFloat(s.animationDelay) || 0,
+      };
+    });
+    ok(barres && barres.nom === 'kh-pousse' && barres.bas && barres.secondes > 0,
+      'les barres poussent du sol, l’une après l’autre', JSON.stringify(barres));
+
+    await page.goto(B + '/admin#/reglages', { waitUntil: 'load' });
+    await page.waitForTimeout(600);
+    ok(await page.locator('[data-anim-bascule]').count() === 1,
+      'la bascule « Animations » existe dans Réglages');
+    await page.evaluate(() => {
+      const c = document.querySelector('[data-anim-bascule]');
+      c.checked = false;
+      c.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.waitForTimeout(300);
+    const coupe = await page.evaluate(() => ({
+      attr: document.documentElement.getAttribute('data-anim'),
+      memoire: (() => { try { return localStorage.getItem('kh_anim'); } catch (e) { return null; } })(),
+      carte: getComputedStyle(document.querySelector('.carte')).animationName,
+    }));
+    ok(coupe.attr === 'non' && coupe.memoire === 'non' && coupe.carte === 'none',
+      'la bascule coupe vraiment les animations et s’en souvient', JSON.stringify(coupe));
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(500);
+    ok(await page.evaluate(() => document.documentElement.getAttribute('data-anim')) === 'non',
+      'après rechargement, les animations restent coupées');
+    await page.goto(B + '/admin#/reglages', { waitUntil: 'load' });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => {
+      const c = document.querySelector('[data-anim-bascule]');
+      c.checked = true;
+      c.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => document.documentElement.getAttribute('data-anim')) === 'oui',
+      'et la bascule les rallume');
+
+    /* ================= 9 ter. la tablette (v96) ================= */
+    const tablette = await navigateur.newContext({ viewport: { width: 834, height: 1112 }, deviceScaleFactor: 1 });
+    const pt = await tablette.newPage();
+    const erreursTablette = [];
+    pt.on('pageerror', (e) => erreursTablette.push(e.message));
+    await pt.route('**://*.googletagmanager.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+    await pt.route('**://*.google-analytics.com/**', (r) => r.fulfill({ status: 204, body: '' }));
+    await pt.goto(B + '/admin', { waitUntil: 'load' });
+    await pt.waitForSelector('#porte-mdp');
+    await pt.fill('#porte-mdp', MOT);
+    await pt.evaluate(() => document.querySelector('[data-faire="entrer"]').click());
+    await pt.waitForSelector('.menu .lien');
+    for (const route of ['', 'clients', 'tableau-donnees', 'reglages', 'prix']) {
+      await pt.goto(B + '/admin#/' + route, { waitUntil: 'load' });
+      await pt.waitForTimeout(340);
+      const info = await pt.evaluate(() => ({
+        debordement: document.documentElement.scrollWidth - innerWidth,
+        titre: !!document.querySelector('#vue h1, #vue .marque-page .gros'),
+        texte: (document.querySelector('#vue') || {}).textContent.trim().length,
+        tableauEntier: (() => {
+          const t = document.querySelector('.tableau table');
+          if (!t) return true;
+          return t.getBoundingClientRect().width <= innerWidth - 20;
+        })(),
+      }));
+      ok(info.debordement <= 1 && info.titre && info.texte > 60 && info.tableauEntier,
+        'tablette : « ' + (route || 'vue d’ensemble') + ' » tient, tableau compris', JSON.stringify(info));
+    }
+    /* sur téléphone, un tableau devient une pile de fiches lisibles */
+    const mp2 = await navigateur.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const pm = await mp2.newPage();
+    await pm.route('**://*.googletagmanager.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+    await pm.route('**://*.google-analytics.com/**', (r) => r.fulfill({ status: 204, body: '' }));
+    await pm.goto(B + '/admin', { waitUntil: 'load' });
+    await pm.waitForSelector('#porte-mdp');
+    await pm.fill('#porte-mdp', MOT);
+    await pm.evaluate(() => document.querySelector('[data-faire="entrer"]').click());
+    await pm.waitForSelector('.menu .lien');
+    await pm.goto(B + '/admin#/clients', { waitUntil: 'load' });
+    await pm.waitForTimeout(700);
+    const fiches = await pm.evaluate(() => {
+      const ligne = document.querySelector('.tableau tbody tr');
+      const cellule = ligne ? ligne.querySelector('td') : null;
+      const tete = document.querySelector('.tableau thead');
+      return {
+        cellule: cellule ? getComputedStyle(cellule).display : null,
+        etiquette: cellule ? getComputedStyle(cellule, '::before').content : null,
+        tete: tete ? getComputedStyle(tete).position : null,
+        largeur: ligne ? Math.round(ligne.getBoundingClientRect().width) : 0,
+      };
+    });
+    ok(fiches.cellule === 'flex' && /PERSONNE|RÉF|RÉFÉRENCE/i.test(fiches.etiquette || '') && fiches.tete === 'absolute',
+      'téléphone : chaque ligne de tableau devient une fiche étiquetée', JSON.stringify(fiches));
+    ok(fiches.largeur > 0 && fiches.largeur <= 390,
+      'téléphone : la fiche tient dans l’écran', String(fiches.largeur));
+    ok(erreursTablette.length === 0, 'aucune erreur JavaScript sur tablette', erreursTablette.slice(0, 2).join(' | '));
+    await mp2.close();
+    await tablette.close();
+
     /* ================= 10. sortir ================= */
     await page.goto(B + '/admin#/profil', { waitUntil: 'load' });
     await page.waitForTimeout(500);

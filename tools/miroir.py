@@ -16,6 +16,7 @@ dst = pathlib.Path('/home/user/deploy-repo')
 _TEXTES = ['admin.html', 'index.html', 'style.css', 'vercel.json',
            'chariow.config.js', 'README.md', 'TABLEAU-DE-BORD.md', 'AGENTS.md',
            'CHARIOW.md', 'COMPTE-RENDU-v94.md', 'COMPTE-RENDU-v95.md',
+           'COMPTE-RENDU-v96.md',
            'build.py', 'build-deploy.py', 'verify.sh',
            'build-admin.py', 'check.js', 'check-top.js', 'check-frame.js',
            'check-pay.js', 'check-analytics.js', 'check-form.js',

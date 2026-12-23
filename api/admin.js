@@ -284,7 +284,9 @@ module.exports = async function admin(req, res) {
         email: mail.configure() ? 'configuré' : 'absent',
         destinataire: mail.DESTINATAIRE(),
         expediteur: mail.EXPEDITEUR(),
-        domaineVerifie: !/resend\.dev/i.test(mail.EXPEDITEUR()),
+        fournisseur: mail.fournisseur(),
+        peutEcrireAuxVisiteurs: mail.peutEcrireAuxVisiteurs(),
+        domaineVerifie: mail.peutEcrireAuxVisiteurs(),
       });
     }
     if (methode === 'POST' || methode === 'PUT') {
@@ -355,7 +357,9 @@ module.exports = async function admin(req, res) {
         email: mail.configure() ? 'configuré' : 'absent',
         destinataire: mail.DESTINATAIRE(),
         expediteur: mail.EXPEDITEUR(),
-        domaineVerifie: !/resend\.dev/i.test(mail.EXPEDITEUR()),
+        fournisseur: mail.fournisseur(),
+        peutEcrireAuxVisiteurs: mail.peutEcrireAuxVisiteurs(),
+        domaineVerifie: mail.peutEcrireAuxVisiteurs(),
         tableau: mail.TABLEAU(),
         stockage: store.disponible() ? 'redis' : 'memoire',
       });
