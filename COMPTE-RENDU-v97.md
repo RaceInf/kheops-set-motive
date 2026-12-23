@@ -109,6 +109,28 @@ verrouillent votre capture :
 
 ---
 
+## 5. En ligne, vérifié sur vos vraies données
+
+La v97 est **déployée** (`d21ae41`, build Vercel READY). Sur la production, avec
+les vraies ventes de votre boutique :
+
+| Contrôle en production | Résultat |
+|---|---|
+| `check-live.js` | **26 ✓** |
+| débordement horizontal, page Ventes | **0 px** en 1440, 390 clair et 390 sombre |
+| valeurs hors de leur cadre | **aucune** |
+| statuts en anglais restants (`abandoned`, `paid`…) | **aucun** |
+| statuts en français affichés | Abandonnée, Payée, En attente, Remboursée |
+| téléphones lisibles | oui |
+| erreurs JavaScript | aucune |
+
+Captures prises sur la production : `captures-v97/PROD-1440-light-ventes.png`,
+`PROD-390-light-ventes.png`, `PROD-390-dark-ventes.png`. Vous y retrouvez vos
+propres lignes — « Awa Diallo · 21 déc. · **8 fois** · panier vide ·
+Abandonnée » — au lieu des trois lignes coupées d'avant.
+
+---
+
 ## Ce qui reste
 
 La **clé Brevo** (`BREVO_API_KEY`) : sans elle, la réponse au visiteur reste en
