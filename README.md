@@ -1606,7 +1606,7 @@ compteur maison est un complément à GA4, il ne le remplace pas et ne le retard
 - Comparaison en temps constant, **5 essais par quart d'heure et par IP**, puis fermeture temporaire.
 - Le stockage est **Redis Upstash** (intégration Vercel : `UPSTASH_REDIS_REST_URL`/`_TOKEN`, ou `KV_REST_API_*`, injectées seules). Le bandeau du tableau de bord affiche « stockage connecté » ou « stockage non branché ». Sans base, **publier un prix est refusé** (409) avec le mode d'emploi à l'écran : mieux vaut un refus clair qu'un prix qui s'évapore au redémarrage. Les prix livrés avec le site restent affichés en attendant.
 
-**Contrôles** : `check-admin.js` **44 contrôles** (base Redis simulée, aucun octet vers Internet) — la porte (mot de passe, verrouillage, cookie), la publication d'un prix et d'une promotion, l'effet réel sur `/api/config`, le prix barré à **1440 px et 390 px**, les paniers identiques à Chariow, les visites, les ventes ; `check-dist.js` **26 contrôles** (dont « le tableau de bord est servi sur `/admin` », « les paniers sont fermés sans mot de passe »). `?v=96`.
+**Contrôles** : `check-admin.js` **44 contrôles** (base Redis simulée, aucun octet vers Internet) — la porte (mot de passe, verrouillage, cookie), la publication d'un prix et d'une promotion, l'effet réel sur `/api/config`, le prix barré à **1440 px et 390 px**, les paniers identiques à Chariow, les visites, les ventes ; `check-dist.js` **26 contrôles** (dont « le tableau de bord est servi sur `/admin` », « les paniers sont fermés sans mot de passe »). `?v=97`.
 
 ## v94 — Le tableau de bord refait comme le démo TailAdmin (58 pages, tout fonctionnel)
 
@@ -1774,7 +1774,7 @@ passe le message à « répondu », l'accusé n'est envoyé que s'il est activé
 refus de Resend laisse le message en boîte avec une explication en français et
 la réponse en « à envoyer », une clé refusée renvoie vers `RESEND_API_KEY`.
 
-`check-dashboard.js` — **142 contrôles**, dont le parcours complet du message :
+`check-dashboard.js` — **149 contrôles**, dont le parcours complet du message :
 le vrai formulaire du site est rempli dans un navigateur, le visiteur voit
 « Message reçu », le message apparaît **non lu** dans la boîte et dans le
 compteur du menu, l'ouvrir le marque lu (vérifié côté serveur), une réponse vide
@@ -1784,7 +1784,7 @@ les réglages enregistrés laissent une trace dans le journal, un contact ajout�
 la main rejoint `Clients` et l'export CSV, et une adresse inconnue affiche
 « Page introuvable » au lieu d'une page blanche.
 
-`bash verify.sh` → **Livrable OK**, `?v=96`.
+`bash verify.sh` → **Livrable OK**, `?v=97`.
 
 ## v96 — la réponse atteint le visiteur, les animations, et les trois écrans
 
@@ -1852,4 +1852,64 @@ de tendance qui passait à la ligne, étiquettes d'axe qui débordaient.
 | `audit-resp.js` | 6 largeurs × 10 pages : **aucun débordement** |
 | `bash verify.sh` | **Livrable OK** — quinze portes |
 | `captures-v96.js` | 22 images : 1440 px, 834 px, 390 px |
+
+## v97 — la refonte visuelle, et les valeurs qui débordaient
+
+Vous avez photographié une fiche de la page Ventes : les montants sortaient du
+cadre, les téléphones touchaient le bord, et le statut s'affichait
+`abandoned` en vert. Trois causes, trois corrections.
+
+### 1. Ce qui débordait, et pourquoi
+
+| Ce qu'on voyait | La cause | La correction |
+|---|---|---|
+| `237654172703` collé au bord, coupé | la valeur et son étiquette se partageaient une ligne, sans `min-width:0` : le texte ne pouvait pas se replier | chaque champ est une **étiquette au-dessus de sa valeur** ; plus rien ne peut sortir du cadre (`overflow-wrap:anywhere`) |
+| `abandoned`, `paid` en vert | la colonne affichait le statut brut de la boutique, avec la couleur « succès » | `etatDeVente()` traduit : **Abandonnée** (orange), **En attente**, **Payée** (vert), **Remboursée** (bleu), **Échouée** (rouge) |
+| `0 XAF` | un panier abandonné n'a pas de montant | « **panier vide** », ou « **gratuit** » s'il est payé — jamais un faux zéro |
+| `237654172703` d'un seul tenant | le téléphone brut de Chariow | `telephoneDit()` : **+237 654 17 27 03**, **07 12 34 56 78**, **77 123 45 67** |
+| trois fois la même ligne | trois tentatives du même visiteur | `regroupeVentes()` : une ligne, la dernière date, et « **· 3 fois** » |
+| les textes touchaient les bords | la carte du tableau n'avait aucun rembourrage en mode fiche | rembourrage de 16 px, cartes de 14 px de rayon, 12 px entre les lignes |
+
+### 2. La refonte visuelle
+
+Une couche à part (`tools/admin/01b-refonte.css`), qui ne renomme aucune classe
+du noyau : elle redessine.
+
+- **Réglages** : échelle d'espacement, rayons (18/12/10), ombres douces en deux
+  niveaux, gris neutres, anneau de focus doré, chiffres en `tabular-nums`.
+- **Coquille** : menu 268 px, lien actif avec barre dorée et fond ambré,
+  en-tête opaque de 68 px, recherche qui respire (icône, raccourci `/`).
+- **Briques** : cartes 22 px de rembourrage, titres 15,5 px, grands chiffres
+  29 px, boutons 40 px, badges 8 px de rayon.
+- **Tableaux** : en-têtes transparents en petites capitales grises, lignes de
+  54 px, survol ambré, montants insécables, titres longs coupés proprement
+  avec le texte complet au survol.
+- **Graphiques** : courbe **lissée** (Bézier, bornée au cadre pour ne plus
+  plonger sous zéro), aire en dégradé, grille pointillée, barres arrondies et
+  dégradées, jauges animées.
+- **Téléphone et petite tablette (≤ 800 px)** : chaque ligne de tableau devient
+  une **fiche** à deux colonnes de champs courts ; les textes longs prennent
+  toute la largeur. Les graphiques à douze mois gardent leurs étiquettes une
+  ligne sur deux, alignées sous leur barre.
+
+### 3. Contrôles
+
+`check-dashboard.js` passe de 142 à **149 contrôles**. Les sept nouveaux
+verrouillent exactement la capture que vous avez envoyée, avec une **fausse
+boutique Chariow** (`tools/fake-chariow.js`) qui renvoie les données les plus
+ingrates : titres de 80 caractères, téléphones non formatés, statuts anglais,
+montants à zéro, trois fois la même tentative.
+
+| Contrôle | Résultat |
+|---|---|
+| le tableau Chariow est là | ✓ |
+| **aucune valeur ne sort de son cadre**, même avec un titre très long | ✓ |
+| les statuts sont dits en français | ✓ |
+| les téléphones sont lisibles | ✓ |
+| un montant à zéro est expliqué, jamais « 0 XAF » | ✓ |
+| trois tentatives du même visiteur sont regroupées | ✓ |
+| aucune erreur JavaScript sur la page Ventes | ✓ |
+
+`audit-resp.js` repasse 6 largeurs × 10 pages : **aucun débordement**.
+`bash verify.sh` → **Livrable OK**, quinze portes, `?v=97`.
 

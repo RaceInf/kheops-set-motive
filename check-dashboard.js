@@ -15,6 +15,7 @@ const os = require('os');
 const fs = require('fs');
 const { chromium } = require('playwright');
 const fakeRedis = require('./tools/fake-redis');
+const fakeChariow = require('./tools/fake-chariow');
 
 const MOT = 'kheops-dashboard-test';
 const PORT = 4198;
@@ -38,6 +39,11 @@ const ROUTES = [
 (async () => {
   const base = fakeRedis();
   await base.ecoute();
+  /* une fausse boutique : des titres longs, des statuts en anglais, des
+     téléphones d'un seul tenant, des paniers à zéro — exactement ce qui
+     débordait des cadres avant la refonte. */
+  const boutique = fakeChariow();
+  await boutique.ecoute();
   const journal = path.join(os.tmpdir(), 'kheops-dash-' + Date.now());
   const srv = spawn(process.execPath, [path.join(__dirname, 'tools/server.js')], {
     env: Object.assign({}, process.env, {
@@ -46,7 +52,11 @@ const ROUTES = [
       KV_REST_API_TOKEN: 'jeton-de-test',
       ADMIN_PASSWORD: MOT,
       CHARIOW_WEBHOOK_SECRET: 'whsec_dashboard_test',
-      CHARIOW_API_KEY: '',
+      CHARIOW_API_KEY: 'cle_de_controle',
+      CHARIOW_API_BASE: boutique.url(),
+      CHARIOW_PRODUCT_CAPITAL: 'prd_09id6x',
+      CHARIOW_PRODUCT_CODE: 'prd_9d45hw',
+      CHARIOW_PRODUCT_PROTOCOLE: 'prd_9ss1pe',
       CHARIOW_LOG_DIR: journal,
     }),
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -661,13 +671,64 @@ const ROUTES = [
         largeur: ligne ? Math.round(ligne.getBoundingClientRect().width) : 0,
       };
     });
-    ok(fiches.cellule === 'flex' && /PERSONNE|RÉF|RÉFÉRENCE/i.test(fiches.etiquette || '') && fiches.tete === 'absolute',
+    ok((fiches.cellule === 'grid' || fiches.cellule === 'flex') && /PERSONNE|RÉF|RÉFÉRENCE/i.test(fiches.etiquette || '') && fiches.tete === 'absolute',
       'téléphone : chaque ligne de tableau devient une fiche étiquetée', JSON.stringify(fiches));
     ok(fiches.largeur > 0 && fiches.largeur <= 390,
       'téléphone : la fiche tient dans l’écran', String(fiches.largeur));
     ok(erreursTablette.length === 0, 'aucune erreur JavaScript sur tablette', erreursTablette.slice(0, 2).join(' | '));
     await mp2.close();
     await tablette.close();
+
+    /* ================= 9 quater. les valeurs ingrates de la boutique ================= */
+    /* c'est la page qui a été photographiée par l'utilisateur : statuts en
+       anglais, téléphones d'un seul tenant, montants à zéro, textes longs.
+       Rien ne doit sortir de son cadre, et tout doit être lisible. */
+    const val = await navigateur.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const pv = await val.newPage();
+    const erreursVentes = [];
+    pv.on('pageerror', (e) => erreursVentes.push(e.message));
+    await pv.route('**://*.googletagmanager.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+    await pv.route('**://*.google-analytics.com/**', (r) => r.fulfill({ status: 204, body: '' }));
+    await pv.goto(B + '/admin', { waitUntil: 'load' });
+    await pv.waitForSelector('#porte-mdp');
+    await pv.fill('#porte-mdp', MOT);
+    await pv.evaluate(() => document.querySelector('[data-faire="entrer"]').click());
+    await pv.waitForSelector('.menu .lien');
+    await pv.goto(B + '/admin#/ventes', { waitUntil: 'load' });
+    await pv.waitForTimeout(1600);
+    const ingrat = await pv.evaluate(() => {
+      const tableaux = Array.from(document.querySelectorAll('.tableau'));
+      const chariow = tableaux.find((t) => /Chariow/i.test((t.closest('.carte') || {}).textContent || ''));
+      const txt = chariow ? chariow.textContent : '';
+      const deborde = [];
+      document.querySelectorAll('.tableau td').forEach((td) => {
+        if (td.scrollWidth > td.clientWidth + 1) deborde.push(td.textContent.trim().slice(0, 24));
+        const r = td.getBoundingClientRect();
+        Array.from(td.querySelectorAll('*')).forEach((el) => {
+          if (el.getBoundingClientRect().right > r.right + 1.5) deborde.push('enfant : ' + el.textContent.trim().slice(0, 20));
+        });
+      });
+      return {
+        present: !!chariow,
+        texte: txt.slice(0, 400),
+        deborde: deborde.slice(0, 4),
+        page: document.documentElement.scrollWidth - innerWidth,
+        lignes: chariow ? chariow.querySelectorAll('tbody tr').length : 0,
+      };
+    });
+    ok(ingrat.present && ingrat.lignes >= 4, 'téléphone : le tableau Chariow est bien là', JSON.stringify({ lignes: ingrat.lignes }));
+    ok(ingrat.deborde.length === 0 && ingrat.page <= 1,
+      'téléphone : aucune valeur ne sort de son cadre, même avec un titre de guide très long', JSON.stringify(ingrat.deborde));
+    ok(/Abandonnée/.test(ingrat.texte) && !/abandoned/.test(ingrat.texte),
+      'les statuts de la boutique sont dits en français', ingrat.texte.slice(0, 80));
+    ok(/\+\d{3} /.test(ingrat.texte),
+      'les téléphones sont lisibles (+237 654 17 27 03, pas 237654172703)');
+    ok(/panier vide|gratuit/.test(ingrat.texte) && !/0 XAF/.test(ingrat.texte),
+      'un montant à zéro est expliqué, pas affiché « 0 XAF »');
+    ok(/3 fois/.test(ingrat.texte),
+      'trois tentatives du même visiteur sont regroupées', ingrat.texte.slice(0, 60));
+    ok(erreursVentes.length === 0, 'aucune erreur JavaScript sur la page Ventes', erreursVentes.slice(0, 2).join(' | '));
+    await val.close();
 
     /* ================= 10. sortir ================= */
     await page.goto(B + '/admin#/profil', { waitUntil: 'load' });
@@ -687,6 +748,7 @@ const ROUTES = [
     await navigateur.close();
     srv.kill();
     base.ferme();
+    boutique.ferme();
     try { fs.rmSync(journal, { recursive: true, force: true }); } catch (e) {}
   }
 

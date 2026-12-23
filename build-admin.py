@@ -25,6 +25,10 @@ for nom in parts:
     f = root / 'tools' / 'admin' / nom
     assert f.exists(), f
     morceaux.append(f.read_text(encoding='utf-8'))
+# la refonte visuelle est une feuille à part : elle se glisse avant </style>
+refonte = root / 'tools' / 'admin' / '01b-refonte.css'
+if refonte.exists() and '</style>' in morceaux[0]:
+    morceaux[0] = morceaux[0].replace('</style>', refonte.read_text(encoding='utf-8') + '</style>', 1)
 sortie = root / 'admin.html'
 sortie.write_text(''.join(morceaux), encoding='utf-8')
 print(f'admin.html : {len(sortie.read_text(encoding="utf-8")) // 1024} Ko, {len(parts)} morceaux')
