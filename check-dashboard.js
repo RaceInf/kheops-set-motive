@@ -728,7 +728,64 @@ const ROUTES = [
     ok(/3 fois/.test(ingrat.texte),
       'trois tentatives du même visiteur sont regroupées', ingrat.texte.slice(0, 60));
     ok(erreursVentes.length === 0, 'aucune erreur JavaScript sur la page Ventes', erreursVentes.slice(0, 2).join(' | '));
+
+    /* ===== 9 bis. les règles de lisibilité d'un tableau de bord ===== */
+    const regles = await pv.evaluate(() => {
+      const lum = (c) => { const v = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const rgb = (s) => s.match(/\d+/g).slice(0, 3).map(Number);
+      const contraste = (a, b) => { const x = lum(rgb(a)), y = lum(rgb(b)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const carte = document.querySelector('.carte');
+      const th = document.querySelector('.tableau th');
+      const p = document.querySelector('.haut p') || document.querySelector('.libelle');
+      const mesure = () => ({
+        etiquette: contraste(th ? getComputedStyle(th).color : '#000', carte ? getComputedStyle(carte).backgroundColor : '#fff'),
+        texte: contraste(p ? getComputedStyle(p).color : '#000', carte ? getComputedStyle(carte).backgroundColor : '#fff'),
+      });
+      const clair = mesure();
+      const avant = document.documentElement.getAttribute('data-theme');
+      document.documentElement.setAttribute('data-theme', 'dark');
+      const sombre = mesure();
+      if (avant) document.documentElement.setAttribute('data-theme', avant); else document.documentElement.removeAttribute('data-theme');
+      return {
+        compact: montantCourt(1234567, 'XAF'),
+        petite: montantCourt(3995, 'XAF'),
+        clair, sombre,
+        attente: esquisseDePage(),
+      };
+    });
+    ok(/1,2 M/.test(regles.compact) && /1[\s\u00a0\u202f]234[\s\u00a0\u202f]567/.test(regles.compact),
+      'un grand montant est compact — « 1,2 M FCFA » — et sa valeur exacte reste au survol', regles.compact.slice(0, 90));
+    ok(/3[\s\u00a0\u202f]995/.test(regles.petite) && /FCFA/.test(regles.petite), 'un petit montant reste exact — « 3 995 FCFA »', regles.petite.slice(0, 40));
+    ok(regles.clair.etiquette >= 4.5 && regles.clair.texte >= 4.5 && regles.sombre.etiquette >= 4.5 && regles.sombre.texte >= 4.5,
+      'les textes secondaires restent lisibles dans les deux thèmes (contraste ≥ 4,5:1)',
+      'clair ' + regles.clair.etiquette.toFixed(2) + '/' + regles.clair.texte.toFixed(2) + ' · sombre ' + regles.sombre.etiquette.toFixed(2) + '/' + regles.sombre.texte.toFixed(2));
+    ok(/esquisse-rangee/.test(regles.attente) && /squelette/.test(regles.attente) && !/chargement/.test(regles.attente),
+      "l'attente d'une page a la forme de ce qui arrive : trois cartes, pas une roue seule");
     await val.close();
+
+    /* les montants d'un tableau se lisent à droite, alignés sur la virgule */
+    const bureau = await navigateur.newContext({ viewport: { width: 1440, height: 900 } });
+    const pb = await bureau.newPage();
+    await pb.goto(B + '/admin', { waitUntil: 'load' });
+    await pb.waitForSelector('#porte-mdp');
+    await pb.fill('#porte-mdp', MOT);
+    await pb.evaluate(() => document.querySelector('[data-faire="entrer"]').click());
+    await pb.waitForSelector('.menu .lien');
+    await pb.goto(B + '/admin#/ventes', { waitUntil: 'load' });
+    await pb.waitForTimeout(1600);
+    const aligne = await pb.evaluate(() => {
+      const nums = Array.from(document.querySelectorAll('.tableau td.num')).filter((td) => td.offsetParent);
+      return {
+        n: nums.length,
+        droite: nums.every((td) => getComputedStyle(td).textAlign === 'right'),
+        tabulaire: nums.every((td) => /tabular-nums/.test(getComputedStyle(td).fontVariantNumeric)),
+      };
+    });
+    ok(aligne.n > 0 && aligne.droite, 'sur ordinateur, les montants sont alignés à droite', JSON.stringify(aligne));
+    ok(aligne.tabulaire, 'les chiffres sont à chasse fixe (tabular-nums)');
+    const sansDonnee = await pb.evaluate(() => sparkline([0, 0, 0]));
+    ok(sansDonnee === '', 'une série toute à zéro ne dessine pas de fausse courbe plate', String(sansDonnee).slice(0, 40));
+    await bureau.close();
 
     /* ================= 10. sortir ================= */
     await page.goto(B + '/admin#/profil', { waitUntil: 'load' });

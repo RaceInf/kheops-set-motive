@@ -588,14 +588,14 @@ body.porte .zone{padding-top:0}
   --police:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --r:18px; --r-s:12px; --r-xs:9px; --sidebar:268px; --entete:68px;
   --bg:#f5f6f8; --card:#ffffff; --card-2:#f6f7f9; --line:#e6e8ec; --line-2:#f0f1f4;
-  --ink:#0f1728; --ink-2:#344054; --mute:#667085; --mute-2:#98a2b3;
+  --ink:#0f1728; --ink-2:#344054; --mute:#5b6675; --mute-2:#667085;
   --ombre:0 1px 2px rgba(16,24,40,.04),0 2px 6px -2px rgba(16,24,40,.05);
   --ombre-2:0 18px 40px -16px rgba(16,24,40,.22),0 4px 12px -6px rgba(16,24,40,.10);
   --anneau:0 0 0 4px rgba(169,127,54,.14);
 }
 html[data-theme="dark"]{
   --bg:#0a0e15; --card:#121926; --card-2:#182131; --line:#232e3e; --line-2:#1b2433;
-  --ink:#f6f8fb; --ink-2:#cfd8e5; --mute:#8b98ab; --mute-2:#6a7688;
+  --ink:#f6f8fb; --ink-2:#cfd8e5; --mute:#8b98ab; --mute-2:#7d8a9e;
   --ombre:0 1px 2px rgba(0,0,0,.35); --ombre-2:0 20px 44px -18px rgba(0,0,0,.7);
   --anneau:0 0 0 4px rgba(217,177,105,.16);
 }
@@ -656,6 +656,11 @@ h1,h2,h3,h4,.valeur,.fort,.marque b{letter-spacing:-.02em}
 
 /* ---------- 3. les briques ---------- */
 .grille{gap:20px}
+/* l'attente d'une page : trois cartes de front, comme ce qui arrive */
+.esquisse-rangee{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:20px}
+.esquisse-rangee > .carte{animation:none}
+@media(max-width:1024px){.esquisse-rangee{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.esquisse-rangee{grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:16px}}
 .carte{border-radius:var(--r);padding:22px;border-color:var(--line);
   box-shadow:var(--ombre);transition:box-shadow .25s,border-color .25s,transform .25s}
 .carte > h3{font-size:15.5px;font-weight:700;letter-spacing:-.02em}
@@ -665,7 +670,12 @@ h1,h2,h3,h4,.valeur,.fort,.marque b{letter-spacing:-.02em}
 
 .metrique{padding:20px;border-radius:var(--r);border-color:var(--line);box-shadow:var(--ombre)}
 .metrique .icone{width:44px;height:44px;border-radius:12px;background:var(--card-2);border:1px solid var(--line-2);color:var(--ink-2)}
-.metrique .bas{margin-top:16px;gap:12px}
+.metrique .bas{margin-top:16px;gap:12px;min-width:0}
+/* la valeur ne pousse plus la mini-courbe hors de la carte : les deux se
+   partagent la largeur, et le chiffre suit la largeur de la carte */
+.metrique .bas > div{min-width:0;flex:1 1 auto}
+.metrique .valeur{font-size:clamp(19px,1.62vw,29px)}
+.metrique .bas svg{flex:0 1 92px;max-width:34%;height:auto;min-width:0}
 .metrique .libelle{font-size:12.5px;font-weight:600;color:var(--mute);letter-spacing:0}
 .metrique .valeur{font-size:29px;font-weight:800;letter-spacing:-.035em;line-height:1.15;
   font-variant-numeric:tabular-nums;margin-top:3px}
@@ -1136,6 +1146,18 @@ function montantDit(montant, devise, rien) {
   if (!m) return '<span class="mini">' + echappe(rien || '—') + '</span>';
   return nombre(m) + ' ' + echappe(deviseDit(devise));
 }
+/* un montant de carte : compact et jamais arrondi vers le haut
+   (1 234 567 → « 1,2 M », pas « 1,3 M »), la valeur exacte reste au survol */
+function montantCourt(montant, devise) {
+  const m = Number(montant) || 0;
+  const d = echappe(deviseDit(devise));
+  const petit = '<small style="font-size:13px;color:var(--mute);letter-spacing:0">';
+  const exact = nombre(m) + ' ' + d;
+  const enveloppe = (t) => '<span title="' + exact + '" style="cursor:help">' + t + '</span>';
+  if (m >= 1e9) return enveloppe((Math.floor(m / 1e8) / 10).toFixed(1).replace('.', ',') + ' Md') + ' ' + petit + d + '</small>';
+  if (m >= 1e6) return enveloppe((Math.floor(m / 1e5) / 10).toFixed(1).replace('.', ',') + ' M') + ' ' + petit + d + '</small>';
+  return nombre(m) + ' ' + petit + d + '</small>';
+}
 /* le statut d'une vente, tel que Chariow l'écrit, tel que vous le lisez */
 function etatDeVente(statut, paye) {
   const s = String(statut || '').toLowerCase();
@@ -1230,7 +1252,10 @@ function anime(racine) {
 /* ---------- graphiques (SVG à la main, aucune bibliothèque) ---------- */
 function sparkline(valeurs, couleur) {
   const v = valeurs && valeurs.length ? valeurs : [0, 0];
-  const max = Math.max(1, Math.max.apply(null, v));
+  const max = Math.max.apply(null, v);
+  /* une série toute à zéro ne se dessine pas : un trait plat au bas d'une carte
+     ressemble à une donnée, alors qu'il n'y a rien à dire. */
+  if (!(max > 0)) return '';
   const w = 92, h = 32;
   const points = v.map((x, i) => (i / Math.max(1, v.length - 1) * w) + ',' + (h - (x / max) * (h - 4) - 2));
   return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' +
@@ -1318,7 +1343,9 @@ function graphiqueRadial(valeur, options) {
   const grand = tour > Math.PI ? 1 : 0;
   return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 ' + t + ' ' + t + '" role="img" aria-label="progression">' +
     '<circle cx="' + c + '" cy="' + c + '" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="' + e + '"/>' +
-    '<path d="M' + c + ' ' + (c - r) + ' A' + r + ' ' + r + ' 0 ' + grand + ' 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + '" fill="none" stroke="' + o.couleur + '" stroke-width="' + e + '" stroke-linecap="round"/></svg>';
+    /* à zéro, aucun arc : un point au sommet du cercle ressemblerait à un début
+       de progression alors qu'il n'y en a pas. */
+    (tour > 0.001 ? '<path d="M' + c + ' ' + (c - r) + ' A' + r + ' ' + r + ' 0 ' + grand + ' 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + '" fill="none" stroke="' + o.couleur + '" stroke-width="' + e + '" stroke-linecap="round"/>' : '') + '</svg>';
 }
 function graphiqueRadar(axes, series, taille) {
   const t = taille || 240, c = t / 2, r = c - 34;
@@ -1450,7 +1477,7 @@ function vueEnsemble() {
     metrique({ icone: 'oeil', libelle: 'Visites aujourd’hui', valeur: nombre(auj.vues), spark: sparkVues, tendance: evo, note: nombre(auj.sessions) + ' visite(s) distincte(s)' }) +
     metrique({ icone: 'panier', libelle: 'Paniers (14 j)', valeur: nombre(paniers.length), spark: serieJours(14).map((x) => x.v), tendance: null, note: 'formulaire validé' }) +
     metrique({ icone: 'billet', libelle: 'Ventes payées', valeur: nombre(payees.length), spark: serieJours(14).map((x) => x.v), tendance: null, note: ventes.length + ' ouverture(s) de passerelle' }) +
-    metrique({ icone: 'cible', libelle: 'Encaissé', valeur: nombre(ca) + ' <small style="font-size:13px;color:var(--mute)">FCFA</small>', spark: serieJours(14).map((x) => x.v), tendance: null, note: 'conversion ' + pct(tauxConversion()) }) +
+    metrique({ icone: 'cible', libelle: 'Encaissé', valeur: montantCourt(ca), spark: serieJours(14).map((x) => x.v), tendance: null, note: 'conversion ' + pct(tauxConversion()) }) +
     '</div>' +
 
     '<div class="grille g23" style="margin-bottom:18px">' +
@@ -1522,7 +1549,7 @@ function vueVentes() {
     '<span>Tableau de bord</span>' + ico('fleche', 12) + '<b>Ventes</b>') +
     '<div class="grille g4" style="margin-bottom:18px">' +
     metrique({ icone: 'billet', libelle: 'Paiements confirmés', valeur: nombre(payees.length), note: ventes.length + ' commande(s) au total' }) +
-    metrique({ icone: 'cible', libelle: 'Encaissé', valeur: nombre(ca) + ' <small style="font-size:13px;color:var(--mute)">FCFA</small>', note: payees.length ? 'panier moyen ' + nombre(Math.round(ca / payees.length)) + ' FCFA' : '—' }) +
+    metrique({ icone: 'cible', libelle: 'Encaissé', valeur: montantCourt(ca), note: payees.length ? 'panier moyen ' + nombre(Math.round(ca / payees.length)) + ' FCFA' : '—' }) +
     metrique({ icone: 'livre', libelle: 'Guides vendus', valeur: nombre(exemplaires), note: Object.keys(parGuide).length + ' guide(s) différent(s) · ' + (Object.keys(parGuide).map((k) => k + ' : ' + parGuide[k]).join(' · ') || '—') }) +
     metrique({ icone: 'cle', libelle: 'Chariow', valeur: chariow.ok ? '<small style="font-size:14px">connecté</small>' : '<small style="font-size:14px">non lu</small>', note: chariow.ok ? ((chariow.ventes || []).length + ' vente(s) côté Chariow') : (chariow.raison === 'droits' ? 'la clé n’a pas le droit « sales »' : 'clé absente ou refusée') }) +
     '</div>' +
@@ -1742,7 +1769,7 @@ function vueTransactions() {
   return hautDePage('Transactions', 'Chaque paiement confirmé, avec sa référence.',
     '', '<span>Boutique</span>' + ico('fleche', 12) + '<b>Transactions</b>') +
     '<div class="grille g3" style="margin-bottom:18px">' +
-    metrique({ icone: 'cible', libelle: 'Encaissé (total)', valeur: nombre(ca) + ' <small style="font-size:13px;color:var(--mute)">FCFA</small>' }) +
+    metrique({ icone: 'cible', libelle: 'Encaissé (total)', valeur: montantCourt(ca) }) +
     metrique({ icone: 'calendrier', libelle: 'Ce mois', valeur: nombre(ceMois) + ' <small style="font-size:13px;color:var(--mute)">FCFA</small>' }) +
     metrique({ icone: 'echange', libelle: 'Transactions', valeur: nombre(ventes.length), note: ventes.length ? 'moyenne ' + nombre(Math.round(ca / ventes.length)) + ' FCFA' : '—' }) +
     '</div>' +
@@ -2340,6 +2367,18 @@ function routeCourante() {
   const h = (location.hash || '#/').replace(/^#\/?/, '');
   return h.split('?')[0].replace(/\/$/, '') || '';
 }
+/* l'attente a la forme de ce qui vient : un titre, trois cartes, un grand
+   cadre. Rien ne saute quand les vraies données arrivent. */
+function esquisseDePage() {
+  const carte = (h, l) => '<div class="carte"><div class="squelette" style="width:' + l + ';height:11px;margin-bottom:14px"></div>' +
+    '<div class="squelette" style="width:' + h + ';height:26px;border-radius:8px"></div>' +
+    '<div class="squelette" style="width:64%;height:10px;margin-top:12px"></div></div>';
+  return '<div class="haut"><div><div class="squelette" style="width:210px;height:24px;border-radius:8px"></div>' +
+    '<div class="squelette" style="width:330px;height:11px;margin-top:9px"></div></div></div>' +
+    '<div class="esquisse-rangee">' + carte('62%', '48%') + carte('54%', '44%') + carte('70%', '52%') + '</div>' +
+    '<div class="carte" style="margin-top:16px"><div class="squelette" style="width:180px;height:13px"></div>' +
+    '<div class="squelette" style="width:100%;height:190px;margin-top:16px;border-radius:10px"></div></div>';
+}
 function routeVersVue(route) {
   if (route === '') return vueEnsemble;
   if (route === 'messages') return vueMessages;
@@ -2415,7 +2454,7 @@ async function rendre(force) {
   document.body.classList.remove('porte');
   $('#sidebar').hidden = false;
   document.querySelector('.entete').hidden = false;
-  if (!force) corps.innerHTML = '<div style="display:grid;place-items:center;padding:80px"><span class="chargement"></span></div>';
+  if (!force) corps.innerHTML = esquisseDePage();
   try {
     await chargerPour(route, force);
     if (mien !== RENDU) return;

@@ -1913,3 +1913,24 @@ montants à zéro, trois fois la même tentative.
 `audit-resp.js` repasse 6 largeurs × 10 pages : **aucun débordement**.
 `bash verify.sh` → **Livrable OK**, quinze portes, `?v=97`.
 
+## v97.1 — la passe de lisibilité (skills `dashboard-design` et `frontend-design`)
+
+Sept skills ont été installés (voir `SKILLS.md`). Quatre visent React/Tailwind et
+ne s'appliquent pas ici ; deux sont directement utiles et leurs règles
+mesurables sont maintenant tenues.
+
+| Ce qui a changé | Avant | Après |
+|---|---|---|
+| contraste des textes secondaires, thème clair | **2,58:1** (sous le seuil) | **4,97:1** |
+| contraste, thème sombre | 3,82:1 | **5,03:1** |
+| un grand montant sur une carte | `1 234 567 FCFA` | **1,2 M FCFA**, valeur exacte au survol, jamais arrondie au-dessus |
+| une série de visites toute à zéro | une courbe plate, fausse | **rien** : il n'y a rien à dire |
+| l'objectif à 0 % | un point au sommet de l'anneau | **un anneau vide** |
+| l'attente d'une page | une roue seule | **trois cartes et un grand cadre**, à la forme de ce qui arrive |
+| la tuile « Encaissé » | la valeur poussait la mini-courbe hors de la carte | la valeur et la courbe **se partagent la largeur** |
+
+`check-dashboard.js` passe de 149 à **156 contrôles** : montant compact + valeur
+exacte, petit montant exact, contraste ≥ 4,5:1 dans les deux thèmes, attente en
+forme de page, montants alignés à droite, chiffres à chasse fixe, pas de fausse
+courbe plate. `bash verify.sh` → **Livrable OK**.
+

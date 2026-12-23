@@ -131,6 +131,32 @@ Abandonnée » — au lieu des trois lignes coupées d'avant.
 
 ---
 
+## 6. Les skills, et ce qu'ils ont réellement changé
+
+Vous avez demandé d'installer sept skills : c'est fait (`~/.claude/skills`,
+verrou `skills-lock.json`). Quatre d'entre eux installent React, Next.js et
+Tailwind ; votre projet est en HTML + CSS + JS sans dépendance, donc ils sont
+**installés mais non appliqués** — les appliquer voudrait dire réécrire le
+tableau de bord. Les deux qui ne dépendent d'aucune pile ont servi tout de suite,
+et leurs règles mesurables sont désormais tenues :
+
+| Règle | Mesure avant | Mesure après |
+|---|---|---|
+| contraste des textes secondaires (clair) | **2,58:1** — illisible | **4,97:1** |
+| contraste (sombre) | 3,82:1 | **5,03:1** |
+| grand montant sur une carte | `1 234 567 FCFA`, débordait | **1,2 M FCFA**, exact au survol, jamais arrondi au-dessus |
+| série toute à zéro | une courbe plate, mensongère | **rien du tout** |
+| objectif à 0 % | un point au sommet de l'anneau | **anneau vide** |
+| l'attente d'une page | une roue seule | **la forme de ce qui arrive** : trois cartes, un grand cadre |
+| tuile « Encaissé » | la mini-courbe sortait de la carte | la valeur et la courbe **partagent** la largeur |
+
+`check-dashboard.js` : **156 contrôles** (149 + 7). Deux animations du démo
+TailAdmin ont été **conservées contre** l'avis du skill (« les nombres sont
+définitifs au chargement ») : c'est vous qui les avez demandées, et *Réglages*
+permet de tout éteindre. Le détail des écarts assumés est dans `SKILLS.md`.
+
+---
+
 ## Ce qui reste
 
 La **clé Brevo** (`BREVO_API_KEY`) : sans elle, la réponse au visiteur reste en
