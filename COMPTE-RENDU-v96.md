@@ -149,6 +149,27 @@ signale tout débordement — c'est lui qui a trouvé les six problèmes.
 
 ---
 
+## 4. En ligne, vérifié sur la vraie adresse
+
+La v96 est **déployée** (`b6da581`, build Vercel `dPL_HczZfTJB…` READY, alias
+`kheops-set-seven.vercel.app`) et contrôlée sur la production :
+
+| Contrôle en production | Résultat |
+|---|---|
+| `check-live.js` | **26 ✓** — dont « la page charge bien la v96 du script » |
+| animations servies | `data-anim="oui"`, la carte joue `kh-monte` |
+| débordement horizontal | **0 px** en 1440 et en 390 |
+| erreurs JavaScript | **aucune**, aux deux largeurs |
+| état e-mail réel | `fournisseur: resend`, `peutEcrireAuxVisiteurs: false` |
+
+Ce dernier point est exactement ce que le tableau de bord affiche désormais, en
+clair : « Alerte e-mail branchée — les alertes arrivent, pas encore les
+réponses », suivi du chemin Brevo. Vous voyez donc l'état vrai, pas une
+promesse. Captures prises sur la production : `captures-v96/PROD-1440-*.png` et
+`captures-v96/PROD-390-*.png`.
+
+---
+
 ## Ce que je ne peux pas faire sans vous
 
 1. **La clé Brevo** (§1) : elle débloque la réponse au visiteur en production.
