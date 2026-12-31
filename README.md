@@ -1961,3 +1961,20 @@ et les outils dessous, et le tableau des commandes se replie en fiches
 
 `check-dashboard.js` passe à **163 contrôles** · `audit-resp.js` **86 captures,
 aucun débordement** · `bash verify.sh` → **Livrable OK**, `?v=98`.
+
+## v99 — le socle 2026 : référencement, sécurité, polices servies par le site
+
+`AUDIT-2026.md` dit tout en détail. Résumé des faits :
+
+| Ce qui manquait | Ce qui est en place maintenant |
+|---|---|
+| aucun `robots.txt`, aucun `sitemap.xml` | les deux, servis ; dix adresses absolues, datées |
+| aucun `canonical`, `og:image` relative | adresse canonique **par page**, aperçu social **1200 × 630 en adresse absolue** |
+| une seule description pour neuf pages | **neuf titres et neuf descriptions distincts**, données structurées par page (`Product`, `FAQPage`, `BreadcrumbList`) |
+| aucun en-tête de sécurité | CSP stricte (**aucun script en ligne**, `script-src 'self'`), HSTS deux ans, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP |
+| deux appels à Google Fonts bloquants | **polices servies par le site** (`assets/web/fonts`, `woff2`, `swap`, préchargées) |
+| GA4 sans cadre publicitaire | **Consent Mode v2** : signaux publicitaires refusés par défaut, mesure d'audience inchangée |
+| aucune vérification de tout ça | `check-seo.js` **129 contrôles**, `check-secu.js` **60 contrôles**, ajoutés comme portes 16 et 17 de `verify.sh` |
+
+`bash verify.sh` → **Livrable OK**, dix-sept portes. `?v=98` (les fichiers
+`app.js`, `ga.js`, `covers.js` portent la même version).

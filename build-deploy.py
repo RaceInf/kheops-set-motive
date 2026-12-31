@@ -25,10 +25,12 @@ dist.mkdir()
 for name in ('index.html', 'style.css', 'chariow.config.js', 'admin.html'):
     shutil.copy(root / name, dist / name)
 # la configuration livrée : sans elle, le tableau de bord n'aurait aucun prix de départ
+for name in ('robots.txt', 'sitemap.xml'):
+    shutil.copy(root / name, dist / name)
 (dist / 'data').mkdir()
 shutil.copy(root / 'data' / 'config.json', dist / 'data' / 'config.json')
 (dist / 'assets' / 'js').mkdir(parents=True)
-for name in ('app.js', 'covers.js'):
+for name in ('app.js', 'covers.js', 'ga.js'):
     shutil.copy(root / 'assets' / 'js' / name, dist / 'assets' / 'js' / name)
 
 # --- fonctions ------------------------------------------------------------
@@ -49,7 +51,8 @@ referenced = """capital-hi.webp code-hi.webp protocole-hi.webp mascot-hi.webp
 logo-mark-noir.webp logo-mark-blanc.webp facebook.webp instagram.webp
 youtube.webp og-kheops.jpg apple-touch-icon.png favicon.ico""".split()
 
-types = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon'}
+types = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon',
+         '.woff2': 'font/woff2'}
 images = {}
 for name in referenced:
     f = root / 'assets' / 'web' / name
@@ -58,8 +61,17 @@ for name in referenced:
         'type': types[f.suffix],
         'b64': base64.b64encode(f.read_bytes()).decode(),
     }
+# les polices aussi : elles sont binaires, donc elles voyagent dans la même table
+for name in ('dm-sans-latin.woff2', 'dm-sans-latin-ext.woff2', 'manrope-latin.woff2', 'manrope-latin-ext.woff2'):
+    f = root / 'assets' / 'web' / 'fonts' / name
+    assert f.exists(), f
+    images['web/fonts/' + name] = {
+        'type': types[f.suffix],
+        'b64': base64.b64encode(f.read_bytes()).decode(),
+    }
+
 total = sum(len(v['b64']) for v in images.values())
-print(f'{len(images)} images embarquées — {total // 1024} Ko de base64')
+print(f'{len(images)} fichiers binaires embarqués (images + polices) — {total // 1024} Ko de base64')
 
 img_js = """'use strict';
 /* ==========================================================================
@@ -109,9 +121,8 @@ vercel = {
         {'source': '/api/config', 'destination': '/api/config.js'},
         {'source': '/api/admin/:path*', 'destination': '/api/admin.js'},
     ],
-    'headers': [
-        {'source': '/index.html', 'headers': [{'key': 'Cache-Control', 'value': 'public, max-age=0, must-revalidate'}]},
-    ],
+    # les en-têtes de sécurité sont ceux du dépôt : une seule source de vérité
+    'headers': json.loads((root / 'vercel.json').read_text())['headers'],
 }
 (dist / 'vercel.json').write_text(json.dumps(vercel, indent=2) + '\n')
 

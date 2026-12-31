@@ -28,12 +28,16 @@ const types = {
   '.jpeg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.woff2': 'font/woff2',
 };
 
 const ALIAS = new Map([['/admin', '/admin.html']]);
 
 const ALLOWED = new Set([
-  '/', '/index.html', '/style.css', '/assets/js/app.js', '/assets/js/covers.js',
+  '/robots.txt', '/sitemap.xml',
+  '/', '/index.html', '/style.css', '/assets/js/app.js', '/assets/js/covers.js', '/assets/js/ga.js',
   '/assets/web/capital.webp', '/assets/web/code.webp', '/assets/web/protocole.webp',
   '/assets/web/mascot.webp', '/assets/web/mascot-hi.webp',
   '/assets/web/logo-mark-noir.webp', '/assets/web/logo-mark-blanc.webp',
@@ -70,11 +74,43 @@ function decorate(res) {
   return res;
 }
 
+
+/* ---- les en-têtes de sécurité de production, servis ici aussi ---------- */
+const CSP_PUBLIQUE = [
+  "default-src 'self'",
+  "script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com",
+  "font-src 'self' data:",
+  "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://region1.google-analytics.com https://api.frankfurter.dev",
+  "frame-src 'self'",
+  "form-action 'self' https://checkout.chariow.com",
+  "base-uri 'self'", "object-src 'none'", "frame-ancestors 'self'",
+].join('; ');
+const CSP_ADMIN = [
+  "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:", "font-src 'self' data:", "connect-src 'self'",
+  "frame-ancestors 'self'", "base-uri 'self'", "object-src 'none'",
+].join('; ');
+function entetesDeSecurite(res, pathname) {
+  const admin = pathname === '/admin' || pathname === '/admin.html';
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=(), usb=(), interest-cohort=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  if (!pathname.startsWith('/api/')) {
+    res.setHeader('Content-Security-Policy', admin ? CSP_ADMIN : CSP_PUBLIQUE);
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   decorate(res);
   const url = new URL(req.url, 'http://localhost');
   const pathname = ALIAS.get(url.pathname) || url.pathname;
   const query = Object.fromEntries(url.searchParams);
+  entetesDeSecurite(res, pathname);
 
   try {
     /* 1 — boutons d'achat : GET /api/pay?p=capital (et /api/pay/capital) */
@@ -133,7 +169,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     /* 4 — fichiers statiques */
-    if (!ALLOWED.has(pathname) && !/^\/assets\/[a-z0-9\-/]+\.(webp|png|jpg|jpeg|ico)$/.test(pathname)) {
+    if (!ALLOWED.has(pathname) && !/^\/assets\/[a-z0-9\-/]+\.(webp|png|jpg|jpeg|ico|woff2|txt|xml|js|css)$/.test(pathname)) {
       res.writeHead(404);
       return res.end('Not found');
     }
@@ -142,7 +178,7 @@ const server = http.createServer(async (req, res) => {
     fs.readFile(file, (err, data) => {
       if (err) { res.writeHead(404); return res.end('Not found'); }
       const ext = path.extname(file);
-      if (['.webp', '.png', '.jpg', '.jpeg', '.ico'].includes(ext)) {
+      if (['.webp', '.png', '.jpg', '.jpeg', '.ico', '.woff2'].includes(ext)) {
         res.setHeader('Cache-Control', 'public, max-age=300');
       } else {
         res.setHeader('Cache-Control', 'no-store, must-revalidate');

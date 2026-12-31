@@ -35,7 +35,11 @@ const readLayer = () => (window.dataLayer || []).map((x) => {
 
 async function main() {
   /* ---------- 1. la balise est dans le HTML ---------- */
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  /* v99 : le code de mesure vit dans assets/js/ga.js (plus un seul script en
+     ligne dans la page, condition d'une politique de sécurité stricte).
+     On lit donc les deux fichiers comme un seul document. */
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8') + '\n' +
+    fs.readFileSync(path.join(root, 'assets/js/ga.js'), 'utf8');
   ok(html.includes('https://www.googletagmanager.com/gtag/js?id=' + ID), 'gtag.js demandé à Google avec le bon identifiant');
   ok(/s\.async=true/.test(html), 'gtag.js chargé en asynchrone (le site n\'attend pas Google)');
   ok(!/<script async src="https:\/\/www\.googletagmanager/.test(html), 'le script est injecté par le site : ?ga=0 peut l\'empêcher complètement');

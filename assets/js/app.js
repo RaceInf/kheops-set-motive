@@ -1251,7 +1251,86 @@ function legal(){
   </section>`;
 }
 
-const views={accueil:home,boutique:shop,livre:product,communaute:community,apropos:about,contact:contact,commande:checkout,legal:legal,aide:aide};document.querySelector('#app').innerHTML=header+`<main>${views[route]?views[route]():notfound()}</main>`+footer;
+const views={accueil:home,boutique:shop,livre:product,communaute:community,apropos:about,contact:contact,commande:checkout,legal:legal,aide:aide};
+
+/* ==========================================================================
+   v99 · la tête de page suit la page affichée.
+   Un site qui change de contenu par JavaScript doit aussi changer son titre,
+   sa description, son adresse canonique et son aperçu social — sinon Google
+   n'indexe qu'une seule page et WhatsApp n'affiche aucun aperçu.
+   ========================================================================== */
+const SITE='https://kheops-set-seven.vercel.app';
+const SEO_PAGES={
+  accueil:{t:'Kheops Set — Bâtis la vie que tu veux | Guides et communauté',
+    d:'Trois guides pour bâtir la vie que tu veux : Le Capital, Le Code et le Protocole d’Isolation, offert. PDF immédiat, prix en FCFA, une seule fois.'},
+  boutique:{t:'Les trois guides — Kheops Set Motivation',
+    d:'Le Capital du Bâtisseur, Le Code du Bâtisseur et Le Protocole d’Isolation : le contenu de chaque guide, à qui il s’adresse et son prix en FCFA.'},
+  communaute:{t:'La communauté — Kheops Set Motivation',
+    d:'Plus de 150 000 personnes suivent le mouvement sur Instagram, Facebook, YouTube et WhatsApp. Les quatre rendez-vous, chaque semaine.'},
+  apropos:{t:'Notre histoire — Kheops Set Motivation',
+    d:'Pourquoi Kheops Set existe : neuf principes, une méthode et des guides qui tiennent dans une soirée. L’esprit du bâtisseur, sans promesse magique.'},
+  contact:{t:'Nous écrire — Kheops Set Motivation',
+    d:'Une question sur un guide, un paiement ou une commande ? Écris-nous : la réponse arrive sous 24 h, par e-mail, WhatsApp ou téléphone.'},
+  aide:{t:'Comment acheter et recevoir son guide — Kheops Set Motivation',
+    d:'Trois étapes, deux minutes : choisir son guide, payer en FCFA ou en devise étrangère, recevoir le PDF par e-mail. Et comment le retrouver ensuite.'},
+  legal:{t:'Conditions et confidentialité — Kheops Set Motivation',
+    d:'Les conditions de vente, la politique de confidentialité et la mesure d’audience du site : ce qui est collecté, ce qui ne l’est pas, et comment le désactiver.'},
+  commande:{t:'Finaliser ma commande — Kheops Set Motivation',
+    d:'Vérifie tes informations, puis passe au paiement sécurisé. Rien n’est débité avant la confirmation sur la passerelle Chariow.'}
+};
+function setMeta(sel,attr,valeur){
+  let el=document.head.querySelector(sel);
+  if(!el){el=document.createElement(sel.indexOf('property=')===0?'meta':'meta');
+    const m=sel.match(/\[(.+?)="(.+?)"\]/); el.setAttribute(m[1],m[2]); document.head.appendChild(el);}
+  el.setAttribute(attr,valeur);
+}
+function seoPage(page){
+  const canonique=SITE+(page==='accueil'?'/':'/?page='+page+((page==='livre'&&id)?'&id='+id:''));
+  let titre=(SEO_PAGES[page]||{}).t, description=(SEO_PAGES[page]||{}).d;
+  if(page==='livre'){
+    const b=books.find(x=>x.id===id);
+    if(b){titre=b.title+' — '+b.theme+' | Kheops Set'; description=b.promise+'. '+b.pages+' pages, lecture en PDF. '+(b.price?b.price+' FCFA, payé une seule fois.':'Gratuit, sans compte ni carte.');}
+  }
+  if(page==='introuvable'){titre='Page introuvable — Kheops Set'; description='Cette adresse ne correspond à aucune page du site.';}
+  titre=titre||'Kheops Set Motivation';
+  description=description||'Kheops Set Motivation : des guides et une communauté pour bâtir la vie que tu veux.';
+  document.title=titre;
+  setMeta('meta[name="description"]','content',description);
+  const ouvert=(page==='introuvable'||page==='commande');
+  setMeta('meta[name="robots"]','content',ouvert?'noindex,follow':'index,follow,max-image-preview:large,max-snippet:-1');
+  setMeta('link[rel="canonical"]','href',canonique);
+  setMeta('meta[property="og:url"]','content',canonique);
+  setMeta('meta[property="og:title"]','content',titre);
+  setMeta('meta[property="og:description"]','content',description);
+  setMeta('meta[name="twitter:title"]','content',titre);
+  setMeta('meta[name="twitter:description"]','content',description);
+  setMeta('meta[property="og:type"]','content',page==='livre'?'product':'website');
+  /* les données structurées de la page : un guide, l'itinéraire, ou les questions */
+  const bloc=document.createElement('script'); bloc.type='application/ld+json'; bloc.id='ld-page';
+  const graphe=[];
+  const fil=[{name:'Accueil',item:SITE+'/'}];
+  if(page!=='accueil'&&page!=='introuvable'&&SEO_PAGES[page]){
+    fil.push({name:({boutique:'Les guides',communaute:'La communauté',apropos:'Notre histoire',contact:'Contact',aide:'Aide',legal:'Conditions',livre:'Les guides'})[page]||page,item:canonique});
+    graphe.push({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":fil.map((f,i)=>({"@type":"ListItem","position":i+1,"name":f.name,"item":f.item}))});
+  }
+  if(page==='livre'){
+    const b=books.find(x=>x.id===id);
+    if(b)graphe.push({"@context":"https://schema.org","@type":"Product","name":b.title,"description":b.promise,
+      "image":SITE+'/'+String(b.image||'').replace(/^\.\//,''),"brand":{"@type":"Brand","name":"Kheops Set Motivation"},
+      "sku":b.id,"offers":{"@type":"Offer","priceCurrency":"XAF","price":String(b.price||0),"availability":"https://schema.org/InStock",
+        "url":canonique,"seller":{"@id":SITE+'/#organisation'}}});
+  }
+  if(page==='accueil'&&Array.isArray(faq)&&faq.length){
+    graphe.push({"@context":"https://schema.org","@type":"FAQPage","mainEntity":faq.map(f=>({"@type":"Question","name":f.q,
+      "acceptedAnswer":{"@type":"Answer","text":f.a}}))});
+  }
+  if(graphe.length){bloc.textContent=JSON.stringify(graphe.length===1?graphe[0]:{"@context":"https://schema.org","@graph":graphe});
+    document.getElementById('ld-page')?.remove(); document.head.appendChild(bloc);}
+}
+const pageAffichee=views[route]?route:'introuvable';
+document.querySelector('#app').innerHTML=header+`<main>${views[pageAffichee]?views[pageAffichee]():notfound()}</main>`+footer;
+try{seoPage(pageAffichee)}catch(e){}
+
 // — Mesure d'audience (Google Analytics 4, G-TNY1XY2XXW) ---------------------
 // Une vue par page servie. Le chemin envoyé est lisible (/boutique,
 // /livre/capital) et non l'URL technique ?page=…&id=…&v=NN : sinon les rapports

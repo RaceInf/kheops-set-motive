@@ -1,0 +1,13 @@
+# Kheops Set Motivation — robots.txt
+# Le site public s'explore librement ; le tableau de bord et les API, non.
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+# une seule adresse canonique : l'alias de production
+Sitemap: https://kheops-set-seven.vercel.app/sitemap.xml
+
+# L'aperçu social s'appuie sur les balises Open Graph d'index.html.
+# Mesure d'audience : Google Analytics 4, désactivable par ?ga=0.
