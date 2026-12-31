@@ -133,3 +133,36 @@ désormais en place et vérifié par 189 contrôles automatiques ; ce qui reste 
 faire n'est plus du code de page, c'est de l'**exploitation** (domaine,
 supervision, sauvegardes, CI) et deux décisions qui t'appartiennent (bandeau de
 consentement, pré-rendu des pages).
+
+---
+
+## 5. État en production (v99.2, déployé)
+
+Vérifié sur `https://kheops-set-seven.vercel.app` après déploiement :
+
+| Contrôle | Résultat |
+|---|---|
+| `robots.txt` / `sitemap.xml` | **200** |
+| En-têtes sur `/` | CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy, COOP, X-Frame-Options : **tous servis** |
+| En-têtes sur `/admin` | CSP propre + `Cache-Control: private, no-store` |
+| Clés API | `200` · `/api/admin/overview` sans session : `401` · mauvais mot de passe : `401` · `/api/hit` : `204` |
+| Tête de page, par page | titres et canoniques distincts, polices locales chargées |
+| Violations CSP / erreurs JS | **aucune** sur accueil, boutique, fiche, contact |
+| GA4 en production | `check-live.js` **26 ✓** |
+
+### Le point qui reste, et qui compte pour l'IA
+
+Le contenu est encore **fabriqué par JavaScript**. Cela a deux conséquences :
+
+- **Googlebot** exécute le JavaScript, mais avec un délai (file de rendu) : le
+  site est indexable, plus lentement qu'un site statique.
+- **Les robots des modèles de langage n'exécutent pas le JavaScript** (GPTBot,
+  ClaudeBot, PerplexityBot, Google-Extended…). Aujourd'hui ils reçoivent une
+  page presque vide : le site ne peut donc pas être cité correctement par une
+  IA, même avec d'excellentes balises.
+
+La réponse tient en une seule chantier : **pré-rendre les pages** (P1 n°7).
+Générer à la construction un HTML complet par page — accueil, boutique, trois
+fiches, aide, communauté, à propos, contact, légal — et servir ce HTML au
+premier chargement, le JavaScript ne prenant le relais qu'ensuite. C'est aussi
+ce qui fera gagner les 20 points restants de performance perçue.
