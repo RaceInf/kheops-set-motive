@@ -1934,3 +1934,30 @@ exacte, petit montant exact, contraste ≥ 4,5:1 dans les deux thèmes, attente 
 forme de page, montants alignés à droite, chiffres à chasse fixe, pas de fausse
 courbe plate. `bash verify.sh` → **Livrable OK**.
 
+## v98 — la refonte générale, sur le modèle TailAdmin (`?v=98`)
+
+La vue d'ensemble n'est plus un habillage : elle reprend l'esprit du démo
+TailAdmin — animations d'entrée, courbes en aire, jauge demi-anneau, carte du
+monde, table des commandes en fiches sur téléphone — avec **les données réelles
+de la boutique**, pas des chiffres de vitrine.
+
+| Ce qui apparaît | D'où vient le chiffre |
+|---|---|
+| deux tuiles (Clients, Commandes) | clients uniques du carnet, ventes Chariow et paniers |
+| les deux variations en pilule | comparaison avec la semaine précédente |
+| « Ventes sur 12 mois », barres pilule | paniers et ventes, mois par mois |
+| « Objectif du mois », demi-anneau | `ETAT.config.objectif`, encaissé, aujourd'hui |
+| « Statistiques », aire double Visites / Paniers | compteur maison, 7 / 14 / 30 jours, infobulle au survol |
+| « Clients par pays », carte du monde | `pays` du formulaire et `pays` des visites (`x-vercel-ip-country`) |
+| « Commandes récentes » | les cinq dernières ventes, vignette du guide comprise |
+
+Ajouts techniques : `api/hit.js` lit le pays de la requête (en-tête Vercel ou
+Cloudflare, validé `^[A-Z]{2}$`), `api/_store.js` l'incrémente dans
+`kh:pays:<jour>` et `lireStats` agrège `stats.pays`.
+
+Sur téléphone (390 px), l'en-tête d'une carte passe le titre en pleine largeur
+et les outils dessous, et le tableau des commandes se replie en fiches
+(vignette + guide, puis date et montant) : plus rien ne sort du cadre.
+
+`check-dashboard.js` passe à **163 contrôles** · `audit-resp.js` **86 captures,
+aucun débordement** · `bash verify.sh` → **Livrable OK**, `?v=98`.

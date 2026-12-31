@@ -192,12 +192,49 @@ const ROUTES = [
     await page.goto(B + '/admin#/', { waitUntil: 'load' });
     await page.waitForTimeout(600);
     const accueil = await page.evaluate(() => document.querySelector('#vue').textContent);
-    ok(/96/.test(accueil), 'la vue d’ensemble affiche les 96 visites du jour', accueil.slice(0, 80).replace(/\s+/g, ' '));
+    const sousStats = await page.evaluate(() => {
+      const t = [].slice.call(document.querySelectorAll('.ta-tete .ta-sous')).filter((e) => /visite/i.test(e.textContent))[0];
+      return t ? t.textContent.replace(/\s+/g, ' ') : '';
+    });
+    ok(/96/.test(sousStats), 'la vue d’ensemble affiche les 96 visites du jour', sousStats);
     ok(/10/.test(accueil) && /paniers/i.test(accueil), 'elle affiche les 10 paniers');
     ok(/7\s?990/.test(accueil), 'elle affiche l’encaissé réel (7 990 FCFA)');
-    ok(await page.locator('.metrique').count() >= 4, 'quatre cartes de chiffres en haut');
-    ok(await page.locator('.barres .b').count() === 12, 'douze barres pour les douze mois');
-    ok(await page.locator('svg.graphique path.serie').count() >= 1, 'la courbe des visites est dessinée en SVG');
+    ok(await page.locator('.ta-tuile').count() === 2 && await page.locator('.ta-jauge-carte').count() === 1,
+      'deux tuiles de chiffres et la jauge de l’objectif en haut');
+    ok(await page.locator('.ta-colonne').count() === 12, 'douze barres pilule pour les douze mois');
+    ok(await page.locator('.ta-aire svg path').count() >= 2, 'la courbe des statistiques est dessinée en SVG');
+    ok(await page.locator('.ta-arc').count() === 1, 'la jauge de l’objectif est dessinée');
+    ok(await page.locator('.ta-pays .ta-drapeau').count() >= 1, 'la démographie liste les pays avec leur drapeau');
+    ok(await page.locator('.ta-table tbody tr .ta-vignette img').count() >= 1,
+      'les commandes récentes montrent la couverture du guide');
+    /* le survol de la courbe : réticule et bulle */
+    const zone = await page.$('.ta-capture');
+    let bulle = { visible: false };
+    if (zone) {
+      await page.locator('.ta-aire').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(200);
+      const b = await zone.boundingBox();
+      await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.5);
+      await page.waitForTimeout(250);
+      bulle = await page.evaluate(() => {
+        const t = document.querySelector('.ta-infobulle');
+        const r = document.querySelector('.ta-reticule');
+        return { visible: !!t && t.classList.contains('on') && !!r && r.classList.contains('on'), texte: t ? t.textContent.slice(0, 40) : '' };
+      });
+      await page.mouse.move(0, 0);
+    }
+    ok(bulle.visible && /Visites/.test(bulle.texte || ''), 'au survol, la courbe montre son réticule et ses valeurs', JSON.stringify(bulle));
+    /* les onglets 7 / 14 / 30 jours */
+    await page.click('[data-faire="periode-stats"][data-jours="30"]');
+    await page.waitForTimeout(1200);
+    const onglet = await page.evaluate(() => ({
+      actif: (document.querySelector('[data-faire="periode-stats"][data-jours="30"]') || {}).className,
+      points: ETAT && ETAT.periodeStats,
+      sous: /sur 30 jours/.test(document.body.textContent) ? true : false,
+    }));
+    ok(onglet.actif === 'actif' && onglet.points === 30, 'les onglets 7 / 14 / 30 jours changent la période', JSON.stringify(onglet));
+    await page.click('[data-faire="periode-stats"][data-jours="14"]');
+    await page.waitForTimeout(900);
 
     /* ================= 4. le menu et les tiroirs ================= */
     await page.click('#cloche');
@@ -520,14 +557,14 @@ const ROUTES = [
     /* ================= 9 bis. les animations (v96) ================= */
     await page.goto(B + '/admin#/', { waitUntil: 'load' });
     await page.reload({ waitUntil: 'load' });
-    await page.waitForSelector('.metrique', { timeout: 8000 });
+    await page.waitForSelector('.ta', { timeout: 8000 });
     await page.waitForTimeout(900);
 
     ok(await page.evaluate(() => document.documentElement.getAttribute('data-anim')) === 'oui',
       'les animations sont actives au premier chargement');
 
     const mouv = await page.evaluate(() => {
-      const carte = document.querySelector('.metrique');
+      const carte = document.querySelector('.ta');
       const bouton = document.querySelector('.btn');
       const style = getComputedStyle(carte);
       let reduit = false;
@@ -540,13 +577,29 @@ const ROUTES = [
         reduit,
       };
     });
-    ok(mouv.nom === 'kh-monte' && mouv.duree > 0 && !mouv.reduit,
+    ok(/ta-entree|kh-monte/.test(mouv.nom) && mouv.duree > 0 && !mouv.reduit,
       'une carte entre en fondu au chargement', JSON.stringify(mouv));
+    const barresAnimees = await page.evaluate(() => {
+      const b = document.querySelector('.ta-colonne .ta-barre');
+      if (!b) return null;
+      const s = getComputedStyle(b);
+      return { nom: s.animationName, duree: parseFloat(s.animationDuration) || 0 };
+    });
+    ok(barresAnimees && barresAnimees.nom === 'ta-pousse' && barresAnimees.duree > 0,
+      'les barres du démo poussent depuis le bas', JSON.stringify(barresAnimees));
+    const arcAnime = await page.evaluate(() => {
+      const a = document.querySelector('.ta-arc');
+      if (!a) return null;
+      const s = getComputedStyle(a);
+      return { nom: s.animationName, duree: parseFloat(s.animationDuration) || 0 };
+    });
+    ok(arcAnime && arcAnime.nom === 'ta-arc' && arcAnime.duree > 0,
+      'la jauge se remplit en un trait', JSON.stringify(arcAnime));
     ok(/transform/.test(mouv.survol) && /transform/.test(mouv.bouton),
       'les cartes et les boutons répondent au survol et au clic');
 
     const chiffre = await page.evaluate(() => {
-      const el = document.querySelector('.metrique .valeur');
+      const el = document.querySelector('.ta-valeur');
       return { pris: el.dataset.compteFait || '', texte: el.textContent.trim(), valeur: ETAT && ETAT.stats && ETAT.stats[1] ? ETAT.stats[1].vues : null };
     });
     ok(chiffre.pris === '1' && /^[0-9]/.test(chiffre.texte),

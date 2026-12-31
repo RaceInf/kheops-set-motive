@@ -324,6 +324,7 @@ async function enregistreHit(hit) {
   ];
   if (hit.source) cmds.push(['HINCRBY', 'kh:source:' + jour, String(hit.source).slice(0, 40), 1]);
   if (hit.appareil) cmds.push(['HINCRBY', 'kh:appareil:' + jour, String(hit.appareil).slice(0, 20), 1]);
+  if (hit.pays) cmds.push(['HINCRBY', 'kh:pays:' + jour, String(hit.pays).toUpperCase().slice(0, 2), 1]);
   await pipe(cmds);
 }
 
@@ -351,25 +352,29 @@ async function lireStats(nombreDeJours) {
     cmds.push(['HGETALL', 'kh:page:' + j]);
     cmds.push(['HGETALL', 'kh:source:' + j]);
     cmds.push(['HGETALL', 'kh:appareil:' + j]);
+    cmds.push(['HGETALL', 'kh:pays:' + j]);
   }
   const res = await pipe(cmds);
   const serie = [];
   const pages = {};
   const sources = {};
   const appareils = {};
+  const pays = {};
   jours.forEach((jour, i) => {
-    const vues = objetDepuisHgetall(res[i * 4] && res[i * 4].result);
-    const p = objetDepuisHgetall(res[i * 4 + 1] && res[i * 4 + 1].result);
-    const s = objetDepuisHgetall(res[i * 4 + 2] && res[i * 4 + 2].result);
-    const a = objetDepuisHgetall(res[i * 4 + 3] && res[i * 4 + 3].result);
+    const vues = objetDepuisHgetall(res[i * 5] && res[i * 5].result);
+    const p = objetDepuisHgetall(res[i * 5 + 1] && res[i * 5 + 1].result);
+    const s = objetDepuisHgetall(res[i * 5 + 2] && res[i * 5 + 2].result);
+    const a = objetDepuisHgetall(res[i * 5 + 3] && res[i * 5 + 3].result);
+    const py = objetDepuisHgetall(res[i * 5 + 4] && res[i * 5 + 4].result);
     let sessions = 0;
     for (const k of Object.keys(vues)) if (k.indexOf('_sessions:') === 0) sessions++;
     serie.push({ jour, vues: vues._vues || 0, sessions });
     for (const k of Object.keys(p)) pages[k] = (pages[k] || 0) + p[k];
     for (const k of Object.keys(s)) sources[k] = (sources[k] || 0) + s[k];
     for (const k of Object.keys(a)) appareils[k] = (appareils[k] || 0) + a[k];
+    for (const k of Object.keys(py)) pays[k] = (pays[k] || 0) + py[k];
   });
-  return { serie, pages, sources, appareils, jours };
+  return { serie, pages, sources, appareils, pays, jours };
 }
 
 async function compteur(cle) {

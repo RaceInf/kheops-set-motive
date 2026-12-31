@@ -857,6 +857,294 @@ details.accordeon{border-radius:13px}
   .tableau tr{padding:14px;gap:12px}
   .haut .actions .btn{flex:1 1 100%}
 }
+/* ==========================================================================
+   v98 · la refonte « TailAdmin »
+   --------------------------------------------------------------------------
+   Une seconde couche, additive comme la v97 : les noms de classes du noyau
+   restent intacts, on ajoute des briques neuves (tuile, jauge, segments,
+   démographie, commandes récentes) et on redessine la page d'ensemble.
+
+   Ce qui est repris du démo (mesuré à 1600 px, pas deviné) :
+     • fond de page très clair, cartes blanches, filet à 1 px, rayon 16 px ;
+     • tuiles : icône 48 px dans un carré arrondi, étiquette 13 px, chiffre
+       30 px, pastille de variation verte/rouge avec flèche ;
+     • barres « pilule » entièrement arrondies, étiquette de pourcentage
+       au-dessus, mois en dessous, grille en pointillés ;
+     • jauge en demi-cercle, dégradé, valeur au centre, bandeau à trois
+       colonnes en pied de carte ;
+     • courbe d'aire à deux séries, dégradé qui s'efface, axes pointillés ;
+     • démographie : carte du monde + liste de pays avec drapeau ;
+     • commandes récentes : vignette, produit, catégorie, prix, état.
+   ========================================================================== */
+
+/* ---------- 1. les réglages du démo ---------- */
+:root{
+  --ta-fond:#f9fafb;
+  --ta-carte:#ffffff;
+  --ta-filets:#e4e7ec;
+  --ta-doux:#f2f4f7;
+  --ta-texte:#101828;
+  --ta-texte-2:#344054;
+  --ta-gris:#667085;
+  --ta-gris-2:#98a2b3;
+  --ta-vert:#12b76a; --ta-vert-fond:#ecfdf3; --ta-vert-texte:#027a48;
+  --ta-rouge:#f04438; --ta-rouge-fond:#fef3f2; --ta-rouge-texte:#b42318;
+  --ta-orange:#f79009; --ta-orange-fond:#fffaeb; --ta-orange-texte:#b54708;
+  --ta-bleu:#465fff; --ta-bleu-fond:#eef1ff;
+  --ta-rayon:16px; --ta-ombre:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+  --ta-ombre-survol:0 8px 24px -8px rgba(16,24,40,.16),0 2px 6px -2px rgba(16,24,40,.06);
+}
+html[data-theme="dark"]{
+  --ta-fond:#0c111d;
+  --ta-carte:#101828;
+  --ta-filets:#1d2939;
+  --ta-doux:#1a2433;
+  --ta-texte:#f9fafb;
+  --ta-texte-2:#e4e7ec;
+  --ta-gris:#98a2b3;
+  --ta-gris-2:#7a8699;
+  --ta-vert:#32d583; --ta-vert-fond:rgba(18,183,106,.14); --ta-vert-texte:#6ce9a6;
+  --ta-rouge:#f97066; --ta-rouge-fond:rgba(240,68,56,.14); --ta-rouge-texte:#fda29b;
+  --ta-orange:#fdb022; --ta-orange-fond:rgba(247,144,9,.14); --ta-orange-texte:#fec84b;
+  --ta-ombre:0 1px 3px rgba(0,0,0,.4);
+  --ta-ombre-survol:0 10px 30px -10px rgba(0,0,0,.8);
+}
+body{
+  font-family:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  background:var(--ta-fond);color:var(--ta-texte);
+}
+.entete{background:var(--ta-carte);border-bottom:1px solid var(--ta-filets);backdrop-filter:none}
+
+/* ---------- 2. la carte du démo ---------- */
+.ta{background:var(--ta-carte);border:1px solid var(--ta-filets);border-radius:var(--ta-rayon);
+  box-shadow:var(--ta-ombre);padding:22px;min-width:0;
+  transition:box-shadow .22s ease,transform .22s ease,border-color .22s ease}
+.ta:hover{box-shadow:var(--ta-ombre-survol);border-color:rgba(169,127,54,.28)}
+.ta-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+.ta-tete h3{font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ta-texte);margin:0}
+.ta-tete .ta-sous{font-size:12.5px;color:var(--ta-gris);margin-top:3px;line-height:1.45}
+.ta-tete .pousse{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+.ta-points{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--ta-gris-2);
+  border:0;background:transparent;cursor:pointer;font-size:16px;line-height:1;letter-spacing:1px}
+.ta-points:hover{background:var(--ta-doux);color:var(--ta-texte-2)}
+
+/* grilles du démo */
+.ta-grille{display:grid;gap:20px;min-width:0}
+.ta-haut{grid-template-columns:minmax(0,1.92fr) minmax(0,1fr);align-items:stretch}
+.ta-duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;min-width:0}
+.ta-duo > .ta-pleine{grid-column:1 / -1}
+.ta-milieu{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);align-items:stretch}
+.ta-bas{grid-template-columns:minmax(0,1fr) minmax(0,1.32fr);align-items:start}
+@media(max-width:1100px){
+  .ta-haut{grid-template-columns:minmax(0,1fr)}
+  .ta-milieu,.ta-bas{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+  .ta-grille{gap:14px}
+  .ta-duo{grid-template-columns:minmax(0,1fr);gap:14px}
+  .ta{padding:16px;border-radius:14px}
+}
+
+/* ---------- 3. la tuile (KPI) ---------- */
+.ta-tuile{display:flex;flex-direction:column;gap:0;justify-content:flex-start}
+.ta-tuile .ta-icone{width:48px;height:48px;border-radius:12px;background:var(--ta-doux);
+  display:grid;place-items:center;color:var(--ta-texte-2);margin-bottom:26px}
+.ta-tuile .ta-icone svg{width:22px;height:22px}
+.ta-tuile .ta-ligne{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;min-width:0}
+.ta-tuile .ta-libelle{font-size:12.5px;color:var(--ta-gris);font-weight:500;letter-spacing:0}
+.ta-tuile .ta-valeur{font-size:clamp(22px,2vw,30px);font-weight:700;letter-spacing:-.03em;line-height:1.1;
+  color:var(--ta-texte);font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap}
+.ta-variation{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;
+  font-size:12px;font-weight:600;white-space:nowrap;flex:0 0 auto}
+.ta-variation.haut{background:var(--ta-vert-fond);color:var(--ta-vert-texte)}
+.ta-variation.bas{background:var(--ta-rouge-fond);color:var(--ta-rouge-texte)}
+.ta-variation.plat{background:var(--ta-doux);color:var(--ta-gris)}
+.ta-variation svg{width:11px;height:11px}
+
+/* ---------- 4. la jauge en demi-cercle ---------- */
+.ta-jauge-carte{display:flex;flex-direction:column;padding:0;overflow:hidden;justify-content:flex-start}
+.ta-jauge-carte .ta-jauge-haut{padding:22px 22px 0;display:flex;flex-direction:column;flex:1;min-height:0}
+.ta-jauge{position:relative;display:grid;place-items:center;margin:18px auto 0;max-width:360px}
+/* la carte de l'objectif est étirée à la hauteur de sa voisine : la jauge
+   se cale au centre de l'espace libre plutôt que de laisser un vide en bas. */
+.ta-jauge-carte .ta-jauge{margin-top:auto;margin-bottom:auto}
+.ta-jauge > svg{display:block;width:100%;max-width:300px;height:auto;overflow:visible}
+.ta-jauge .ta-variation svg,.ta-variation svg{width:11px;height:11px;max-width:11px}
+.ta-jauge .ta-centre{position:absolute;left:0;right:0;bottom:2px;display:grid;justify-items:center;gap:7px}
+.ta-jauge .ta-pourcent{font-size:32px;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums;line-height:1.1}
+.ta-jauge .ta-message{text-align:center;font-size:13px;color:var(--ta-gris);line-height:1.5;
+  padding:18px 22px 22px;margin:auto auto 0;max-width:34ch}
+.ta-jauge-bas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto;
+  background:var(--ta-fond);border-top:1px solid var(--ta-filets);padding:16px 14px}
+.ta-jauge-bas > div{display:grid;justify-items:center;gap:4px;min-width:0}
+.ta-jauge-bas small{font-size:11.5px;color:var(--ta-gris)}
+.ta-jauge-bas b{font-size:16px;font-weight:700;letter-spacing:-.02em;display:inline-flex;align-items:center;gap:4px;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.ta-jauge-bas b svg{width:11px;height:11px}
+.ta-jauge-bas .monte{color:var(--ta-vert)}
+.ta-jauge-bas .descend{color:var(--ta-rouge)}
+
+/* ---------- 5. les barres pilule ---------- */
+.ta-barres{margin-top:6px}
+.ta-barres .ta-axe-haut{display:flex;justify-content:space-between;font-size:11px;color:var(--ta-gris-2);
+  padding-bottom:6px}
+.ta-piste{position:relative;height:210px;display:flex;align-items:flex-end;gap:2px;
+  border-bottom:1px solid var(--ta-filets);padding-bottom:8px}
+.ta-piste .ta-grille-ligne{position:absolute;left:0;right:0;border-top:1px dashed var(--ta-filets);pointer-events:none}
+.ta-colonne{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;
+  align-items:center;height:100%;position:relative;cursor:default}
+.ta-colonne .ta-pct{font-size:11px;color:var(--ta-gris);margin-bottom:6px;white-space:nowrap;opacity:0;
+  animation:ta-apparait .5s ease forwards;animation-delay:calc(var(--d) * 1ms + 420ms)}
+.ta-colonne .ta-barre{width:min(28px,62%);border-radius:999px;background:linear-gradient(180deg,var(--ta-bleu),#7b8cff);
+  transform-origin:bottom;transform:scaleY(0);animation:ta-pousse .72s cubic-bezier(.22,.85,.25,1) forwards;
+  animation-delay:calc(var(--d) * 1ms);min-height:6px;transition:filter .18s}
+html[data-theme="dark"] .ta-colonne .ta-barre{background:linear-gradient(180deg,#7b8cff,#465fff)}
+.ta-colonne:hover .ta-barre{filter:saturate(1.25) brightness(1.06)}
+.ta-colonne.zero .ta-barre{background:var(--ta-filets)}
+.ta-mois{display:flex;gap:2px;margin-top:9px}
+.ta-mois span{flex:1 1 0;text-align:center;font-size:11.5px;color:var(--ta-gris);min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes ta-pousse{to{transform:scaleY(1)}}
+@keyframes ta-apparait{to{opacity:1}}
+
+/* ---------- 6. les segments (onglets du démo) ---------- */
+.ta-segments{display:inline-flex;background:var(--ta-doux);border-radius:9px;padding:3px;gap:2px;min-width:0}
+.ta-segments button{border:0;background:transparent;border-radius:7px;padding:6px 12px;font:inherit;font-size:12.5px;
+  font-weight:600;color:var(--ta-gris);cursor:pointer;transition:background .16s,color .16s,box-shadow .16s;white-space:nowrap}
+.ta-segments button:hover{color:var(--ta-texte-2)}
+.ta-segments button.actif{background:var(--ta-carte);color:var(--ta-texte);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.ta-bouton-doux{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ta-filets);background:var(--ta-carte);
+  border-radius:9px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:600;color:var(--ta-texte-2);
+  cursor:pointer;white-space:nowrap;transition:background .16s,border-color .16s}
+.ta-bouton-doux:hover{background:var(--ta-doux);border-color:var(--ta-gris-2)}
+.ta-bouton-doux svg{width:15px;height:15px}
+
+/* ---------- 7. la courbe d'aire ---------- */
+.ta-aire{position:relative;margin-top:4px}
+.ta-aire svg{display:block;width:100%;height:auto;overflow:visible}
+.ta-aire .ta-legende{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ta-gris);margin-top:10px}
+.ta-aire .ta-legende i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.ta-infobulle{position:absolute;pointer-events:none;background:#101828;color:#fff;border-radius:8px;
+  padding:7px 10px;font-size:11.5px;line-height:1.5;opacity:0;transform:translate(-50%,-120%);
+  transition:opacity .14s;white-space:nowrap;z-index:5;box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}
+.ta-infobulle b{font-variant-numeric:tabular-nums}
+.ta-infobulle.on{opacity:1}
+.ta-reticule{stroke:var(--ta-gris-2);stroke-width:1;stroke-dasharray:3 3;opacity:0;transition:opacity .14s}
+.ta-reticule.on{opacity:1}
+
+/* ---------- 8. la démographie ---------- */
+.ta-carte-monde{background:var(--ta-fond);border-radius:12px;padding:10px;margin-bottom:16px;
+  display:grid;place-items:center;overflow:hidden}
+.ta-carte-monde svg{width:100%;height:auto;display:block}
+.ta-carte-monde .ta-contour{fill:var(--ta-doux);stroke:var(--ta-filets);stroke-width:.7}
+html[data-theme="dark"] .ta-carte-monde .ta-contour{fill:#1a2433;stroke:#24344a}
+.ta-demographie{display:grid;gap:4px}
+.ta-pays{display:flex;align-items:center;gap:11px;padding:9px 6px;border-radius:10px;min-width:0;
+  transition:background .16s}
+.ta-pays:hover{background:var(--ta-doux)}
+.ta-pays .ta-drapeau{font-size:19px;line-height:1;flex:0 0 auto;width:26px;text-align:center}
+.ta-pays .ta-nom{flex:1 1 auto;min-width:0}
+.ta-pays .ta-nom b{display:block;font-size:13.5px;font-weight:600;color:var(--ta-texte);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ta-pays .ta-nom small{display:block;font-size:11.5px;color:var(--ta-gris);margin-top:2px}
+.ta-pays .ta-part{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ta-texte);flex:0 0 auto}
+
+/* ---------- 9. les commandes récentes ---------- */
+.ta-table{width:100%;border-collapse:collapse;min-width:0}
+.ta-table th{font-size:12px;font-weight:600;color:var(--ta-gris);text-align:left;padding:0 10px 12px;
+  letter-spacing:0;border:0;background:transparent;white-space:nowrap;text-transform:none}
+.ta-table td{padding:12px 10px;border-top:1px solid var(--ta-filets);font-size:13px;color:var(--ta-texte-2);
+  vertical-align:middle}
+.ta-table tbody tr{transition:background .16s}
+.ta-table tbody tr:hover{background:var(--ta-fond)}
+.ta-table .ta-produit{display:flex;align-items:center;gap:11px;min-width:0}
+.ta-table .ta-vignette{width:42px;height:42px;border-radius:9px;overflow:hidden;background:var(--ta-doux);
+  flex:0 0 auto;display:grid;place-items:center}
+.ta-table .ta-vignette img{width:100%;height:100%;object-fit:cover;display:block}
+.ta-table .ta-produit b{display:block;font-size:13px;font-weight:600;color:var(--ta-texte);min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ta-table .ta-produit small{display:block;font-size:11.5px;color:var(--ta-gris);margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ta-table .ta-prix{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ta-texte);white-space:nowrap}
+.ta-etat{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:11.5px;
+  font-weight:600;white-space:nowrap}
+.ta-etat.livre,.ta-etat.payee{background:var(--ta-vert-fond);color:var(--ta-vert-texte)}
+.ta-etat.attente{background:var(--ta-orange-fond);color:var(--ta-orange-texte)}
+.ta-etat.annulee{background:var(--ta-rouge-fond);color:var(--ta-rouge-texte)}
+.ta-etat.neutre{background:var(--ta-doux);color:var(--ta-gris)}
+
+/* ---------- 10. l'attente, la même forme que le démo ---------- */
+@media(prefers-reduced-motion:reduce){
+  .ta-colonne .ta-barre,.ta-colonne .ta-pct{animation:none!important;transform:none;opacity:1}
+  .ta,.ta-tuile{transition:none}
+}
+
+/* ---------- 11. le monde et ses marqueurs ---------- */
+.ta-points-monde circle{fill:#d7dde7}
+html[data-theme="dark"] .ta-points-monde circle{fill:#243247}
+.ta-marque circle{fill:var(--ta-bleu);animation:ta-marque-apparait .5s ease forwards;opacity:0;
+  animation-delay:calc(var(--d) * 1ms + 260ms)}
+.ta-marque .ta-halo{fill:rgba(70,95,255,.16);animation:ta-halo 2.6s ease-in-out infinite;animation-delay:calc(var(--d) * 1ms + 600ms)}
+@keyframes ta-marque-apparait{to{opacity:1}}
+@keyframes ta-halo{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.35);opacity:.35}}
+.ta-marque .ta-halo{transform-box:fill-box;transform-origin:center}
+
+/* ---------- 12. les entrées de carte du démo ---------- */
+.ta,.ta-tuile{animation:ta-entree .5s cubic-bezier(.22,.75,.25,1) both}
+.ta-grille > .ta:nth-child(2){animation-delay:.06s}
+.ta-grille > *:nth-child(3){animation-delay:.12s}
+.ta-tuile .ta-icone svg{animation:ta-icone .5s ease both;animation-delay:.1s}
+@keyframes ta-entree{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes ta-icone{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.ta-arc{stroke-dasharray:520;stroke-dashoffset:520;animation:ta-arc 1.1s cubic-bezier(.3,.8,.3,1) forwards;animation-delay:.18s}
+@keyframes ta-arc{to{stroke-dashoffset:0}}
+.ta-trace{stroke-dasharray:1400;stroke-dashoffset:1400;animation:ta-trace 1.2s ease forwards;animation-delay:.15s}
+@keyframes ta-trace{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){
+  .ta,.ta-tuile,.ta-marque circle,.ta-marque .ta-halo,.ta-arc,.ta-trace{animation:none!important;opacity:1;transform:none;stroke-dashoffset:0}
+}
+/* sur téléphone, les deux tuiles passent l'une sous l'autre */
+@media(max-width:700px){
+  .ta-duo{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+  /* l'en-tête d'une carte : le titre garde toute la largeur, les outils
+     passent dessous — sinon « Statistiques » se coupait et son sous-titre
+     s'étirait sur six lignes. */
+  .ta-tete{flex-wrap:wrap;gap:12px}
+  .ta-tete>div:first-child{flex:1 1 100%}
+  .ta-tete .pousse{flex:1 1 100%;justify-content:flex-start;flex-wrap:wrap}
+  .ta-tete .ta-points{display:none}
+  /* le tableau des commandes se replie en fiches : la vignette et le guide
+     en haut, la date et le montant en dessous */
+  .ta-table{display:block}
+  .ta-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .ta-table tbody{display:grid;gap:0}
+  .ta-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:'prod prix' 'date etat';gap:4px 10px;align-items:center;
+    padding:12px 0;border-top:1px solid var(--ta-filets)}
+  .ta-table tr:hover{background:transparent}
+  .ta-table td{border:0!important;padding:0!important;min-width:0}
+  .ta-table td:nth-child(1){grid-area:prod}
+  .ta-table td:nth-child(2){grid-area:date}
+  .ta-table td:nth-child(3){grid-area:prix;text-align:right;justify-self:end}
+  .ta-table td:nth-child(4){grid-area:etat;justify-self:end}
+  .ta-table .ta-vignette{width:36px;height:36px}
+  .ta-table .ta-produit b{font-size:12.5px}
+  .ta-tuile .ta-icone{margin-bottom:14px;width:42px;height:42px}
+  .ta-jauge .ta-pourcent{font-size:28px}
+  .ta-tete h3{font-size:15.5px}
+  .ta-piste{height:170px!important}
+  .ta-colonne .ta-pct{font-size:10px}
+  .ta-mois span{font-size:10px}
+  .ta-mois span:nth-child(even){visibility:hidden}
+}
+
+/* ---------- 13. les grands tableaux sur tablette ----------
+   À 834 px, sept colonnes avec 18 px de rembourrage frôlaient le bord : on
+   resserre horizontalement (jamais le texte) et la carte ne déborde plus. */
+@media(min-width:641px) and (max-width:1024px){
+  .tableau th,.tableau td{padding-left:12px;padding-right:12px}
+  .tableau table{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -1148,6 +1436,13 @@ function montantDit(montant, devise, rien) {
 }
 /* un montant de carte : compact et jamais arrondi vers le haut
    (1 234 567 → « 1,2 M », pas « 1,3 M »), la valeur exacte reste au survol */
+/* un montant court pour un bandeau : 20 000, 1,2 M, 70 000 — sans devise */
+function nombreCourt(m) {
+  const n = Number(m) || 0;
+  if (n >= 1e9) return (Math.floor(n / 1e8) / 10).toFixed(1).replace('.', ',') + ' Md';
+  if (n >= 1e6) return (Math.floor(n / 1e5) / 10).toFixed(1).replace('.', ',') + ' M';
+  return nombre(n);
+}
 function montantCourt(montant, devise) {
   const m = Number(montant) || 0;
   const d = echappe(deviseDit(devise));
@@ -1217,14 +1512,14 @@ function mesureCourbes(racine) {
 }
 function animeNombres(racine) {
   if (!racine) return;
-  const cibles = racine.querySelectorAll('.metrique .valeur, .carte .valeur');
+  const cibles = racine.querySelectorAll('.metrique .valeur, .carte .valeur, .ta-valeur, .ta-pourcent');
   cibles.forEach((el) => {
     if (el.dataset.compteFait === '1') return;
     const brut = (el.textContent || '').trim();
     const m = brut.match(/^([0-9][0-9\u00a0\u202f .,]*)\s*(%|FCFA)?$/);
     if (!m) return;
     const fin = Number(m[1].replace(/[^0-9]/g, ''));
-    if (!isFinite(fin) || fin < 10 || fin > 99999999) return;
+    if (!isFinite(fin) || fin < 1 || fin > 99999999) return;
     el.dataset.compteFait = '1';
     const suite = m[2] ? ' ' + m[2] : '';
     const debut = performance.now();
@@ -1247,6 +1542,162 @@ function anime(racine) {
   if (reduit) return;
   mesureCourbes(racine);
   animeNombres(racine);
+}
+
+/* ==========================================================================
+   v98 · les briques du démo TailAdmin
+   Tuiles avec pastille de variation, barres « pilule », courbe d'aire à deux
+   séries, jauge en demi-cercle, pays avec drapeau.
+   ========================================================================== */
+
+/* le nom français des pays qui nous écrivent ; le drapeau vient du code ISO,
+   sans table à maintenir (indicateurs régionaux Unicode). */
+const PAYS_NOMS = {
+  CM: 'Cameroun', CI: "Côte d'Ivoire", SN: 'Sénégal', GA: 'Gabon', CG: 'Congo',
+  CD: 'RD Congo', TD: 'Tchad', CF: 'Centrafrique', ML: 'Mali', BF: 'Burkina Faso',
+  TG: 'Togo', BJ: 'Bénin', NE: 'Niger', GN: 'Guinée', MR: 'Mauritanie', MA: 'Maroc',
+  DZ: 'Algérie', TN: 'Tunisie', NG: 'Nigéria', GH: 'Ghana', KE: 'Kenya', ZA: 'Afrique du Sud',
+  FR: 'France', BE: 'Belgique', CH: 'Suisse', CA: 'Canada', US: 'États-Unis',
+  GB: 'Royaume-Uni', DE: 'Allemagne', ES: 'Espagne', IT: 'Italie', PT: 'Portugal',
+  NL: 'Pays-Bas', LU: 'Luxembourg', HT: 'Haïti', BR: 'Brésil', IN: 'Inde',
+  AE: 'Émirats arabes unis', SA: 'Arabie saoudite', TR: 'Turquie', CN: 'Chine',
+};
+function drapeauPays(code) {
+  const c = String(code || '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(c)) return '🌍';
+  return String.fromCodePoint.apply(null, c.split('').map((l) => 127397 + l.charCodeAt(0)));
+}
+function paysDit(code) {
+  const c = String(code || '').toUpperCase();
+  return { nom: PAYS_NOMS[c] || (c || 'Inconnu'), drapeau: drapeauPays(c), code: c };
+}
+
+/* une pastille de variation, comme « ↑ 11.01% » du démo */
+function variationPilule(pourcent, sensInverse) {
+  if (pourcent == null || !isFinite(pourcent)) return '<span class="ta-variation plat">nouveau</span>';
+  const v = Math.round(pourcent * 10) / 10;
+  const bon = sensInverse ? v < 0 : v > 0;
+  const ton = v === 0 ? 'plat' : (bon ? 'haut' : 'bas');
+  const fleche = v === 0
+    ? '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+    : (v > 0
+      ? '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 9.5V2.5M6 2.5L2.6 5.9M6 2.5l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.5v7M6 9.5l3.4-3.4M6 9.5L2.6 6.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  return '<span class="ta-variation ' + ton + '">' + fleche + (v > 0 ? '+' : '') +
+    String(v).replace('.', ',') + '%</span>';
+}
+
+/* la tuile : icône, étiquette, chiffre, variation */
+function tuileKpi(o) {
+  return '<section class="ta ta-tuile">' +
+    '<div class="ta-icone">' + ico(o.icone, 22) + '</div>' +
+    '<div class="ta-ligne"><div style="min-width:0">' +
+    '<div class="ta-libelle">' + echappe(o.libelle) + '</div>' +
+    '<div class="ta-valeur">' + o.valeur + '</div>' +
+    '</div>' + (o.variation || '') + '</div>' +
+    (o.note ? '<div class="mini" style="margin-top:10px">' + o.note + '</div>' : '') +
+    '</section>';
+}
+
+/* les barres « pilule » : étiquette de part au-dessus, mois en dessous */
+function barresPilule(serie, options) {
+  const o = Object.assign({ hauteur: 210 }, options || {});
+  const v = serie || [];
+  const max = Math.max(1, Math.max.apply(null, v.map((p) => p.v)));
+  const total = v.reduce((a, p) => a + p.v, 0) || 1;
+  let lignes = '';
+  for (let i = 1; i <= 4; i++) {
+    lignes += '<div class="ta-grille-ligne" style="bottom:' + ((o.hauteur - 8) / 4 * i) + 'px"></div>';
+  }
+  const colonnes = v.map((p, i) => {
+    const part = total ? (p.v / total) * 100 : 0;
+    const h = p.v ? Math.max(6, (p.v / max) * (o.hauteur - 34)) : 0;
+    return '<div class="ta-colonne' + (p.v ? '' : ' zero') + '" style="--d:' + (i * 55) + 'ms" ' +
+      'title="' + echappe(p.libelle) + ' : ' + nombre(p.v) + ' (' + pct(part) + ')">' +
+      '<span class="ta-pct">' + (p.v ? pct(part) : '') + '</span>' +
+      '<div class="ta-barre" style="height:' + h.toFixed(0) + 'px"></div></div>';
+  }).join('');
+  const mois = v.map((p) => '<span>' + echappe(p.court || p.libelle) + '</span>').join('');
+  return '<div class="ta-barres"><div class="ta-piste" style="height:' + o.hauteur + 'px">' + lignes + colonnes + '</div>' +
+    '<div class="ta-mois">' + mois + '</div></div>';
+}
+
+/* une courbe d'aire à deux séries : la première pleine, la seconde en trait */
+/* un pas de graduation « rond » : 1, 2, 5, 10, 20, 25, 50, 100, 200… */
+function pasArrondi(brut) {
+  const n = Math.max(1, brut);
+  const echelle = Math.pow(10, Math.floor(Math.log10(n)));
+  const choix = [1, 2, 2.5, 5, 10];
+  for (const c of choix) if (n <= c * echelle) return Math.max(1, Math.round(c * echelle));
+  return Math.round(10 * echelle);
+}
+function aireDouble(o) {
+  const w = 640, h = o.hauteur || 260, m = { l: 40, r: 12, t: 12, b: 26 };
+  const labels = o.labels || [];
+  const series = o.series || [];
+  const zoneH = h - m.t - m.b, zoneL = w - m.l - m.r;
+  const maxBrut = Math.max(1, ...series.map((s) => Math.max.apply(null, s.valeurs.length ? s.valeurs : [0])));
+  const arrondi = (x) => { const p = Math.pow(10, Math.floor(Math.log10(x || 1))); return Math.ceil(x / (p / 2)) * (p / 2) || 1; };
+  const max = arrondi(maxBrut);
+  const n = Math.max(2, labels.length);
+  const xDe = (i) => m.l + (i / (n - 1)) * zoneL;
+  const yDe = (v) => m.t + zoneH - (v / (pas * 4 || 1)) * zoneH;
+  /* des graduations entières et distinctes : 0, 1, 2, 3 même quand le
+     maximum vaut 1 — sinon l'axe affiche « 1 1 1 0 0 ». */
+  const pas = pasArrondi(maxBrut / 4);
+  const haut = pas * 4;
+  let grilles = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = m.t + (zoneH / 4) * i;
+    const val = haut - pas * i;
+    grilles += '<line x1="' + m.l + '" y1="' + y.toFixed(1) + '" x2="' + (w - m.r) + '" y2="' + y.toFixed(1) + '" stroke="var(--ta-filets)" stroke-dasharray="4 4"/>' +
+      '<text x="' + (m.l - 8) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="var(--ta-gris-2)">' + nombre(val) + '</text>';
+  }
+  let traits = '', aires = '', points = '';
+  series.forEach((s, k) => {
+    const xy = (s.valeurs || []).map((v, i) => ({ x: xDe(i), y: yDe(v), v }));
+    if (!xy.length) return;
+    const d = cheminLisse(xy, m.t, m.t + zoneH);
+    if (k === 0) {
+      aires += '<path d="' + d + ' L' + xy[xy.length - 1].x.toFixed(1) + ' ' + (m.t + zoneH) + ' L' + xy[0].x.toFixed(1) + ' ' + (m.t + zoneH) + ' Z" fill="url(#degradeAire)" opacity=".9"/>';
+    }
+    traits += '<path d="' + d + '" fill="none" stroke="' + s.couleur + '" stroke-width="' + (k === 0 ? 2.4 : 1.8) +
+      '" stroke-linecap="round" stroke-linejoin="round"' + (k === 0 ? ' class="ta-trace"' : '') + '/>';
+    xy.forEach((p) => { points += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3" fill="' + s.couleur + '" opacity="0"/>'; });
+  });
+  const mois = labels.map((l, i) => '<text x="' + xDe(i).toFixed(1) + '" y="' + (h - 6) + '" text-anchor="middle" font-size="10.5" fill="var(--ta-gris-2)">' + echappe(l) + '</text>').join('');
+  const donnees = echappe(JSON.stringify({ labels: labels, series: series.map((s) => ({ nom: s.nom, valeurs: s.valeurs })) }));
+  const legende = '<div class="ta-legende">' + series.map((s) => '<span><i style="background:' + s.couleur + '"></i>' + echappe(s.nom) + '</span>').join('') + '</div>';
+  return '<div class="ta-aire" data-aire="' + donnees + '" data-largeur="' + w + '" data-marges="' + m.l + ',' + m.r + '">' +
+    '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + echappe(o.titre || 'courbe') + '">' +
+    '<defs><linearGradient id="degradeAire" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="' + (series[0] ? series[0].couleur : 'var(--brand)') + '" stop-opacity=".32"/>' +
+    '<stop offset="100%" stop-color="' + (series[0] ? series[0].couleur : 'var(--brand)') + '" stop-opacity="0"/>' +
+    '</linearGradient></defs>' + grilles + aires + traits + points +
+    '<line class="ta-reticule" x1="0" y1="' + m.t + '" x2="0" y2="' + (m.t + zoneH) + '"/>' +
+    '<rect class="ta-capture" x="' + m.l + '" y="' + m.t + '" width="' + zoneL + '" height="' + zoneH + '" fill="transparent" style="cursor:crosshair"/>' +
+    mois + '</svg><div class="ta-infobulle"></div>' + legende + '</div>';
+}
+
+/* la jauge en demi-cercle du démo : dégradé, bouts arrondis, valeur au centre */
+function jaugeDemi(part, options) {
+  const o = Object.assign({ largeur: 300, epaisseur: 18 }, options || {});
+  const w = o.largeur, h = Math.round(w * 0.56), e = o.epaisseur;
+  const cx = w / 2, cy = h - 8, r = (w - e) / 2 - 4;
+  const p = Math.max(0, Math.min(1, Number(part) || 0));
+  const a0 = Math.PI, a1 = Math.PI * (1 - p);
+  const pt = (a) => [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+  const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
+  const grand = 0;
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="progression ' + Math.round(p * 100) + ' %">' +
+    '<defs><linearGradient id="degradeJauge" x1="0" y1="1" x2="1" y2="0">' +
+    '<stop offset="0%" stop-color="#a8b6ff"/><stop offset="55%" stop-color="#6f81ff"/><stop offset="100%" stop-color="#465fff"/>' +
+    '</linearGradient></defs>' +
+    '<path d="M' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A' + r + ' ' + r + ' 0 0 1 ' + (cx + r).toFixed(1) + ' ' + cy.toFixed(1) +
+    '" fill="none" stroke="var(--ta-doux)" stroke-width="' + e + '" stroke-linecap="round"/>' +
+    (p > 0.004 ? '<path class="ta-arc" d="M' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A' + r + ' ' + r + ' 0 ' + grand + ' 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+      '" fill="none" stroke="url(#degradeJauge)" stroke-width="' + e + '" stroke-linecap="round"/>' : '') +
+    '</svg>';
 }
 
 /* ---------- graphiques (SVG à la main, aucune bibliothèque) ---------- */
@@ -1449,23 +1900,192 @@ function tauxConversion() {
   return vues ? (ventesPayees().length / vues) * 100 : 0;
 }
 
+/* ==========================================================================
+   v98 · la vue d'ensemble, calquée sur le démo TailAdmin
+   Deux tuiles et une jauge en haut, les ventes de l'année au milieu, la courbe
+   des statistiques en pleine largeur, puis la démographie et les commandes.
+   ========================================================================== */
+
+/* une carte au dessin du démo */
+function carteTa(titre, sous, corps, outils) {
+  return '<section class="ta">' +
+    ((titre || outils) ? '<div class="ta-tete"><div style="min-width:0"><h3>' + titre + '</h3>' +
+      (sous ? '<div class="ta-sous">' + sous + '</div>' : '') + '</div>' +
+      (outils ? '<div class="pousse">' + outils + '</div>' : '') + '</div>' : '') + corps + '</section>';
+}
+
+/* ---------- la carte du monde, faite de points et de continents ---------- */
+const CONTINENTS = [
+  [[72, -165], [70, -110], [62, -78], [47, -52], [25, -80], [18, -95], [30, -117], [48, -125], [58, -140], [68, -160]],
+  [[82, -40], [70, -22], [60, -45], [68, -55], [78, -58]],
+  [[12, -77], [8, -60], [0, -50], [-10, -37], [-25, -48], [-40, -62], [-55, -70], [-35, -73], [-15, -76], [-2, -80]],
+  [[70, 10], [68, 30], [60, 30], [45, 28], [36, 22], [38, 10], [44, -9], [55, -8], [62, 5]],
+  [[37, -17], [32, 10], [31, 32], [15, 40], [0, 42], [-15, 40], [-34, 20], [-30, 15], [-5, 8], [5, -8], [15, -17], [28, -13], [35, -6]],
+  [[75, 60], [72, 140], [60, 160], [45, 145], [35, 140], [22, 120], [10, 105], [8, 78], [22, 60], [35, 45], [45, 40], [60, 30], [70, 40]],
+  [[-11, 132], [-20, 150], [-38, 148], [-35, 118], [-20, 115]],
+  [[-13, 49], [-25, 47], [-22, 44], [-15, 45]],
+];
+/* les coordonnées des pays qui nous écrivent le plus */
+const COORD_PAYS = {
+  CM: [4, 12], CI: [7.5, -5.5], SN: [14.5, -14.5], GA: [-1, 11.8], CG: [-1, 15],
+  CD: [-3, 23], TD: [15, 19], ML: [17, -4], BF: [13, -1.5], TG: [8, 1.2],
+  BJ: [9.3, 2.3], NE: [17, 9], GN: [10.5, -11], MA: [32, -6], DZ: [28, 3],
+  TN: [34, 9], NG: [10, 8], GH: [8, -1], KE: [0, 37], ZA: [-29, 24],
+  FR: [46.5, 2.5], BE: [50.5, 4.5], CH: [46.8, 8.2], CA: [56, -106], US: [39, -98],
+  GB: [54, -2], DE: [51, 10], ES: [40, -4], IT: [42.5, 12.5], PT: [39.5, -8],
+  NL: [52, 5.5], LU: [49.8, 6.1], HT: [19, -72], BR: [-10, -52], IN: [22, 79],
+  AE: [24, 54], SA: [24, 45], TR: [39, 35], CN: [35, 104],
+};
+function dansContinent(lat, lon, poly) {
+  let dedans = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [la1, lo1] = poly[i], [la2, lo2] = poly[j];
+    if ((lo1 > lon) !== (lo2 > lon) && lat < ((la2 - la1) * (lon - lo1)) / (lo2 - lo1) + la1) dedans = !dedans;
+  }
+  return dedans;
+}
+function carteMonde(paysListe) {
+  const w = 420, h = 190, cols = 62, lignes = 29;
+  const xDe = (lon) => ((lon + 180) / 360) * w;
+  const yDe = (lat) => ((78 - lat) / 150) * h;
+  let points = '';
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < lignes; j++) {
+      const lon = -180 + (i + 0.5) * (360 / cols);
+      const lat = 78 - (j + 0.5) * (150 / lignes);
+      const terre = CONTINENTS.some((poly) => dansContinent(lat, lon, poly));
+      if (!terre) continue;
+      points += '<circle cx="' + xDe(lon).toFixed(1) + '" cy="' + yDe(lat).toFixed(1) + '" r="1.5"/>';
+    }
+  }
+  const maxV = Math.max(1, ...paysListe.map((p) => p.v));
+  const marques = paysListe.map((p, i) => {
+    const c = COORD_PAYS[p.code];
+    if (!c) return '';
+    const r = 2.6 + (p.v / maxV) * 3.4;
+    return '<g class="ta-marque" style="--d:' + (i * 120) + 'ms">' +
+      '<circle class="ta-halo" cx="' + xDe(c[1]).toFixed(1) + '" cy="' + yDe(c[0]).toFixed(1) + '" r="' + (r + 5).toFixed(1) + '"/>' +
+      '<circle cx="' + xDe(c[1]).toFixed(1) + '" cy="' + yDe(c[0]).toFixed(1) + '" r="' + r.toFixed(1) + '"/>' +
+      '<title>' + echappe(p.nom) + ' · ' + nombre(p.v) + '</title></g>';
+  }).join('');
+  return '<div class="ta-carte-monde"><svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Carte des pays">' +
+    '<g class="ta-points-monde">' + points + '</g>' + marques + '</svg></div>';
+}
+
+/* ---------- les chiffres ---------- */
+function caDuJour(ventes) {
+  const jour = new Date().toISOString().slice(0, 10);
+  return (ventes || []).filter((v) => v.paye && String(v.date || '').slice(0, 10) === jour)
+    .reduce((n, v) => n + (Number(v.montant) || 0), 0);
+}
+function caDeLaVeille(ventes) {
+  const j = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  return (ventes || []).filter((v) => v.paye && String(v.date || '').slice(0, 10) === j)
+    .reduce((n, v) => n + (Number(v.montant) || 0), 0);
+}
+function clientsUniques() {
+  const vus = {};
+  const ajoute = (email, tel) => {
+    const k = String(email || '').trim().toLowerCase() || String(tel || '').replace(/\D/g, '');
+    if (k) vus[k] = 1;
+  };
+  (ETAT.leads || []).forEach((l) => ajoute(l.email, l.telephone));
+  ((ETAT.ventes && ETAT.ventes.locales) || []).forEach((v) => ajoute(v.email, v.telephone));
+  (((ETAT.ventes && ETAT.ventes.chariow) || {}).ventes || []).forEach((v) => ajoute(v.email, v.telephone));
+  return Object.keys(vus).length;
+}
+function joursDepuis(date, n) {
+  const d = new Date(date);
+  if (isNaN(d)) return false;
+  return (Date.now() - d.getTime()) / 86400000 <= n;
+}
+function parJour(liste, jours) {
+  const out = [];
+  const parCle = {};
+  liste.forEach((x) => {
+    const k = String(x.date || '').slice(0, 10);
+    if (k) parCle[k] = (parCle[k] || 0) + 1;
+  });
+  const s = (ETAT.stats[jours] && ETAT.stats[jours].serie) || [];
+  return s.map((j) => ({ jour: j.jour, vues: j.vues, paniers: parCle[j.jour] || 0 }));
+}
+
 /* ---------- VUE D'ENSEMBLE ---------- */
 function vueEnsemble() {
   const paniers = tousLesPaniers();
   const ventes = toutesLesVentes();
   const payees = ventesPayees();
   const ca = encaisse();
-  const s = ETAT.stats[14] && ETAT.stats[14].serie || [];
-  const sparkVues = s.map((j) => j.vues);
-  const auj = s.length ? s[s.length - 1] : { vues: 0, sessions: 0 };
-  const hier = s.length > 1 ? s[s.length - 2] : { vues: 0 };
-  const evo = hier.vues ? ((auj.vues - hier.vues) / hier.vues) * 100 : (auj.vues ? 100 : 0);
-  const serieM = serieMois(ventes.concat(paniers.map((p) => ({ date: p.date }))), 'date');
   const objectif = Number((ETAT.config && ETAT.config.objectif) || 200000);
-  const partObjectif = objectif ? ca / objectif : 0;
-  const sources = (ETAT.stats[14] && ETAT.stats[14].sources) || {};
-  const partsSources = Object.keys(sources).map((k, i) => ({ nom: k, v: sources[k], c: ['#a97f36', '#12805c', '#175cd3', '#b42318', '#7d7b72', '#c9a157'][i % 6] }));
-  const totalSources = partsSources.reduce((a, x) => a + x.v, 0) || 1;
+  const part = objectif ? ca / objectif : 0;
+  const periode = Number(ETAT.periodeStats) || 14;
+  const stats = ETAT.stats[periode] || { serie: [], pays: {} };
+  const clients = clientsUniques();
+
+  /* les variations : les 7 derniers jours contre les 7 d'avant */
+  const leads = ETAT.leads || [];
+  const recents = leads.filter((l) => joursDepuis(l.date, 7)).length;
+  const avant = leads.filter((l) => { const d = new Date(l.date); const a = (Date.now() - d.getTime()) / 86400000; return a > 7 && a <= 14; }).length;
+  const varClients = avant ? ((recents - avant) / avant) * 100 : (recents ? 100 : null);
+  const cmdRecentes = ventes.filter((v) => joursDepuis(v.date, 7)).length + paniers.filter((p) => joursDepuis(p.date, 7)).length;
+  const cmdAvant = ventes.filter((v) => { const a = (Date.now() - new Date(v.date).getTime()) / 86400000; return a > 7 && a <= 14; }).length +
+    paniers.filter((p) => { const a = (Date.now() - new Date(p.date).getTime()) / 86400000; return a > 7 && a <= 14; }).length;
+  const varCmd = cmdAvant ? ((cmdRecentes - cmdAvant) / cmdAvant) * 100 : (cmdRecentes ? 100 : null);
+
+  /* douze mois de ventes, en barres pilule */
+  const serieM = serieMois(ventes.concat(paniers.map((p) => ({ date: p.date }))), 'date')
+    .map((m) => ({ libelle: m.jour, court: m.court, v: m.v }));
+
+  /* la courbe des statistiques : visites et paniers, jour par jour */
+  const parJourListe = parJour(paniers.map((p) => ({ date: p.date })), periode);
+  const labels = parJourListe.map((j) => j.jour.slice(8) + '/' + j.jour.slice(5, 7));
+  const aire = aireDouble({
+    hauteur: 268,
+    titre: 'visites et paniers',
+    labels: labels.length ? labels : ['—', '—'],
+    series: [
+      { nom: 'Visites', couleur: '#465fff', valeurs: parJourListe.length ? parJourListe.map((j) => j.vues) : [0, 0] },
+      { nom: 'Paniers', couleur: '#a97f36', valeurs: parJourListe.length ? parJourListe.map((j) => j.paniers) : [0, 0] },
+    ],
+  });
+
+  /* la démographie : les clients d'abord, les visites ensuite */
+  const compte = {};
+  paniers.forEach((p) => { const c = String(p.pays || '').toUpperCase(); if (/^[A-Z]{2}$/.test(c)) compte[c] = (compte[c] || 0) + 1; });
+  let paysSource = 'clients';
+  if (!Object.keys(compte).length) {
+    paysSource = 'visites';
+    Object.keys(stats.pays || {}).forEach((c) => { if (/^[A-Z]{2}$/.test(c)) compte[c] = (compte[c] || 0) + stats.pays[c]; });
+  }
+  const paysTotal = Object.keys(compte).reduce((n, k) => n + compte[k], 0) || 1;
+  const paysListe = Object.keys(compte).map((c) => Object.assign({ code: c, v: compte[c], part: (compte[c] / paysTotal) * 100 }, paysDit(c)))
+    .sort((a, b) => b.v - a.v).slice(0, 4);
+
+  /* les commandes récentes, avec la couverture du guide */
+  const couv = (produit) => {
+    const p = String(produit || '').toLowerCase();
+    if (/capital|bâtisseur/.test(p) && /capital/.test(p)) return './assets/web/capital.webp';
+    if (/code/.test(p)) return './assets/web/code.webp';
+    if (/protocole|isolation/.test(p)) return './assets/web/protocole.webp';
+    if (/capital/.test(p)) return './assets/web/capital.webp';
+    return '';
+  };
+  const recentes = regroupeVentes(ventes).slice(0, 5);
+  const lignesCmd = recentes.map((v) => {
+    const e = etatDeVente(v.statut, v.paye);
+    const ton = /Payée/.test(e.texte) ? 'payee' : (/Rembours/.test(e.texte) ? 'neutre' : (/Échouée/.test(e.texte) ? 'annulee' : 'attente'));
+    const img = couv(v.produit);
+    return '<tr><td><div class="ta-produit"><span class="ta-vignette">' +
+      (img ? '<img src="' + img + '" alt="" loading="lazy">' : ico('livre', 18)) + '</span>' +
+      '<span style="min-width:0"><b>' + echappe(v.produit || 'Guide') + '</b><small>' + echappe(v.nom || v.email || '—') + '</small></span></div></td>' +
+      '<td class="mini" data-col="Date">' + dateCourt(v.date) + '</td>' +
+      '<td class="ta-prix" data-col="Montant">' + (v.montant ? nombre(v.montant) + ' ' + echappe(v.devise || 'FCFA') : '—') + '</td>' +
+      '<td data-col="État"><span class="ta-etat ' + ton + '">' + echappe(e.texte) + '</span></td></tr>';
+  }).join('');
+
+  const aujourdhui = caDuJour(ventes);
+  const hier = caDeLaVeille(ventes);
+  const varJour = hier ? ((aujourdhui - hier) / hier) * 100 : (aujourdhui ? 100 : 0);
 
   return hautDePage('Vue d’ensemble',
     'Tout ce qui s’est passé sur la boutique — ' + dateLongue(new Date()),
@@ -1473,54 +2093,63 @@ function vueEnsemble() {
     '<a class="btn or" href="#/prix">' + ico('etiquettes', 16) + ' Prix & promotions</a>',
     '<span>Tableau de bord</span>' + ico('fleche', 12) + '<b>Vue d’ensemble</b>') +
 
-    '<div class="grille g4" style="margin-bottom:18px">' +
-    metrique({ icone: 'oeil', libelle: 'Visites aujourd’hui', valeur: nombre(auj.vues), spark: sparkVues, tendance: evo, note: nombre(auj.sessions) + ' visite(s) distincte(s)' }) +
-    metrique({ icone: 'panier', libelle: 'Paniers (14 j)', valeur: nombre(paniers.length), spark: serieJours(14).map((x) => x.v), tendance: null, note: 'formulaire validé' }) +
-    metrique({ icone: 'billet', libelle: 'Ventes payées', valeur: nombre(payees.length), spark: serieJours(14).map((x) => x.v), tendance: null, note: ventes.length + ' ouverture(s) de passerelle' }) +
-    metrique({ icone: 'cible', libelle: 'Encaissé', valeur: montantCourt(ca), spark: serieJours(14).map((x) => x.v), tendance: null, note: 'conversion ' + pct(tauxConversion()) }) +
+    '<div class="ta-grille ta-haut" style="margin-bottom:20px">' +
+      '<div class="ta-duo">' +
+        tuileKpi({
+          icone: 'personnes', libelle: 'Clients', valeur: nombre(clients),
+          variation: variationPilule(varClients), note: nombre(recents) + (recents > 1 ? ' nouveaux clients' : ' nouveau client') + ' cette semaine',
+        }) +
+        tuileKpi({
+          icone: 'panier', libelle: 'Commandes', valeur: nombre(ventes.length + paniers.length),
+          variation: variationPilule(varCmd), note: nombre(cmdRecentes) + (cmdRecentes > 1 ? ' commandes' : ' commande') + ' cette semaine',
+        }) +
+        '<div class="ta-pleine">' + carteTa('Ventes sur 12 mois', 'Paniers et ventes, mois par mois',
+          serieM.some((m) => m.v > 0) ? barresPilule(serieM, { hauteur: 200 })
+            : vide('Rien à dessiner pour l’instant', 'Les barres apparaissent dès le premier panier ou la première vente.'),
+          '<button class="ta-points" aria-label="Plus d’options">⋯</button>') + '</div>' +
+      '</div>' +
+      '<section class="ta ta-jauge-carte">' +
+        '<div class="ta-jauge-haut"><div class="ta-tete" style="margin-bottom:6px"><div><h3>Objectif du mois</h3>' +
+        '<div class="ta-sous">L’objectif que vous vous êtes fixé</div></div>' +
+        '<button class="ta-points" aria-label="Plus d’options">⋯</button></div>' +
+        '<div class="ta-jauge">' + jaugeDemi(part) +
+        '<div class="ta-centre"><div class="ta-pourcent">' + pct(part * 100) + '</div>' +
+        variationPilule(varJour) + '</div></div>' +
+        '<p class="ta-message">' + (ca >= objectif
+          ? 'Objectif atteint : ' + nombre(ca) + ' FCFA encaissés. Continuez comme ça !'
+          : 'Il vous reste ' + nombre(Math.max(0, objectif - ca)) + ' FCFA pour l’atteindre. ' +
+            (aujourdhui ? 'Aujourd’hui : ' + nombre(aujourdhui) + ' FCFA.' : 'Aucune vente aujourd’hui pour l’instant.')) + '</p>' +
+        '</div>' +
+        '<div class="ta-jauge-bas">' +
+          '<div><small>Objectif</small><b>' + nombreCourt(objectif) + '</b></div>' +
+          '<div><small>Encaissé</small><b class="monte">' + nombreCourt(ca) + '</b></div>' +
+          '<div><small>Aujourd’hui</small><b class="' + (varJour >= 0 ? 'monte' : 'descend') + '">' + nombreCourt(aujourdhui) + '</b></div>' +
+        '</div>' +
+      '</section>' +
     '</div>' +
 
-    '<div class="grille g23" style="margin-bottom:18px">' +
-    carteSimple('Activité sur 12 mois', 'Paniers et ventes, mois par mois',
-      serieM.some((m) => m.v > 0) ? barresHtml(serieM, { hauteur: 200, format: nombre })
-        : '<div class="vide">' + ico('barres', 26) + '<b>Rien à dessiner pour l’instant</b><span>Dès le premier panier ou la première vente, les barres apparaissent ici — mois par mois.</span></div>') +
-    carteSimple('Objectif du mois', 'Encaissé depuis le 1<sup>er</sup> du mois', 
-      '<div class="anneau" style="margin-top:8px">' + graphiqueRadial(partObjectif) +
-      '<div class="centre"><div><b>' + pct(partObjectif * 100) + '</b><span>de ' + nombre(objectif) + ' FCFA</span></div></div></div>' +
-      '<div class="separateur"></div>' +
-      '<div class="champ"><label for="objectif-champ">Objectif (FCFA)</label>' +
-      '<input id="objectif-champ" type="number" min="0" step="5000" value="' + objectif + '"></div>' +
-      '<button class="btn petit" style="margin-top:10px;width:100%" data-faire="enregistrer-objectif">Enregistrer l’objectif</button>' +
-      '<p class="mini" style="margin-top:8px">Il faut ' + nombre(Math.max(0, objectif - ca)) + ' FCFA pour l’atteindre.</p>') +
-    '</div>' +
+    carteTa('Statistiques',
+      nombre((stats.serie && stats.serie.length ? stats.serie[stats.serie.length - 1].vues : 0)) + ' visite(s) aujourd’hui · ' +
+      nombre((stats.serie || []).reduce((n, j) => n + j.vues, 0)) + ' sur ' + periode + ' jours', aire,
+      '<div class="ta-segments">' +
+        [7, 14, 30].map((n) => '<button type="button" data-faire="periode-stats" data-jours="' + n + '"' +
+          (n === periode ? ' class="actif"' : '') + '>' + n + ' j</button>').join('') +
+      '</div><button class="ta-bouton-doux" data-faire="rafraichir">' + ico('echange', 15) + ' Actualiser</button>') +
 
-    '<div class="grille g23" style="margin-bottom:18px">' +
-    carteSimple('Visites, 14 derniers jours', 'Le compteur maison, sans cookie',
-      graphiqueLigne(s.map((j) => ({ jour: j.jour.slice(8) + '/' + j.jour.slice(5, 7), v: j.vues })), { hauteur: 230 }),
-      { outils: '<a class="btn petit" href="#/trafic">Tout le trafic</a>' }) +
-    carteSimple('Provenance', 'D’où viennent les visiteurs',
-      '<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">' +
-      graphiqueDonut(partsSources.length ? partsSources : [{ nom: 'Aucune visite', v: 1, c: 'var(--line)' }], 150) +
-      '<div style="flex:1;min-width:130px">' + (partsSources.length ? partsSources.slice(0, 5).map((p) =>
-        '<div class="ligne" style="justify-content:space-between;padding:5px 0"><span class="mini">' +
-        '<i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:' + p.c + ';margin-right:7px"></i>' + echappe(p.nom) + '</span>' +
-        '<b style="font-size:12px">' + pct((p.v / totalSources) * 100) + '</b></div>').join('') : '<span class="mini">Pas encore de visite comptée.</span>') +
-      '</div></div>') +
-    '</div>' +
-
-    '<div class="grille g2">' +
-    carteSimple('Dernières commandes', 'Nos ventes les plus récentes',
-      tableCommandes(ventes.slice(0, 5)), { serre: true, outils: '<a class="btn petit" href="#/commandes">Tout voir</a>' }) +
-    carteSimple('Derniers paniers', 'Formulaire validé, paiement pas encore confirmé',
-      paniers.length ? '<div style="padding:4px 0">' + paniers.slice(0, 5).map((p) =>
-        '<div class="ligne" style="padding:11px 0;border-bottom:1px solid var(--line-2)">' +
-        '<span class="avatar petit">' + echappe(initiales(p.prenom, p.nom)) + '</span>' +
-        '<div style="min-width:0"><div class="fort" style="font-size:12.5px">' + echappe((p.prenom || '') + ' ' + (p.nom || '')) + '</div>' +
-        '<div class="mini" style="overflow:hidden;text-overflow:ellipsis">' + echappe(p.email || '') + '</div></div>' +
-        '<div style="margin-left:auto;text-align:right"><div class="mini">' + dateCourt(p.date) + '</div>' +
-        '<span class="pastille or">' + echappe(p.produit || '—') + '</span></div></div>').join('') + '</div>'
-        : vide('Aucun panier', 'Ils apparaissent dès qu’une personne valide le formulaire.'),
-      { outils: '<a class="btn petit" href="#/clients">Les clients</a>' }) +
+    '<div class="ta-grille ta-bas" style="margin-top:20px">' +
+      carteTa('Clients par pays', paysSource === 'clients' ? 'D’après le pays donné au formulaire' : 'D’après le pays des visites',
+        carteMonde(paysListe) + (paysListe.length
+          ? '<div class="ta-demographie">' + paysListe.map((p) =>
+              '<div class="ta-pays"><span class="ta-drapeau">' + p.drapeau + '</span>' +
+              '<span class="ta-nom"><b>' + echappe(p.nom) + '</b><small>' + nombre(p.v) + (paysSource === 'clients' ? ' client(s)' : ' visite(s)') + '</small></span>' +
+              '<span class="ta-part">' + pct(p.part) + '</span></div>').join('') + '</div>'
+          : vide('Aucun pays pour l’instant', 'Le pays apparaît dès le premier formulaire validé ou la première visite.')),
+        '<button class="ta-points" aria-label="Plus d’options">⋯</button>') +
+      carteTa('Commandes récentes', 'Vos ventes les plus récentes',
+        recentes.length
+          ? '<div style="overflow-x:auto"><table class="ta-table"><thead><tr><th>Guide</th><th>Date</th><th>Montant</th><th>État</th></tr></thead><tbody>' + lignesCmd + '</tbody></table></div>'
+          : vide('Aucune commande', 'Les ventes apparaîtront ici, payées ou non.'),
+        '<a class="ta-bouton-doux" href="#/ventes">Tout voir</a>') +
     '</div>';
 }
 
@@ -2472,7 +3101,48 @@ async function rendre(force) {
   window.scrollTo({ top: 0 });
   corps.focus({ preventScroll: true });
 }
+/* les effets du démo : au survol d'une courbe, un réticule et une bulle */
+function brancheInfobulles(racine) {
+  (racine || document).querySelectorAll('.ta-aire[data-aire]').forEach((hote) => {
+    if (hote.dataset.branche === '1') return;
+    hote.dataset.branche = '1';
+    const svg = hote.querySelector('svg');
+    const bulle = hote.querySelector('.ta-infobulle');
+    const reticule = hote.querySelector('.ta-reticule');
+    if (!svg || !bulle || !reticule) return;
+    let donnees = null;
+    try { donnees = JSON.parse(hote.dataset.aire || 'null'); } catch (e) { donnees = null; }
+    if (!donnees || !donnees.labels || !donnees.labels.length) return;
+    const capture = hote.querySelector('.ta-capture');
+    if (!capture) return;
+    const n = donnees.labels.length;
+    const placer = (evt) => {
+      const boite = svg.getBoundingClientRect();
+      const vb = svg.viewBox.baseVal;
+      const x = ((evt.clientX - boite.left) / boite.width) * vb.width;
+      const margeG = Number((hote.dataset.marges || '40,12').split(',')[0]) || 40;
+      const margeD = Number((hote.dataset.marges || '40,12').split(',')[1]) || 12;
+      const zone = vb.width - margeG - margeD;
+      const i = Math.max(0, Math.min(n - 1, Math.round(((x - margeG) / zone) * (n - 1))));
+      const px = margeG + (i / Math.max(1, n - 1)) * zone;
+      reticule.setAttribute('x1', px.toFixed(1));
+      reticule.setAttribute('x2', px.toFixed(1));
+      reticule.classList.add('on');
+      bulle.innerHTML = '<b>' + donnees.labels[i] + '</b>' + donnees.series.map((s) =>
+        '<br>' + s.nom + ' : <b>' + nombre((s.valeurs || [])[i] || 0) + '</b>').join('');
+      bulle.style.left = ((px / vb.width) * boite.width) + 'px';
+      bulle.style.top = ((24 / vb.height) * boite.height) + 'px';
+      bulle.classList.add('on');
+    };
+    capture.addEventListener('mousemove', placer);
+    capture.addEventListener('touchmove', (e) => { if (e.touches[0]) placer(e.touches[0]); }, { passive: true });
+    const sortir = () => { bulle.classList.remove('on'); reticule.classList.remove('on'); };
+    capture.addEventListener('mouseleave', sortir);
+    capture.addEventListener('touchend', sortir);
+  });
+}
 function apresRendu(route) {
+  brancheInfobulles(document);
   if (route === 'reglages') {
     const sel = document.getElementById('p-ligne');
     if (sel) sel.value = String(TABLEAUX.donnees ? TABLEAUX.donnees.parPage : 8);
@@ -2549,6 +3219,14 @@ const ACTIONS = {
     ETAT.menuOuvert[cle] = ETAT.menuOuvert[cle] === false;
     el.parentElement.classList.toggle('ouvert', ETAT.menuOuvert[cle] !== false);
     el.setAttribute('aria-expanded', String(ETAT.menuOuvert[cle] !== false));
+  },
+  /* les onglets 7 / 14 / 30 jours de la carte « Statistiques » */
+  'periode-stats': async (el) => {
+    const n = Number(el.dataset.jours) || 14;
+    ETAT.periodeStats = n;
+    el.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('actif', b === el));
+    await chargerStats(n);
+    rendre(true);
   },
   rafraichir: async () => {
     ETAT.leads = null; ETAT.ventes = null; ETAT.overview = null; ETAT.stats = {}; ETAT.config = null;

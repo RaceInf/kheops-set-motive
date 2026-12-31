@@ -34,11 +34,16 @@ module.exports = async function hit(req, res) {
   if (!source) source = 'direct';
   const appareil = String(corps.appareil || '').toLowerCase() === 'mobile' ? 'mobile' : 'ordinateur';
   const session = String(corps.session || '').slice(0, 40).replace(/[^a-zA-Z0-9]/g, '') || 'anon';
+  /* le pays vient de l'en-tête que Vercel pose sur chaque requête (aucune
+     adresse IP n'est lue ni conservée, seulement le pays) */
+  const entetes = req.headers || {};
+  let pays = String(entetes['x-vercel-ip-country'] || entetes['cf-ipcountry'] || '').toUpperCase().slice(0, 2);
+  if (!/^[A-Z]{2}$/.test(pays)) pays = '';
 
   try {
     await store.enregistreHit({
       jour: new Date().toISOString().slice(0, 10),
-      page, source, appareil, session,
+      page, source, appareil, session, pays,
     });
   } catch (e) {
     /* une visite perdue ne doit jamais casser une page */

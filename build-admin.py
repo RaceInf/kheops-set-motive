@@ -29,6 +29,10 @@ for nom in parts:
 refonte = root / 'tools' / 'admin' / '01b-refonte.css'
 if refonte.exists() and '</style>' in morceaux[0]:
     morceaux[0] = morceaux[0].replace('</style>', refonte.read_text(encoding='utf-8') + '</style>', 1)
+# v98 : la couche « TailAdmin », additive elle aussi
+ta = root / 'tools' / 'admin' / '01c-refonte-v98.css'
+if ta.exists() and '</style>' in morceaux[0]:
+    morceaux[0] = morceaux[0].replace('</style>', ta.read_text(encoding='utf-8') + '</style>', 1)
 sortie = root / 'admin.html'
 sortie.write_text(''.join(morceaux), encoding='utf-8')
 print(f'admin.html : {len(sortie.read_text(encoding="utf-8")) // 1024} Ko, {len(parts)} morceaux')
