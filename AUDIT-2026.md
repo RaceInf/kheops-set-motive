@@ -177,11 +177,11 @@ ce qui fera gagner les 20 points restants de performance perçue.
 | Adresses propres (P1 n°8) | **fait** : `/boutique`, `/livre/:id`… les anciens `?page=` redirigent en douceur vers la canonique |
 | Robots des IA | **fait** : ils lisent désormais tout, plus `llms.txt` pour la carte du site |
 | Consentement (P0 n°2) | **fait** : bandeau mémorisé, refus = zéro requête vers Google (vérifié automatiquement), signaux publicitaires refusés par défaut |
-| Supervision (P0 n°4) | **prêt** : `/api/health` répond 200/503 et ne divulgue rien ; il ne reste qu'à brancher un moniteur gratuit |
+| Supervision (P0 n°4) | **prêt** : le champ `etat` de `/api/config` dit la santé de la base et des clés ; il ne reste qu'à brancher un moniteur gratuit sur cette adresse |
 | Sauvegarde (P0 n°5) | **fait** : export JSON complet depuis le tableau de bord |
 | Anti-spam du compteur (P0 n°6) | **fait** : 80 visites par session et par heure, au-delà on ne compte plus |
 
 Reste à faire, et qui dépend de toi :
 `BREVO_API_KEY` · compte Search Console (déclarer `sitemap.xml`) · domaine propre ·
-brancher un moniteur sur `/api/health` · mot de passe du tableau de bord (le mien
+brancher un moniteur sur `/api/config` (champ `etat`) · mot de passe du tableau de bord (le mien
 est refusé, je n'ai pas pu tester l'intérieur en production).

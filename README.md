@@ -1991,7 +1991,7 @@ Ils recevaient une page presque vide. C'est corrigé.
 | **Adresses propres** | `/boutique`, `/livre/capital`, `/aide`… remplacent `?page=…` ; les anciennes adresses **continuent de fonctionner** et pointent vers la nouvelle canonique |
 | **`llms.txt`** | la carte du site pour les agents : guides, prix, contact, pages |
 | **Bandeau de mesure** | consentement mémorisé ; un refus supprime **toute** requête vers Google (vérifié), un accord réactive la mesure |
-| **`/api/health`** | sonde prête pour UptimeRobot ou cron-job.org : base, Chariow, mot de passe, e-mail, webhook — sans aucun secret |
+| **état du service** | le champ `etat` de `/api/config` dit base, Chariow, e-mail, webhook — sans aucun secret : une sonde d’uptime peut l’appeler toutes les 5 minutes |
 | **Sauvegarde** | `GET /api/admin/export?type=sauvegarde` : tout Redis dans un JSON daté |
 | **Frein anti-spam** | au-delà de 80 visites par session et par heure, le compteur s'arrête |
 
