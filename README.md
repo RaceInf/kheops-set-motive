@@ -1997,3 +1997,28 @@ Ils recevaient une page presque vide. C'est corrigé.
 
 Portes de contrôle : **16** pré-rendu, **17** référencement (**184 contrôles**),
 **18** sécurité (**72 contrôles**). `bash verify.sh` → **Livrable OK**.
+
+## v101 — la copie, première étape : l'accueil
+
+Le texte partait dans tous les sens : sept promesses différentes sur la même
+page, le mot « Bâtisseur » répété deux cents fois sans être défini, et un
+vocabulaire d'état-major (« tranchage », « arsenal ») devant un visiteur qui
+n'a jamais ouvert un manuel de stratégie.
+
+L'accueil raconte maintenant **une seule histoire** : *ce n'est pas ta
+motivation qui manque, c'est ta méthode.* Sept sections, dans l'ordre : la
+promesse, la scène (le salaire du 24, l'appel du 25), le retournement et la
+définition du Bâtisseur, les neuf règles, la méthode en trois temps
+(**Voir. Choisir. Poser.**), les trois guides, le premier pas.
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Mots par phrase (moyenne) | 17,1 | **9,1** |
+| Phrase la plus longue | 42 mots | **22** |
+| Lisibilité Kandel–Moles | 79 | **90** |
+| Mots de doctrine interdits | 2 | **0** |
+| « Bâtisseur » défini | non | **oui, dès la deuxième section** |
+
+Nouveau : `voix-kheops.md` (la charte) et `check-copie.js`, le contrôle qui
+mesure ces règles sur le texte réellement servi. Les neuf démonstrations
+d'écran de l'accueil sont restées telles quelles, comme demandé.
