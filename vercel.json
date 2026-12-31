@@ -1,74 +1,25 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "builds": [
+  "rewrites": [
     {
-      "src": "api/**/*.js",
-      "use": "@vercel/node"
+      "source": "/admin",
+      "destination": "/admin.html"
     },
     {
-      "src": "assets/**",
-      "use": "@vercel/static"
+      "source": "/api/config",
+      "destination": "/api/config.js"
     },
     {
-      "src": "index.html",
-      "use": "@vercel/static"
+      "source": "/api/admin/:path*",
+      "destination": "/api/admin.js"
     },
     {
-      "src": "style.css",
-      "use": "@vercel/static"
+      "source": "/api/pay/:path*",
+      "destination": "/api/pay.js"
     },
     {
-      "src": "admin.html",
-      "use": "@vercel/static"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/api/pay",
-      "dest": "/api/pay.js"
-    },
-    {
-      "src": "/api/checkout",
-      "dest": "/api/checkout.js"
-    },
-    {
-      "src": "/api/diag",
-      "dest": "/api/diag.js"
-    },
-    {
-      "src": "/api/webhook/chariow",
-      "dest": "/api/webhook/chariow.js"
-    },
-    {
-      "src": "/api/config.js",
-      "dest": "/api/config.js"
-    },
-    {
-      "src": "/api/config",
-      "dest": "/api/config.js"
-    },
-    {
-      "src": "/api/contact",
-      "dest": "/api/contact.js"
-    },
-    {
-      "src": "/api/hit",
-      "dest": "/api/hit.js"
-    },
-    {
-      "src": "/api/admin",
-      "dest": "/api/admin.js"
-    },
-    {
-      "src": "/api/admin/(.*)",
-      "dest": "/api/admin.js"
-    },
-    {
-      "src": "/admin",
-      "dest": "/admin.html"
-    },
-    {
-      "handle": "filesystem"
+      "source": "/api/webhook/chariow",
+      "destination": "/api/webhook/chariow.js"
     }
   ],
   "headers": [
