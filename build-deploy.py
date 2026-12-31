@@ -113,6 +113,8 @@ module.exports = function img(req, res) {
 (dist / 'api' / 'img.js').write_text(img_js)
 
 # --- configuration Vercel -------------------------------------------------
+# la configuration du dépôt : une seule source de vérité pour les en-têtes
+vercel_source = json.loads((root / 'vercel.json').read_text())
 vercel = {
     'rewrites': [
         {'source': '/assets/web/:path*', 'destination': '/api/img?p=web/:path*'},
@@ -121,8 +123,19 @@ vercel = {
         {'source': '/api/config', 'destination': '/api/config.js'},
         {'source': '/api/admin/:path*', 'destination': '/api/admin.js'},
     ],
-    # les en-têtes de sécurité sont ceux du dépôt : une seule source de vérité
-    'headers': json.loads((root / 'vercel.json').read_text())['headers'],
+    # les en-têtes de sécurité sont ceux du dépôt : une seule source de vérité.
+    # Ils vivent dans la route fourre-tout de vercel.json (avec « routes »,
+    # Vercel ignore la clé « headers » du haut du fichier).
+    'headers': [
+        {'source': source, 'headers': [{'key': k, 'value': v} for k, v in (bloc.get('headers') or {}).items()]}
+        for source, bloc in (
+            ('/admin', next(r for r in vercel_source['routes'] if r.get('src') == '/admin')),
+            ('/(.*)', next(r for r in vercel_source['routes'] if r.get('src') == '/(.*)')),
+        )
+    ] + [
+        {'source': '/assets/(.*)', 'headers': [{'key': 'Cache-Control',
+          'value': 'public, max-age=86400, stale-while-revalidate=604800'}]},
+    ],
 }
 (dist / 'vercel.json').write_text(json.dumps(vercel, indent=2) + '\n')
 

@@ -52,7 +52,9 @@ const base = 'http://localhost:3000/';
     await page.evaluate(() => window.scrollTo(0, 2200));
     await page.waitForTimeout(150);
     const before = await page.evaluate(() => Math.round(scrollY));
-    await page.click('.sh-nav a[href="?page=' + route + '"], .sh-nav a[href="index.html?page=' + route + '"]');
+    /* v100 : les liens du menu sont des adresses propres (/boutique, /contact).
+       On accepte aussi les anciennes écritures au cas où. */
+    await page.click('.sh-nav a[href="/' + route + '"], .sh-nav a[href="?page=' + route + '"], .sh-nav a[href="index.html?page=' + route + '"]');
     await page.waitForTimeout(900);
     check('clic sur « ' + label + ' » (défilé à ' + before + ')', await page.evaluate(() => Math.round(scrollY)));
   }

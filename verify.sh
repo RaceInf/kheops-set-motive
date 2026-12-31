@@ -159,7 +159,17 @@ else
   exit 1
 fi
 
-echo "16. Référencement et partage (robots, sitemap, tête de page, données structurées)"
+echo "16. Pré-rendu des pages (contenu lisible sans JavaScript)"
+out_pre=$(node build-prerendu.js 2>&1)
+if echo "$out_pre" | grep -q "10 pages écrites"; then
+  ok "build-prerendu.js : les dix pages sont écrites en HTML complet"
+else
+  ko "build-prerendu.js a échoué — les robots des IA ne verraient rien"
+  echo "$out_pre" | tail -8
+  exit 1
+fi
+
+echo "17. Référencement et partage (robots, sitemap, tête de page, données structurées)"
 out13=$(node check-seo.js 2>&1)
 if echo "$out13" | grep -q "contrôles de référencement"; then
   ok "check-seo.js : $(echo "$out13" | grep -c '✓') contrôles de référencement et de partage"
@@ -170,7 +180,7 @@ else
   exit 1
 fi
 
-echo "17. Sécurité (en-têtes, politique de contenu, porte, secrets)"
+echo "18. Sécurité (en-têtes, politique de contenu, porte, secrets)"
 out14=$(node check-secu.js 2>&1)
 if echo "$out14" | grep -q "contrôles de sécurité"; then
   ok "check-secu.js : $(echo "$out14" | grep -c '✓') contrôles de sécurité"

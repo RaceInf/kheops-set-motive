@@ -67,7 +67,8 @@ async function main() {
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
   ok(locs.length >= 10, 'le sitemap liste au moins les dix pages du site (' + locs.length + ')');
   ok(locs.every((u) => u.startsWith(SITE + '/')), 'toutes les adresses sont absolues et sur l’hôte canonique');
-  ok(locs.some((u) => u.includes('page=livre&id=capital')), 'chaque guide a son adresse dans le sitemap');
+  ok(locs.some((u) => u.endsWith('/livre/capital')), 'chaque guide a son adresse propre dans le sitemap');
+  ok(!locs.some((u) => u.includes('page=')), 'aucune adresse technique ?page= dans le sitemap');
   ok(!locs.some((u) => u.includes('/admin')), 'aucune adresse privée dans le sitemap');
   ok(new Set(locs).size === locs.length, 'aucun doublon dans le sitemap');
   ok(locs.every((u) => /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(sitemap)), 'chaque adresse porte une date de mise à jour');
@@ -134,14 +135,14 @@ async function main() {
   const page = await ctx.newPage();
   const pages = [
     ['accueil', ''],
-    ['boutique', '?page=boutique'],
-    ['livre capital', '?page=livre&id=capital'],
-    ['livre code', '?page=livre&id=code'],
-    ['aide', '?page=aide'],
-    ['communaute', '?page=communaute'],
-    ['apropos', '?page=apropos'],
-    ['contact', '?page=contact'],
-    ['legal', '?page=legal'],
+    ['boutique', 'boutique'],
+    ['livre capital', 'livre/capital'],
+    ['livre code', 'livre/code'],
+    ['aide', 'aide'],
+    ['communaute', 'communaute'],
+    ['apropos', 'apropos'],
+    ['contact', 'contact'],
+    ['legal', 'legal'],
   ];
   const titres = new Set();
   const descriptions = new Set();
@@ -188,7 +189,7 @@ async function main() {
   ok(descriptions.size === pages.length, 'les neuf descriptions sont toutes différentes', descriptions.size + '/' + pages.length);
 
   /* fiche produit : une offre chiffrée, lisible par Google */
-  await page.goto('http://127.0.0.1:' + PORT + '/?page=livre&id=capital', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:' + PORT + '/livre/capital', { waitUntil: 'networkidle' });
   await page.waitForTimeout(300);
   const offre = await page.evaluate(() => {
     const blocs = [...document.querySelectorAll('script[type="application/ld+json"]')]
@@ -223,7 +224,57 @@ async function main() {
 
   ok(violations.length === 0, 'aucune violation de la politique de sécurité pendant la visite', violations.slice(0, 2).join(' ; '));
 
+  /* ---------- 5. ce que voient les robots qui n'exécutent pas JavaScript ---------- */
+  console.log('\n5. Le contenu existe-t-il sans JavaScript (robots des IA) ?');
+  const sansJS = await nav.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
+  const muet = await sansJS.newPage();
+  const exigence = [
+    ['/', 'Bâtis la vie', 12000],
+    ['/boutique', 'chaque étape', 2000],
+    ['/livre/capital', 'Le Capital du Bâtisseur', 8000],
+    ['/aide', 'Deux minutes', 3000],
+    ['/communaute', 'ensemble', 800],
+    ['/apropos', 'Les idées', 2000],
+    ['/contact', 'Une question', 800],
+    ['/legal', 'Mentions légales', 3000],
+  ];
+  for (const [chemin, attendu, minimum] of exigence) {
+    await muet.goto('http://127.0.0.1:' + PORT + chemin, { waitUntil: 'load' });
+    const vue = await muet.evaluate(() => ({
+      texte: (document.body.innerText || '').replace(/\s+/g, ' ').trim(),
+      h1: (document.querySelector('h1') || {}).textContent || '',
+      titre: document.title,
+      canon: (document.querySelector('link[rel=canonical]') || {}).href || '',
+      ld: document.querySelectorAll('script[type="application/ld+json"]').length,
+    }));
+    const nom = (chemin === '/' ? 'accueil' : chemin.slice(1)).padEnd(16);
+    ok(vue.texte.includes(attendu), nom + 'le texte est dans le HTML, sans JavaScript', vue.texte.slice(0, 40));
+    ok(vue.texte.length >= minimum, nom + 'assez de contenu pour être cité (' + vue.texte.length + ' signes)');
+    ok(vue.h1.trim().length > 3, nom + 'un titre de page lisible', vue.h1.trim().slice(0, 30));
+    ok(vue.titre.length > 15, nom + 'un titre de document', vue.titre.slice(0, 40));
+    ok(vue.canon.startsWith(SITE + '/'), nom + 'adresse canonique pré-rendue');
+    ok(vue.ld >= 2, nom + 'les données structurées sont dans le HTML', String(vue.ld));
+  }
+
+  /* llms.txt : la carte du site pour les agents */
+  const llms = fs.readFileSync(path.join(root, 'llms.txt'), 'utf8');
+  ok(llms.startsWith('# '), 'llms.txt existe et commence par son titre');
+  ok(llms.includes(SITE + '/livre/capital'), 'llms.txt donne l’adresse de chaque guide');
+  ok(llms.includes('kheopset@gmail.com'), 'llms.txt donne un contact');
+  ok(llms.length > 800, 'llms.txt décrit vraiment le site (' + llms.length + ' signes)');
+
+  /* les anciennes adresses restent valables */
+  const ancien = await page.goto('http://127.0.0.1:' + PORT + '/?page=livre&id=code', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(300);
+  const rattrapage = await page.evaluate(() => ({
+    h1: (document.querySelector('h1') || {}).textContent || '',
+    canon: (document.querySelector('link[rel=canonical]') || {}).href || '',
+  }));
+  ok(ancien.status() === 200 && rattrapage.h1.includes('Code'), 'un ancien lien ?page=… fonctionne toujours');
+  ok(rattrapage.canon.endsWith('/livre/code'), 'et il pointe vers la nouvelle adresse canonique', rattrapage.canon);
+
   await nav.close();
+
   srv.kill();
 
   console.log('\ncheck-seo.js : ' + pass + ' contrôles de référencement et de partage' + (fails.length ? ' — ' + fails.length + ' ÉCHEC(S)' : ''));

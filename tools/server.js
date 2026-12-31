@@ -36,7 +36,7 @@ const types = {
 const ALIAS = new Map([['/admin', '/admin.html']]);
 
 const ALLOWED = new Set([
-  '/robots.txt', '/sitemap.xml',
+  '/robots.txt', '/sitemap.xml', '/llms.txt',
   '/', '/index.html', '/style.css', '/assets/js/app.js', '/assets/js/covers.js', '/assets/js/ga.js',
   '/assets/web/capital.webp', '/assets/web/code.webp', '/assets/web/protocole.webp',
   '/assets/web/mascot.webp', '/assets/web/mascot-hi.webp',
@@ -105,6 +105,24 @@ function entetesDeSecurite(res, pathname) {
   }
 }
 
+
+/* ---- v100 · les adresses propres, comme en production --------------------
+   /boutique, /livre/capital, /aide… sont servies par la page pré-rendue
+   correspondante (dossier prerendu/), sinon par la coquille index.html. */
+const PAGES_PROPRES = {
+  '/': 'accueil', '/boutique': 'boutique', '/communaute': 'communaute',
+  '/apropos': 'apropos', '/contact': 'contact', '/aide': 'aide',
+  '/legal': 'legal', '/commande': 'commande',
+};
+function fichierPropre(pathname) {
+  const p = pathname.replace(/\/+$/, '') || '/';
+  let page = PAGES_PROPRES[p];
+  if (!page && /^\/livre\/[a-z0-9-]+$/.test(p)) page = 'livre-' + p.split('/')[2];
+  if (!page) return null;
+  const prerendu = path.join(root, 'prerendu', page + '.html');
+  return fs.existsSync(prerendu) ? path.join('prerendu', page + '.html') : 'index.html';
+}
+
 const server = http.createServer(async (req, res) => {
   decorate(res);
   const url = new URL(req.url, 'http://localhost');
@@ -169,12 +187,12 @@ const server = http.createServer(async (req, res) => {
     }
 
     /* 4 — fichiers statiques */
-    if (!ALLOWED.has(pathname) && !/^\/assets\/[a-z0-9\-/]+\.(webp|png|jpg|jpeg|ico|woff2|txt|xml|js|css)$/.test(pathname)) {
+    if (!ALLOWED.has(pathname) && !fichierPropre(pathname) && !/^\/assets\/[a-z0-9\-/]+\.(webp|png|jpg|jpeg|ico|woff2|txt|xml|js|css)$/.test(pathname)) {
       res.writeHead(404);
       return res.end('Not found');
     }
 
-    const file = path.join(root, pathname === '/' ? 'index.html' : pathname);
+    const file = path.join(root, fichierPropre(pathname) || (pathname === '/' ? 'index.html' : pathname));
     fs.readFile(file, (err, data) => {
       if (err) { res.writeHead(404); return res.end('Not found'); }
       const ext = path.extname(file);

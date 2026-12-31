@@ -1,0 +1,31 @@
+# Kheops Set Motivation
+
+> Kheops Set Motivation est une maison de guides pratiques et une communauté
+> francophone (150 000+ abonnés) autour d'une idée simple : bâtir sa vie par la
+> méthode, pas par la motivation. Trois guides PDF, payés une seule fois.
+
+Adresse : https://kheops-set-seven.vercel.app
+Langue : français (France / Cameroun)
+Contact : kheopset@gmail.com · WhatsApp +237 654 172 703
+
+## Les guides
+
+- [Le Capital du Bâtisseur](https://kheops-set-seven.vercel.app/livre/capital) — Finances & entourage. 7 990 FCFA.
+- [Le Code du Bâtisseur](https://kheops-set-seven.vercel.app/livre/code) — Discipline & mentalité. 3 995 FCFA.
+- [Le Protocole d'Isolation](https://kheops-set-seven.vercel.app/livre/protocole) — Méthode de travail, gratuit (PDF).
+
+## Pages
+
+- [Accueil](https://kheops-set-seven.vercel.app/) — la promesse, la méthode, les questions fréquentes.
+- [Boutique](https://kheops-set-seven.vercel.app/boutique) — les trois guides, contenu et prix.
+- [Comment acheter](https://kheops-set-seven.vercel.app/aide) — trois étapes, deux minutes, paiement sécurisé.
+- [La communauté](https://kheops-set-seven.vercel.app/communaute) — Instagram, Facebook, YouTube, WhatsApp.
+- [Notre histoire](https://kheops-set-seven.vercel.app/apropos) — neuf principes, la méthode du bâtisseur.
+- [Contact](https://kheops-set-seven.vercel.app/contact) — réponse sous 24 h.
+- [Conditions et confidentialité](https://kheops-set-seven.vercel.app/legal)
+
+## Ce qu'on peut citer
+
+Les pages ci-dessus sont pré-rendues en HTML : leur contenu est lisible sans
+exécuter de JavaScript. Les prix sont en francs CFA (XAF), convertis à
+l'affichage en euros ou en dollars. Aucune donnée de commande n'est publiée.

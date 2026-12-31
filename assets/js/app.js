@@ -94,7 +94,20 @@ const ICONS={
 const ic=(name,cls='')=>ICONS[name].replace('class="ic"',cls?'class="ic '+cls+'"':'class="ic"');
 
 const social=[{name:'Facebook',url:'https://www.facebook.com/kheops.set',caption:'Des idées pour avancer chaque jour.',icon:ic('facebook'),color:'facebook'},{name:'Instagram',url:'https://www.instagram.com/kheopset.motivation/',caption:'Une dose de motivation dans ton fil.',icon:ic('instagram'),color:'instagram'},{name:'YouTube',url:'https://www.youtube.com/@kheopset.motivation',caption:'Des vidéos pour voir plus loin.',icon:ic('youtube'),color:'youtube'},{name:'Groupe WhatsApp',url:'https://wa.me/237654172703?text=Bonjour%20Kheops%20Set%2C%20je%20souhaite%20rejoindre%20votre%20groupe%20WhatsApp.%20Pouvez-vous%20m%E2%80%99indiquer%20comment%20faire%20%3F',caption:'Demande à rejoindre le groupe.',icon:ic('whatsapp'),color:'whatsapp'}];
-const routes=new URLSearchParams(location.search),route=routes.get('page')||'accueil',id=routes.get('id');const url=(p)=>p==='accueil'?'?page=accueil':`?page=${p}`;const bookUrl=b=>`${url('livre')}&id=${b.id}`;/* Les boutons d'achat ouvrent la passerelle Chariow via /api/pay (clé côté serveur).
+/* ---- v100 · adresses propres : /boutique, /livre/capital, /aide, /contact…
+   Les anciennes adresses ?page=… continuent de fonctionner : un lien partagé
+   il y a six mois ne doit jamais casser. */
+const CHEMINS={accueil:'/',boutique:'/boutique',livre:'/livre',communaute:'/communaute',apropos:'/apropos',contact:'/contact',aide:'/aide',legal:'/legal',commande:'/commande'};
+const PAGES_PAR_CHEMIN={'/':'accueil','/boutique':'boutique','/communaute':'communaute','/apropos':'apropos','/contact':'contact','/aide':'aide','/legal':'legal','/commande':'commande','/livre':'livre'};
+const routes=new URLSearchParams(location.search);
+const cheminBrut=(location.pathname||'/').replace(/\/+$/,'')||'/';
+const morceaux=cheminBrut.split('/').filter(Boolean);
+const livreDansLeChemin=(morceaux[0]==='livre'&&morceaux[1])?'livre':null;
+let route=routes.get('page')||PAGES_PAR_CHEMIN[cheminBrut]||livreDansLeChemin||(morceaux.length?'introuvable':'accueil');
+let id=routes.get('id')||(morceaux[0]==='livre'?morceaux[1]:null);
+if(route==='livre'&&!id)route='boutique';
+const url=(p)=>CHEMINS[p]||('/'+p);
+const bookUrl=b=>'/livre/'+b.id;/* Les boutons d'achat ouvrent la passerelle Chariow via /api/pay (clé côté serveur).
    Ouvert en file:// (fichier autonome), on retombe sur la page de commande du site. */
 const payUrl=b=>location.protocol==='file:'?`${url('commande')}&id=${b.id}`:`/api/pay?p=${b.id}`;const price=b=>`${b.promo&&b.priceNormal>b.price?`<s class="price-strike">${new Intl.NumberFormat('fr-FR').format(b.priceNormal)} FCFA</s> `:''}<span class="price" data-xaf="${b.price}">${b.price===0?'Gratuit':new Intl.NumberFormat('fr-FR').format(b.price)+' FCFA'}</span>${b.promo&&b.remise?` <span class="promo-badge">−${b.remise} %</span>`:''}`;
 
@@ -1285,7 +1298,7 @@ function setMeta(sel,attr,valeur){
   el.setAttribute(attr,valeur);
 }
 function seoPage(page){
-  const canonique=SITE+(page==='accueil'?'/':'/?page='+page+((page==='livre'&&id)?'&id='+id:''));
+  const canonique=SITE+(page==='accueil'?'/':(page==='livre'?('/livre/'+encodeURIComponent(id||'')):('/'+page)));
   let titre=(SEO_PAGES[page]||{}).t, description=(SEO_PAGES[page]||{}).d;
   if(page==='livre'){
     const b=books.find(x=>x.id===id);
