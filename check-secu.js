@@ -219,13 +219,14 @@ async function main() {
   ok(!/chariow_pat_|whsec_|xkeysib-/i.test(config.texte), 'la configuration publique ne contient aucune clé');
   ok(!config.h['access-control-allow-origin'], 'aucune ouverture CORS sauvage sur les API');
 
-  /* santé du service : ce qu'une sonde d'uptime appellera toutes les 5 minutes */
-  const sante = await tete('/api/health');
-  ok(sante.statut === 200, 'la sonde de santé répond 200', String(sante.statut));
+  /* l'état du service, joint à la configuration : c'est ce qu'une sonde
+     d'uptime appellera toutes les cinq minutes */
+  const sante = await tete('/api/config');
   const bilan = (() => { try { return JSON.parse(sante.texte); } catch (e) { return {}; } })();
-  ok(bilan.ok === true && bilan.service === 'kheops-set', 'elle dit que le service va bien');
-  ok(!/chariow_pat_|whsec_|xkeysib-|kheops-capture/i.test(sante.texte), 'elle ne divulgue aucun secret');
-  ok(['ok', 'mémoire de secours', 'inconnue'].includes(bilan.base), 'elle dit l’état de la base : ' + bilan.base);
+  ok(sante.statut === 200, 'la configuration publique répond 200', String(sante.statut));
+  ok(bilan.etat && bilan.etat.service === 'kheops-set', 'elle porte l’état du service');
+  ok(bilan.etat && ['ok', 'mémoire de secours'].includes(bilan.etat.base), 'elle dit l’état de la base : ' + (bilan.etat || {}).base);
+  ok(!/chariow_pat_|whsec_|xkeysib-|kheops-capture/i.test(sante.texte), 'cet état ne divulgue aucun secret');
 
   /* ---------- 5. le navigateur, sous CSP ---------- */
   console.log('\n5. La page fonctionne sous sa propre politique');

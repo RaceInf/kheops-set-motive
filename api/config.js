@@ -26,9 +26,22 @@ module.exports = async function config(req, res) {
   const enJs = /(\.js|\/config\.js)$/.test(String(req.url || '').split('?')[0]) ||
     /javascript/i.test(String((req.headers || {}).accept || ''));
 
+  /* L'état du service, joint à la configuration : une sonde d'uptime peut
+     appeler /api/config toutes les cinq minutes et voir si la base répond.
+     Aucun secret ici : seulement des états, et jamais la valeur d'une clé. */
+  const etat = {
+    service: 'kheops-set',
+    version: 100,
+    base: store.disponible && store.disponible() ? 'ok' : 'mémoire de secours',
+    chariow: process.env.CHARIOW_API_KEY ? 'configuré' : 'absent',
+    envoiEmail: process.env.BREVO_API_KEY || process.env.RESEND_API_KEY ? 'configuré' : 'absent',
+    webhook: process.env.CHARIOW_WEBHOOK_SECRET ? 'protégé' : 'sans signature',
+    heure: new Date().toISOString(),
+  };
+
   const corps = enJs
     ? 'window.__KH_CONFIG=' + JSON.stringify(vitrine) + ';'
-    : JSON.stringify(vitrine);
+    : JSON.stringify(Object.assign({}, vitrine, { etat }));
 
   res.statusCode = 200;
   res.setHeader('Content-Type', enJs ? 'application/javascript; charset=utf-8' : 'application/json; charset=utf-8');
