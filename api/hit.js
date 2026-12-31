@@ -40,6 +40,18 @@ module.exports = async function hit(req, res) {
   let pays = String(entetes['x-vercel-ip-country'] || entetes['cf-ipcountry'] || '').toUpperCase().slice(0, 2);
   if (!/^[A-Z]{2}$/.test(pays)) pays = '';
 
+  /* Un frein simple : au-delà de 80 visites par identifiant de session et par
+     heure, on ne compte plus. Un script qui gonfle les statistiques s'arrête
+     là ; un vrai visiteur ne verra jamais la limite (80 pages en une heure). */
+  const cleFrein = 'kh:frein:' + session + ':' + new Date().toISOString().slice(0, 13);
+  try {
+    if (store.disponible && store.disponible()) {
+      const n = await store.cmd('INCR', cleFrein);
+      if (n === 1) await store.cmd('EXPIRE', cleFrein, 3700);
+      if (n > 80) { res.statusCode = 204; res.setHeader('Cache-Control', 'no-store'); res.end(); return; }
+    }
+  } catch (e) { /* le frein ne doit jamais bloquer une visite légitime */ }
+
   try {
     await store.enregistreHit({
       jour: new Date().toISOString().slice(0, 10),

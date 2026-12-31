@@ -166,3 +166,22 @@ Générer à la construction un HTML complet par page — accueil, boutique, tro
 fiches, aide, communauté, à propos, contact, légal — et servir ce HTML au
 premier chargement, le JavaScript ne prenant le relais qu'ensuite. C'est aussi
 ce qui fera gagner les 20 points restants de performance perçue.
+
+---
+
+## 6. v100 — ce qui manquait est fait
+
+| Point ouvert de la v99 | État |
+|---|---|
+| Pré-rendu (P1 n°7) | **fait** : dix pages en HTML complet ; sans JavaScript, l'accueil passe de 0 à 17 000 signes, une fiche à 19 800 |
+| Adresses propres (P1 n°8) | **fait** : `/boutique`, `/livre/:id`… les anciens `?page=` redirigent en douceur vers la canonique |
+| Robots des IA | **fait** : ils lisent désormais tout, plus `llms.txt` pour la carte du site |
+| Consentement (P0 n°2) | **fait** : bandeau mémorisé, refus = zéro requête vers Google (vérifié automatiquement), signaux publicitaires refusés par défaut |
+| Supervision (P0 n°4) | **prêt** : `/api/health` répond 200/503 et ne divulgue rien ; il ne reste qu'à brancher un moniteur gratuit |
+| Sauvegarde (P0 n°5) | **fait** : export JSON complet depuis le tableau de bord |
+| Anti-spam du compteur (P0 n°6) | **fait** : 80 visites par session et par heure, au-delà on ne compte plus |
+
+Reste à faire, et qui dépend de toi :
+`BREVO_API_KEY` · compte Search Console (déclarer `sitemap.xml`) · domaine propre ·
+brancher un moniteur sur `/api/health` · mot de passe du tableau de bord (le mien
+est refusé, je n'ai pas pu tester l'intérieur en production).

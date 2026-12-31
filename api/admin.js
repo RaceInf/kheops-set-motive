@@ -208,10 +208,26 @@ module.exports = async function admin(req, res) {
     return json(res, 200, { evenements: await store.lireJournal(limite) });
   }
 
-  /* L'export : un fichier CSV que le propriétaire ouvre dans Excel.
-     Séparateur « ; » et BOM, sinon Excel en français empile tout dans une colonne. */
+  /* La sauvegarde : tout ce qui vit dans Redis, dans un seul fichier JSON.
+     À télécharger une fois par semaine (ou par un cron) : si la base est
+     effacée, l'historique des ventes, des messages et des demandes est gardé. */
   if (route === 'export') {
     const url = new URL(req.url, 'http://local');
+    if (url.searchParams.get('type') === 'sauvegarde') {
+      const [ventes, paniers, messages, journal, stats, config] = await Promise.all([
+        store.lireVentes(5000), store.lireLeads(5000), store.lireMessages(500),
+        store.lireJournal(500), store.lireStats(90), store.lireReglages().catch(() => null),
+      ]);
+      const paquet = {
+        format: 'kheops-set/sauvegarde', version: 1,
+        date: new Date().toISOString(), ventes, paniers, messages, journal, stats, config,
+      };
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="kheops-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json"');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end(JSON.stringify(paquet));
+    }
     const quoi = url.searchParams.get('type') === 'ventes' ? 'ventes' : 'paniers';
     const lignes = quoi === 'ventes' ? await store.lireVentes(2000) : await store.lireLeads(2000);
     const colonnes = quoi === 'ventes'

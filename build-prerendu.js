@@ -92,6 +92,14 @@ function portLibre(depart) {
       .replace(/(src|href)="app\.js/g, '$1="/assets/js/app.js')
       .replace(/(src|href)="ga\.js/g, '$1="/assets/js/ga.js');
 
+    /* le script de Google a été ajouté au document par la visite de contrôle :
+       il ne doit PAS figer dans le HTML, sinon le refus de mesure ne marcherait
+       plus et chaque page compterait deux fois */
+    html = html
+      .replace(/<script[^>]*googletagmanager\.com[^>]*><\/script>/g, '')
+      .replace(/<div id="kh-bandeau"[\s\S]*?<\/div><\/div>/g, '')
+      .replace(/<style>#kh-bandeau[\s\S]*?<\/style>/g, '');
+
     /* l'état d'interface laissé par la visite de contrôle ne doit pas être figé */
     html = html
       .replace(/\sdata-open="[^"]*"/g, '')

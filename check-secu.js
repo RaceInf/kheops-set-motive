@@ -219,6 +219,14 @@ async function main() {
   ok(!/chariow_pat_|whsec_|xkeysib-/i.test(config.texte), 'la configuration publique ne contient aucune clé');
   ok(!config.h['access-control-allow-origin'], 'aucune ouverture CORS sauvage sur les API');
 
+  /* santé du service : ce qu'une sonde d'uptime appellera toutes les 5 minutes */
+  const sante = await tete('/api/health');
+  ok(sante.statut === 200, 'la sonde de santé répond 200', String(sante.statut));
+  const bilan = (() => { try { return JSON.parse(sante.texte); } catch (e) { return {}; } })();
+  ok(bilan.ok === true && bilan.service === 'kheops-set', 'elle dit que le service va bien');
+  ok(!/chariow_pat_|whsec_|xkeysib-|kheops-capture/i.test(sante.texte), 'elle ne divulgue aucun secret');
+  ok(['ok', 'mémoire de secours', 'inconnue'].includes(bilan.base), 'elle dit l’état de la base : ' + bilan.base);
+
   /* ---------- 5. le navigateur, sous CSP ---------- */
   console.log('\n5. La page fonctionne sous sa propre politique');
   const nav = await chromium.launch({ args: ['--no-sandbox'] });
@@ -242,6 +250,46 @@ async function main() {
   await page.waitForTimeout(400);
   const formulaire = await page.evaluate(() => !!document.querySelector('form'));
   ok(formulaire, 'le formulaire de contact s’affiche sous CSP');
+
+  /* ---------- 6. le choix du visiteur sur la mesure d'audience ---------- */
+  console.log('\n6. Le refus de mesure est un vrai refus');
+  const neuf = await nav.newContext();
+  const pageur = await neuf.newPage();
+  const versGoogle = [];
+  pageur.on('request', (r) => { if (/googletagmanager|google-analytics|doubleclick/i.test(r.url())) versGoogle.push(r.url().slice(0, 60)); });
+  await pageur.goto(B + '/', { waitUntil: 'networkidle' });
+  await pageur.waitForTimeout(500);
+  const bandeau = await pageur.evaluate(() => {
+    const e = document.querySelector('#kh-bandeau');
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { largeur: Math.round(r.width), fenetre: window.innerWidth, boutons: e.querySelectorAll('button').length };
+  });
+  ok(!!bandeau, 'un bandeau de mesure s’affiche à la première visite');
+  ok(bandeau && bandeau.largeur <= bandeau.fenetre, 'le bandeau tient dans la fenêtre');
+  ok(bandeau && bandeau.boutons >= 2, 'accepter et refuser sont proposés');
+
+  await pageur.click('#kh-bandeau [data-non]');
+  await pageur.waitForTimeout(300);
+  versGoogle.length = 0;
+  await pageur.reload({ waitUntil: 'networkidle' });
+  await pageur.waitForTimeout(1200);
+  ok((await pageur.evaluate(() => localStorage.getItem('kh_mesure'))) === 'non', 'le refus est mémorisé');
+  ok(versGoogle.length === 0, 'après un refus, AUCUNE requête ne part vers Google', versGoogle.slice(0, 2).join(' ; '));
+  ok(!(await pageur.evaluate(() => !!document.querySelector('#kh-bandeau'))), 'le bandeau ne revient pas à chaque visite');
+
+  const bis = await nav.newContext();
+  const pageur2 = await bis.newPage();
+  const google2 = [];
+  pageur2.on('request', (r) => { if (/googletagmanager|google-analytics/i.test(r.url())) google2.push(r.url().slice(0, 50)); });
+  await pageur2.goto(B + '/', { waitUntil: 'networkidle' });
+  await pageur2.click('#kh-bandeau [data-oui]');
+  await pageur2.waitForTimeout(1200);
+  ok(google2.length > 0, 'après un accord, la mesure fonctionne (demande à Google)', String(google2.length));
+
+  /* la mesure du visiteur ne fuit aucun signet publicitaire */
+  const consentement = await pageur2.evaluate(() => (window.dataLayer || []).map((x) => Array.from(x)).filter((a) => a[0] === 'consent'));
+  ok(consentement.some((c) => JSON.stringify(c).includes('ad_storage') && JSON.stringify(c).includes('denied')), 'les signaux publicitaires sont refusés par défaut');
 
   await nav.close();
   srv.kill();

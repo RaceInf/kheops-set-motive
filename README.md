@@ -1978,3 +1978,22 @@ aucun débordement** · `bash verify.sh` → **Livrable OK**, `?v=98`.
 
 `bash verify.sh` → **Livrable OK**, dix-sept portes. `?v=98` (les fichiers
 `app.js`, `ga.js`, `covers.js` portent la même version).
+
+## v100 — les pages pré-rendues, les adresses propres, la santé du service
+
+Le contenu du site était fabriqué par JavaScript : Googlebot sait l'exécuter,
+les robots des modèles de langage (GPTBot, ClaudeBot, PerplexityBot…) **non**.
+Ils recevaient une page presque vide. C'est corrigé.
+
+| Ce qui change | Détail |
+|---|---|
+| **Pré-rendu** | `build-prerendu.js` écrit le HTML complet des dix pages dans `prerendu/` (accueil, boutique, trois fiches, aide, communauté, à propos, contact, légal). Sans JavaScript, l'accueil affiche **17 000 signes** de texte au lieu de zéro |
+| **Adresses propres** | `/boutique`, `/livre/capital`, `/aide`… remplacent `?page=…` ; les anciennes adresses **continuent de fonctionner** et pointent vers la nouvelle canonique |
+| **`llms.txt`** | la carte du site pour les agents : guides, prix, contact, pages |
+| **Bandeau de mesure** | consentement mémorisé ; un refus supprime **toute** requête vers Google (vérifié), un accord réactive la mesure |
+| **`/api/health`** | sonde prête pour UptimeRobot ou cron-job.org : base, Chariow, mot de passe, e-mail, webhook — sans aucun secret |
+| **Sauvegarde** | `GET /api/admin/export?type=sauvegarde` : tout Redis dans un JSON daté |
+| **Frein anti-spam** | au-delà de 80 visites par session et par heure, le compteur s'arrête |
+
+Portes de contrôle : **16** pré-rendu, **17** référencement (**184 contrôles**),
+**18** sécurité (**72 contrôles**). `bash verify.sh` → **Livrable OK**.

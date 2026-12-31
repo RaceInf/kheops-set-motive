@@ -92,6 +92,15 @@
       }
     },
     {
+      "src": "/api/health",
+      "dest": "/api/health.js",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Cache-Control": "no-store, max-age=0"
+      }
+    },
+    {
       "src": "/api/config",
       "dest": "/api/config.js",
       "headers": {
