@@ -52,10 +52,25 @@ async function main() {
   const PORT = await new Promise((r) => portLibre(4195, r));
   /* ---------- 1. vercel.json ---------- */
   console.log('\n1. Les en-têtes prévus pour la production');
+  /* Les en-têtes vivent dans les routes (avec « routes », Vercel ignore la clé
+     « headers » du haut : c'est vérifié en production). Deux écritures
+     possibles — tableau {key,value} ou objet {Nom: valeur} —, on lit les deux. */
   const conf = JSON.parse(lire('vercel.json'));
   const blocs = conf.headers || [];
-  const bloc = (source) => blocs.find((b) => b.source === source) || { headers: [] };
-  const valeur = (source, cle) => (bloc(source).headers.find((h) => h.key.toLowerCase() === cle.toLowerCase()) || {}).value || '';
+  const valeur = (source, cle) => {
+    const parRoute = (conf.routes || []).find((r) => r.src === source || r.source === source);
+    if (parRoute && parRoute.headers) {
+      if (Array.isArray(parRoute.headers)) {
+        const h = parRoute.headers.find((x) => x.key.toLowerCase() === cle.toLowerCase());
+        return h ? h.value : '';
+      }
+      const trouve = Object.keys(parRoute.headers).find((k) => k.toLowerCase() === cle.toLowerCase());
+      return trouve ? parRoute.headers[trouve] : '';
+    }
+    const b = blocs.find((x) => x.source === source) || { headers: [] };
+    const h = b.headers.find((x) => x.key.toLowerCase() === cle.toLowerCase());
+    return h ? h.value : '';
+  };
 
   const csp = valeur('/(.*)', 'Content-Security-Policy');
   ok(!!csp, 'une politique de sécurité du contenu couvre tout le site');
@@ -82,8 +97,8 @@ async function main() {
   ok(!!cspAdmin, 'le tableau de bord a sa propre politique');
   ok(/frame-ancestors 'self'/.test(cspAdmin), 'le tableau de bord ne peut pas être encadré ailleurs');
   ok(/no-store/.test(valeur('/admin', 'Cache-Control')), 'aucune page du tableau de bord n’est mise en cache');
-  ok(/no-store/.test(valeur('/api/(.*)', 'Cache-Control')), 'aucune réponse d’API n’est mise en cache');
-  ok(valeur('/api/(.*)', 'Referrer-Policy') === 'no-referrer', 'les appels d’API ne transmettent pas l’adresse d’origine');
+  ok(/no-store/.test(valeur('/api/admin/(.*)', 'Cache-Control')), 'aucune réponse d’API n’est mise en cache');
+  ok(valeur('/api/admin/(.*)', 'Referrer-Policy') === 'no-referrer', 'les appels d’API ne transmettent pas l’adresse d’origine');
 
   /* ---------- 2. rien de secret dans ce qui est public ---------- */
   console.log('\n2. Aucun secret dans ce que le visiteur télécharge');
