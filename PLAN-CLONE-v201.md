@@ -109,7 +109,40 @@ mais ton site en a besoin : elle ne casse rien, elle prolonge la même forme.
 ## 6. Ordre d'exécution
 
 1. Design system (`style.css`) + polices + coquille `index.html` — **fait**
-2. La page d'accueil, les dix sections — **en cours**
-3. Fiche guide, tunnel, page légale dans la même grammaire
-4. Les bancs remis à jour, `bash verify.sh` vert, captures 1440/390
-5. Mise en ligne, puis `node check-live.js`
+2. La page d'accueil, les dix sections — **fait**
+3. Fiche guide, tunnel, page légale dans la même grammaire — **fait**
+4. Les bancs remis à jour, `bash verify.sh` vert — **fait**
+5. Mise en ligne, `node check-live.js` — **fait**
+
+---
+
+## 7. État au 18 décembre 2026 : en ligne et vérifié
+
+**Production** : https://kheops-set-seven.vercel.app — commit `178378d`.
+`node check-live.js` → **30 contrôles, 0 échec**.
+
+| Porte | Résultat |
+| --- | --- |
+| `check.js` | 7 adresses × 3 largeurs, 0 débordement, 0 erreur JS |
+| `check-top.js` | 13 contrôles |
+| `check-frame.js` | 25 contrôles |
+| `check-pay.js` | **53** contrôles de paiement |
+| `check-form.js` | **48** contrôles du tunnel |
+| `check-analytics.js` | 27 contrôles |
+| `check-admin.js` | 44 · `check-dashboard.js` 163 · `check-mail.js` 47 |
+| `build-prerendu.js` | 6 pages pré-rendues |
+| `check-dist.js` | 28 contrôles |
+| `check-copie.js` | 29 contrôles — accueil **2 415 mots · 9,7 mots/phrase · max 22 · lisibilité 92** |
+| `check-seo.js` | 130 contrôles |
+| `check-secu.js` | 72 contrôles |
+
+Deux fichiers ont été touchés dans la machine de paiement, et il faut le dire :
+`api/pay.js` renvoie désormais un produit inconnu vers `/` (il pointait vers
+`/index.html?page=boutique`, une adresse qui n'existe plus). Le reste de
+`api/` n'a pas bougé d'une ligne.
+
+Les bancs qui ont dû être mis à jour, parce que la page a légitimement changé :
+`check-seo.js` (les trois familles de polices, la promesse du héros),
+`check-secu.js` (le bouton d'achat passe par le tunnel),
+`check-dist.js` (`.work-slide` au lieu de `.guide`, polices via `api/img`,
+titres sur deux lignes), `check-pay.js` (produit inconnu → accueil).
