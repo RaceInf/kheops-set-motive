@@ -268,7 +268,7 @@ function accueil() {
   <div class="roles">
     ${pieces
       .map(
-        (p, i) => `<div class="reveal role-slot" style="--reveal-delay:${i * 90}ms"><button type="button" class="role${i === 0 ? ' role--active' : ''}" aria-expanded="${i === 0}">
+        (p, i) => `<div class="reveal role-slot" style="--reveal-delay:${i * 110}ms"><button type="button" class="role${i === 0 ? ' role--active' : ''}" aria-expanded="${i === 0}">
       <span class="role__media" aria-hidden="true"><img alt="" loading="lazy" draggable="false" src="${p.img}"><span class="role__grain"></span><span class="role__scrim"></span></span>
       <span class="role__body"><span class="role__icon">${p.i}</span><span class="role__title">${echappe(p.t)}</span><span class="role__text">${echappe(p.tx)}</span></span>
     </button></div>`
@@ -1422,6 +1422,33 @@ function animer() {
     document.querySelectorAll('.hero .intro-statement').forEach((el) => requestAnimationFrame(() => el.classList.add('is-visible')));
   }
 
+  /* ---------- les icônes se dessinent ------------------------------------ */
+  /* Le modèle pose sur chaque trait un `stroke-dasharray` égal à sa longueur,
+     puis le fait tomber à zéro : 0,85 s, cubic-bezier(.22,1,.36,1), 65 ms
+     d'écart entre deux traits. Relevé dans son DOM. */
+  if (!calme) {
+    const traitsDe = (svg) => [...svg.querySelectorAll('path, line, polyline, circle, ellipse, rect')];
+    const svgs = [...document.querySelectorAll('.kheops-site svg')].filter((s) => traitsDe(s).length);
+    svgs.forEach((s) => traitsDe(s).forEach((t) => {
+      let l = 0;
+      try { l = t.getTotalLength(); } catch (e) { l = 0; }
+      if (!l) return;
+      t.style.strokeDasharray = l;
+      t.style.strokeDashoffset = l;
+    }));
+    const dessinateur = new IntersectionObserver((entrees) => {
+      entrees.forEach((e) => {
+        if (!e.isIntersecting) return;
+        traitsDe(e.target).forEach((t, i) => {
+          t.style.transition = 'stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1) ' + (i * 65) + 'ms';
+          t.style.strokeDashoffset = 0;
+        });
+        dessinateur.unobserve(e.target);
+      });
+    }, { threshold: 0.25 });
+    svgs.forEach((s) => dessinateur.observe(s));
+  }
+
   /* les pastilles d'outils : un cercle, comme dans le modèle */
   const champ = document.querySelector('.toolfield__items');
   if (champ) {
@@ -1438,13 +1465,21 @@ function animer() {
     addEventListener('resize', placer, { passive: true });
   }
 
-  /* les cartes-rôles : une seule ouverte, comme dans le modèle */
+  /* les cartes-rôles : une seule ouverte, comme dans le modèle.
+     Mesuré sur place : le survol suffit à ouvrir une carte, le focus clavier
+     aussi, le clic aussi — et rien ne se referme : il y a toujours une carte
+     ouverte. */
   const roles = [...document.querySelectorAll('.role')];
-  roles.forEach((r) => r.addEventListener('click', () => {
-    const deja = r.classList.contains('role--active');
-    roles.forEach((x) => { x.classList.remove('role--active'); x.setAttribute('aria-expanded', 'false'); });
-    if (!deja) { r.classList.add('role--active'); r.setAttribute('aria-expanded', 'true'); }
-  }));
+  const ouvrirRole = (cible) => roles.forEach((x) => {
+    const on = x === cible;
+    x.classList.toggle('role--active', on);
+    x.setAttribute('aria-expanded', on ? 'true' : 'false');
+  });
+  roles.forEach((r) => {
+    r.addEventListener('mouseenter', () => ouvrirRole(r));
+    r.addEventListener('focus', () => ouvrirRole(r));
+    r.addEventListener('click', () => ouvrirRole(r));
+  });
 
   /* les guides : l'empilement au défilement */
   const scene = document.querySelector('.work-stage');

@@ -168,7 +168,7 @@ else
 fi
 
 echo "17. Référencement et partage (robots, sitemap, tête de page, données structurées)"
-out14=$(node check-seo.js 2>&1)
+out14=$(node check-seo.js 2>&1); printf '%s\n' "$out14" > /tmp/out14.log
 if echo "$out14" | grep -q "contrôles de référencement"; then
   ok "check-seo.js : $(echo "$out14" | grep -c '✓') contrôles de référencement et de partage"
 else
