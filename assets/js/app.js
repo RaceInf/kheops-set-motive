@@ -145,141 +145,334 @@ function prixDe(b) {
 }
 const echappe = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/* ---------- la FAQ, en accordéon ----------------------------------------- */
-function faqBloc() {
-  return `<div class="faq">${faq.map((f) => `<details${f === faq[0] ? ' open' : ''}><summary>${echappe(f.q)}</summary><div class="rep"><p>${echappe(f.a)}</p>${f.cta ? `<p><a class="lien-fleche" href="${bookUrl(f.cta)}">Lire ${echappe(guide(f.cta).title)} ${IC.fleche}</a></p>` : ''}</div></details>`).join('')}</div>`;
+/* =========================================================================
+   v201 — la copie du modèle : mêmes blocs, mêmes animations, nos textes.
+   ========================================================================= */
+
+/* les icônes du modèle (trait fin, 24×24, Lucide) ------------------------- */
+const IC2 = {
+  fleche: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+  haut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
+  horloge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+  livre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  portefeuille: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0 0 4h13a1 1 0 0 1 1 1v3h-4a2 2 0 0 0 0 4h4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V7"/></svg>',
+  boussole: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.4-6.3 2 2.1-6.3z"/></svg>',
+  minuteur: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4"/><circle cx="12" cy="14" r="8"/><path d="M12 14l3-3"/></svg>',
+  couches: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>',
+  cahier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>',
+  calcul: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"/></svg>',
+  bilan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg>',
+  cible: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/></svg>',
+  eclair: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
+  feuille: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
+  ancre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="3"/><path d="M12 8v13"/><path d="M5 13a7 7 0 0 0 14 0"/></svg>',
+  calendrier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>',
+  sablier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12M6 22h12"/><path d="M6 2c0 6 6 7 6 10s-6 4-6 10"/><path d="M18 2c0 6-6 7-6 10s6 4 6 10"/></svg>',
+  balance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M5 7h14"/><path d="m5 7-3 7h6z"/><path d="m19 7-3 7h6z"/></svg>',
+  porte: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h16"/><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M14 12h.01"/></svg>',
+  brique: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="6" rx="1"/><rect x="3" y="13" width="8" height="6" rx="1"/><rect x="13" y="13" width="8" height="6" rx="1"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>',
+  argent: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.6h-4M9.5 13h4a1.8 1.8 0 0 1 0 3.6h-4"/></svg>',
+};
+
+/* une étiquette monospace avec son icône : le motif du modèle ------------- */
+function kicker(icone, texte) {
+  return `<span class="kicker">${icone}${echappe(texte)}</span>`;
 }
 
-/* ---------- la carte d'un guide ------------------------------------------ */
+/* la phrase du héros, mot par mot, avec ses jetons-image ---------------- */
+function phraseIntro(mots, jetons) {
+  /* jetons : { '3': '<span…>' } — l’index est la place du jeton dans la phrase */
+  return mots
+    .map((m, i) => {
+      const jeton = jetons[i] || '';
+      const ton = m.ton === 'doux' ? ' data-tone="soft"' : '';
+      const mot = m.mot != null ? m.mot : m;
+      return (typeof m === 'string' ? `<span style="--i:${i}">${echappe(mot)}</span>` : `<span style="--i:${i}"${ton}>${echappe(mot)}</span>`) + (jeton ? ' ' + jeton : '') + ' ';
+    })
+    .join('');
+}
+
+/* la FAQ, dans la grammaire du modèle ----------------------------------- */
+function faqBloc() {
+  return `<div class="faq-list">${faq
+    .map(
+      (f, i) => `<details class="reveal faq-row"${i === 0 ? ' open' : ''}>
+      <summary><span class="faq-row__num">${String(i + 1).padStart(2, '0')}</span><span>${echappe(f.q)}</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
+      <div class="rep"><p>${echappe(f.a)}</p>${f.cta ? `<p><a class="text-link" href="${bookUrl(f.cta)}">Lire ${echappe(guide(f.cta).title)} ${IC2.fleche}</a></p>` : ''}</div>
+    </details>`
+    )
+    .join('')}</div>`;
+}
+
+/* une carte de guide, pour les autres pages ----------------------------- */
 function carteGuide(b) {
   return `<article class="guide">
     <img src="${b.image}" alt="Couverture — ${echappe(b.title)}" loading="lazy" decoding="async">
     <div class="fiche">
-      <span class="sur" style="font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--or)">${echappe(b.theme)}</span>
+      <span class="sur">${echappe(b.theme)}</span>
       <h3>${echappe(b.title)}</h3>
       <div class="pus"><span>${b.pages} pages</span><span>PDF</span></div>
       <p>${echappe(b.promise)}</p>
       ${prixDe(b)}
-      <a class="lien-fleche" href="${bookUrl(b)}">${b.price ? 'Lire le détail' : 'Télécharger'} ${IC.fleche}</a>
+      <a class="text-link" href="${bookUrl(b)}">${b.price ? 'Lire le détail' : 'Télécharger'} ${IC2.fleche}</a>
     </div>
   </article>`;
 }
 
-/* ---------- la page unique ----------------------------------------------- */
+/* =========================================================================
+   L’ACCUEIL — dix blocs, dans l’ordre du modèle
+   ========================================================================= */
 function accueil() {
-  return `
-  <section class="bloc heros"><div class="shell">
-    <span class="eyebrow">Kheops Set · la méthode du Bâtisseur</span>
-    <h1 class="display">Ce n’est pas ta motivation qui manque. <span class="gris">C’est ta méthode.</span></h1>
-    <p class="lead">Trois guides pour ceux qui travaillent dur et qui n’avancent pas. Le Bâtisseur ne promet pas : il pose une brique, ce soir, et il la compte.</p>
-    <ul class="reperes"><li class="puce">150 000 abonnés</li><li class="puce">3 guides</li><li class="puce">79 pages</li><li class="puce">PDF immédiat</li></ul>
-    <div class="cta-range"><a class="cta cta-or" href="#guides">Découvrir les guides ${IC.fleche}</a><a class="cta cta-clair" href="${bookUrl('protocole')}">Le Protocole, offert ${IC.fleche}</a></div>
-  </div></section>
+  const capital = guide('capital'), code = guide('code'), protocole = guide('protocole');
 
-  <section class="bloc bloc-creux" id="methode"><div class="shell">
-    <span class="eyebrow">La méthode</span>
-    <h2 class="display">Trois pièces. <span class="gris">Une seule méthode.</span></h2>
-    <div class="colonnes">
-      <article class="carte"><span class="sur">Le Capital</span><h3>L’argent</h3><p>Ce qui rentre, ce qui sort, et ce que la famille demande le 25.</p></article>
-      <article class="carte"><span class="sur">Le Code</span><h3>La décision</h3><p>Choisir sans débattre, écrire une heure, tenir la semaine.</p></article>
-      <article class="carte"><span class="sur">Le Protocole</span><h3>Le temps</h3><p>Ce qui entre sans permission : les écrans, les gens, le bruit.</p></article>
+  /* 1 — le héros : une phrase, deux jetons, trois repères */
+  const hero = `
+<section id="top" class="hero section-shell">
+  <div class="hero__inner">
+    <div class="eyebrow">Méthode · Trois guides</div>
+    <h1 class="intro-statement">${phraseIntro(
+      [
+        'Ce', "n’est", 'pas', "l’envie", 'qui', 'manque.',
+        { mot: "C’est", ton: 'doux' }, { mot: 'la', ton: 'doux' }, { mot: 'méthode.', ton: 'doux' },
+      ],
+      {
+        3: `<span class="intro-chip intro-chip--circle" aria-hidden="true"><img alt="" loading="eager" draggable="false" src="${protocole.image}"></span>`,
+        5: `<span class="intro-chip intro-chip--card" aria-hidden="true"><img alt="" loading="eager" draggable="false" src="${capital.image}"></span>`,
+      }
+    )}</h1>
+    <div class="hero__facts" aria-label="En bref">
+      <span>${IC2.livre}3 guides, 79 pages</span>
+      <span>${IC2.argent}Paiement unique, Mobile Money</span>
+      <span>${IC2.feuille}PDF immédiat, sans compte</span>
     </div>
-    <p class="chute">Tu n’as pas trois problèmes. Tu as un ordre à mettre.</p>
-  </div></section>
+  </div>
+</section>`;
 
-  <section class="bloc" id="guides"><div class="shell">
-    <span class="eyebrow">Les guides</span>
-    <h2 class="display">Trois guides. <span class="gris">Pas trois rêves.</span></h2>
-    <p class="lead">Prends celui qui règle le problème d’aujourd’hui. Chacun se lit seul, et chacun finit par une tâche.</p>
-    <div class="guides">${books.map(carteGuide).join('')}</div>
-  </div></section>
-
-  <section class="bloc bloc-creux"><div class="shell">
-    <span class="eyebrow">Avant que tu paies</span>
-    <h2 class="display">Ce qu’ils ne font pas.</h2>
-    <div class="colonnes">
-      <article class="carte"><h3>Pas de revenus promis</h3><p>Aucun chiffre, aucune promesse d’argent. Une méthode, pas une recette.</p></article>
-      <article class="carte"><h3>Pas un professionnel</h3><p>Ni médecin, ni avocat, ni conseiller financier. Si c’est grave, va voir quelqu’un dont c’est le métier.</p></article>
-      <article class="carte"><h3>Pas le travail à ta place</h3><p>Le guide donne la règle et la date. Le geste, c’est toi qui le poses.</p></article>
+  /* 2 — les trois pièces */
+  const pieces = [
+    { t: 'Le Capital', tx: "L’argent. Savoir où il part, et poser des limites.", i: IC2.portefeuille, img: capital.image },
+    { t: 'Le Code', tx: 'La décision. Choisir vite, sans suivre les autres.', i: IC2.boussole, img: code.image },
+    { t: 'Le Protocole', tx: 'Le temps. Récupérer deux heures par jour.', i: IC2.minuteur, img: protocole.image },
+  ];
+  const roles = `
+<section id="roles" class="combination section-shell">
+  <div class="section-intro section-intro--center">
+    <div class="section-intro__head">
+      <div class="reveal">${kicker(IC2.couches, 'Trois pièces')}</div>
+      <div class="reveal" style="--reveal-delay:110ms"><h2>Trois pièces, <span>une méthode.</span></h2></div>
     </div>
-  </div></section>
+    <div class="section-intro__side"></div>
+  </div>
+  <div class="roles">
+    ${pieces
+      .map(
+        (p, i) => `<div class="reveal role-slot" style="--reveal-delay:${i * 90}ms"><button type="button" class="role${i === 0 ? ' role--active' : ''}" aria-expanded="${i === 0}">
+      <span class="role__media" aria-hidden="true"><img alt="" loading="lazy" draggable="false" src="${p.img}"><span class="role__grain"></span><span class="role__scrim"></span></span>
+      <span class="role__body"><span class="role__icon">${p.i}</span><span class="role__title">${echappe(p.t)}</span><span class="role__text">${echappe(p.tx)}</span></span>
+    </button></div>`
+      )
+      .join('')}
+  </div>
+  <p class="combination__close reveal">Le Bâtisseur ne se plaint pas. Il compte ce qu’il a, puis il pose une brique.</p>
+</section>`;
 
-  <section class="bloc"><div class="shell">
-    <span class="eyebrow">Après l’achat</span>
-    <h2 class="display">De l’achat <span class="gris">au troisième mois.</span></h2>
-    <div class="etapes">
-      <div class="etape"><span class="num">01</span><div><h3>Le PDF arrive</h3><p>Quelques minutes après le paiement, dans ta boîte mail.</p></div></div>
-      <div class="etape"><span class="num">02</span><div><h3>Tu lis la première page</h3><p>Une soirée suffit. Pas un week-end.</p></div></div>
-      <div class="etape"><span class="num">03</span><div><h3>Tu choisis une règle</h3><p>Une seule. Celle qui te bloque aujourd’hui.</p></div></div>
-      <div class="etape"><span class="num">04</span><div><h3>Tu écris une heure</h3><p>À côté de la règle. Sans heure, ce n’est qu’un souhait.</p></div></div>
-      <div class="etape"><span class="num">05</span><div><h3>Tu tiens sept jours</h3><p>Sept jours identiques valent mieux qu’un mois parfait.</p></div></div>
-      <div class="etape"><span class="num">06</span><div><h3>Tu comptes</h3><p>Ce qui a changé : en francs, en heures, en décisions.</p></div></div>
-    </div>
-  </div></section>
-
-  <section class="bloc bloc-creux"><div class="shell">
-    <span class="eyebrow">Notre façon de parler</span>
-    <h2 class="display">Franc. <span class="gris">Jamais humiliant.</span></h2>
-    <div class="colonnes">
-      <article class="carte"><h3>On nomme le fait</h3><p>Pas le ressenti. Un chiffre, une heure, une date.</p></article>
-      <article class="carte"><h3>On ne console pas</h3><p>Consoler, c’est valider l’excuse. On préfère la règle.</p></article>
-      <article class="carte"><h3>On ne promet pas de date</h3><p>On promet une règle qu’on peut tenir. Le résultat vient après.</p></article>
-    </div>
-  </div></section>
-
-  <section class="bloc"><div class="shell">
-    <span class="eyebrow">Les neuf règles</span>
-    <h2 class="display">Neuf règles. <span class="gris">Une vie se construit brique par brique.</span></h2>
-    <ol class="regles">
-      <li>Tu commences petit, ou tu ne commences pas.</li>
-      <li>Ce que tu promets, tu le tiens.</li>
-      <li>Ton attention se paie.</li>
-      <li>Le compte ne ment pas.</li>
-      <li>Le cercle trie, ou il coule.</li>
-      <li>Se forger, pas se distraire.</li>
-      <li>Ton chemin ne se compare pas.</li>
-      <li>Non est une phrase complète.</li>
-      <li>La durée décide.</li>
-    </ol>
-  </div></section>
-
-  <section class="bloc bloc-creux"><div class="shell">
-    <span class="eyebrow">Le parcours</span>
-    <h2 class="display">Cinq étapes. <span class="gris">Cent jours.</span></h2>
-    <div class="parcours">
-      <div class="pas"><span class="quand">Jour 1</span><div><h3>Tu choisis une règle</h3><p>Tu ouvres le guide, tu prends la règle qui te bloque, tu laisses le reste pour plus tard.</p></div></div>
-      <div class="pas"><span class="quand">Jour 2</span><div><h3>Tu écris l’heure</h3><p>La règle existe à partir du moment où une heure est écrite à côté.</p></div></div>
-      <div class="pas"><span class="quand">Jour 7</span><div><h3>Tu comptes la semaine</h3><p>Sept jours tenus, ou trois. Dans les deux cas, tu as un chiffre.</p></div></div>
-      <div class="pas"><span class="quand">Jour 30</span><div><h3>Le premier signe</h3><p>Une dette qui baisse, un compte qui ne se vide plus le 28, une décision tenue.</p></div></div>
-      <div class="pas"><span class="quand">Jour 100</span><div><h3>Tu recommences</h3><p>Le compte parle. Tu prends la deuxième règle, avec la même méthode.</p></div></div>
-    </div>
-  </div></section>
-
-  <section class="bloc"><div class="shell">
-    <span class="eyebrow">Le code</span>
-    <h2 class="display">Trois choses <span class="gris">qu’il ne fait pas.</span></h2>
-    <div class="etapes">
-      <div class="etape"><span class="num">01</span><div><h3>Il ne jure pas</h3><p>Il promet peu, il pose beaucoup. La brique compte plus que la phrase.</p></div></div>
-      <div class="etape"><span class="num">02</span><div><h3>Il ne compare pas</h3><p>Le chemin d’un autre n’est pas une mesure. Le sien se vérifie.</p></div></div>
-      <div class="etape"><span class="num">03</span><div><h3>Il ne se plaint pas</h3><p>Il note le fait, il écrit l’heure, il agit dessus.</p></div></div>
-    </div>
-  </div></section>
-
-  <section class="bloc bloc-creux" id="questions"><div class="shell">
-    <span class="eyebrow">Questions</span>
-    <h2 class="display">Ce qu’on nous demande <span class="gris">le plus souvent.</span></h2>
-    ${faqBloc()}
-  </div></section>
-
-  <section class="bloc" id="ecrire"><div class="shell">
-    <div class="ecrire-grille">
-      <div>
-        <span class="eyebrow">Une question</span>
-        <h2 class="display">Écris-nous. <span class="gris">On répond.</span></h2>
-        <p class="lead">Une commande qui n’arrive pas, une question avant d’acheter, un mot sur un guide. Le message arrive dans la boîte du tableau de bord, pas dans un formulaire perdu.</p>
-        <p class="lead" style="font-size:15px">Réponse sous 24 h. Rien n’est publié. Si tu préfères : <a href="mailto:kheopset@gmail.com" style="color:var(--encre);border-bottom:1px solid var(--filet)">kheopset@gmail.com</a> ou <a href="https://wa.me/237654172703" target="_blank" rel="noopener" style="color:var(--encre);border-bottom:1px solid var(--filet)">WhatsApp</a>.</p>
+  /* 3 — les trois guides */
+  const fiche = (b, cote, i) => `
+    <div class="work-slide work-slide--${cote}">
+      <a class="work-slide__figure" href="${bookUrl(b)}">
+        <span class="work-slide__image"><img alt="Couverture — ${echappe(b.title)}" loading="lazy" decoding="async" src="${b.image}"><span class="work-slide__cta" aria-hidden="true">Ouvrir la fiche</span></span>
+        <span class="work-slide__card">
+          <span class="work-slide__head"><span class="work-slide__icon">${IC2.livre}</span><span class="work-slide__name">${echappe(b.title)}</span></span>
+          <span class="work-slide__title">${echappe(b.promise)}</span>
+          <span class="work-slide__tags"><span>${b.pages} pages</span><span>${echappe(b.theme.split(' ')[0])}</span></span>
+          ${prixDe(b)}
+          <span class="work-slide__note">${echappe(b.problem)}</span>
+        </span>
+      </a>
+    </div>`;
+  const guides = `
+<section id="work" class="work">
+  <div class="section-shell">
+    <div class="section-intro section-intro--center">
+      <div class="section-intro__head">
+        <div class="reveal">${kicker(IC2.livre, 'Les guides')}</div>
+        <div class="reveal" style="--reveal-delay:110ms"><h2>Trois guides</h2></div>
       </div>
-      <form class="ct-f" novalidate>
+      <div class="reveal section-intro__side"><p>Écrits pour être lus en une soirée. Chacun traite une seule chose, et la traite à fond.</p></div>
+    </div>
+  </div>
+  <div class="work-stage"><div class="work-stage__inner">${fiche(capital, 'left', 0)}${fiche(code, 'right', 1)}${fiche(protocole, 'left', 2)}</div></div>
+  <div class="section-shell"><div class="reveal extra">
+    <h3>Ce que ces guides ne font pas.</h3>
+    <p>Aucune promesse de revenus. Aucune recette miracle. Aucun remplacement d’un médecin, d’un avocat ou d’un comptable. Quand une situation te dépasse, tu vas voir quelqu’un dont c’est le métier.</p>
+  </div></div>
+</section>`;
+
+  /* 4 — six étapes */
+  const etapes = [
+    ['Tu reçois le PDF', 'Le lien arrive tout de suite dans ta boîte mail. Pas de compte à créer, pas de délai.'],
+    ['Tu lis la première page', 'Elle tient en dix lignes. Elle dit ce que le guide fait, et ce qu’il ne fait pas.'],
+    ['Tu choisis une règle', "Une seule. Celle qui t’embête le plus en ce moment, et que tu peux tenir."],
+    ['Tu lui donnes une heure', "Une heure dans ta journée, écrite noir sur blanc. Pas dans ta tête : dans l’agenda."],
+    ['Tu la tiens sept jours', 'Sept jours, pas sept semaines. Si ça tient une semaine, ça tient souvent un mois.'],
+    ['Tu comptes ce qui a changé', 'Trois lignes sur un carnet. Ce qui a marché, ce qui a lâché, ce que tu gardes.'],
+  ];
+  const methode = `
+<section id="methode" class="work section-shell">
+  <div class="section-intro">
+    <div class="section-intro__head">
+      <div class="reveal">${kicker(IC2.brique, 'La méthode')}</div>
+      <div class="reveal" style="--reveal-delay:110ms"><h2>De l’achat<br><span>au troisième mois.</span></h2></div>
+    </div>
+    <div class="reveal section-intro__side"><p>Six étapes, les mêmes pour tout le monde. Pas parce que les situations se ressemblent, mais parce que savoir ce qui vient ensuite t’empêche d’abandonner.</p></div>
+  </div>
+  <div class="steps">
+    ${etapes
+      .map(
+        ([t, d], i) => `<div class="reveal step" style="--reveal-delay:${i * 70}ms">
+      <span class="step__icon">${[IC2.feuille, IC2.livre, IC2.cible, IC2.calendrier, IC2.sablier, IC2.bilan][i]}</span>
+      <h3>${echappe(t)}</h3><p>${echappe(d)}</p></div>`
+      )
+      .join('')}
+  </div>
+  <div class="reveal manifesto"><p>Un guide est fini quand il change une semaine, <span>pas quand il est lu.</span></p></div>
+</section>`;
+
+  /* 5 — pourquoi on parle comme ça */
+  const principes = [
+    ['Franc, jamais humiliant.', "On dit ce qui bloque, sans se moquer. Tu n’as rien à prouver à un PDF."],
+    ['Pas de consolation.', "Une phrase qui rassure et qui n’apprend rien, c’est du temps perdu. On la coupe."],
+    ['Du concret, jamais du rêve.', 'Des comptes, des heures, des phrases à écrire. Pas de vision à quinze ans.'],
+    ['Le compte, pas les intentions.', 'Ce qui se mesure reste. Le reste est une bonne intention, et elle ne paie pas.'],
+  ];
+  const pourquoi = `
+<section id="pourquoi" class="why section-shell">
+  <div class="section-intro">
+    <div class="section-intro__head">
+      <div class="reveal">${kicker(IC2.balance, 'Pourquoi on parle comme ça')}</div>
+      <div class="reveal" style="--reveal-delay:110ms"><h2>Le Bâtisseur<br><span>ne se raconte pas.</span></h2></div>
+    </div>
+    <div class="reveal section-intro__side"><p>Un Bâtisseur, ici, c’est quelqu’un qui pose une brique par jour même quand personne ne regarde. Quatre principes tiennent cette façon d’écrire.</p></div>
+  </div>
+  <div class="observations">
+    ${principes
+      .map(
+        ([t, d], i) => `<div class="observation" tabindex="0"><span class="observation__icon">${IC2.check}</span><span class="observation__slot"><h3>${echappe(t)}</h3><span class="observation__more">${echappe(d)}</span></span></div>`
+      )
+      .join('')}
+  </div>
+</section>`;
+
+  /* 6 — avec quoi on travaille */
+  const outils = [
+    ['Carnet', 'Écrire', 'Une liste, à la main. Ce qui se fait, ce qui reste.'],
+    ['Calcul', 'Chiffrer', 'Où part chaque franc, et ce qui reste à la fin du mois.'],
+    ['Agenda', 'Réserver', "Une heure posée pour une règle. Pas quand il reste du temps."],
+    ['Relevé', 'Vérifier', 'Ce que disent les comptes, pas ce que dit le souvenir.'],
+    ['Minuteur', 'Tenir', 'Vingt-cinq minutes sans téléphone, puis on recommence.'],
+    ['Photo', 'Compter', 'Une photo de la ligne écrite le jour même. La preuve la plus simple.'],
+  ];
+  const angles = [20, 65, 110, 155, 200, 245];
+  const anneaux = [1, 1.18, 1, 1.2, 1, 1.16];
+  const atelier = `
+<section id="outils" class="toolfield" aria-label="Avec quoi on travaille">
+  <div class="toolfield__stage">
+    <div class="toolfield__headline"><h2>Avec quoi<br>on travaille</h2><p class="toolfield__hint">Survole pour lire</p></div>
+    <div class="toolfield__items">
+      ${outils
+        .map(
+          ([mot, nom, quoi], i) => `<div class="tool-chip" data-angle="${angles[i]}" data-ring="${anneaux[i]}" tabindex="0" aria-label="${echappe(nom)}, ${echappe(mot)}">
+        <span class="tool-chip__inner"><span class="tool-chip__mark"><span class="tool-chip__word">${echappe(mot)}</span></span>
+        <span class="tool-chip__info" aria-hidden="true"><strong>${echappe(nom)}</strong><em>${echappe(mot)}</em><small>${echappe(quoi)}</small></span></span></div>`
+        )
+        .join('')}
+    </div>
+  </div>
+</section>`;
+
+  /* 7 — le parcours, de J1 à J100 */
+  const arrets = [
+    ['J1', "Le premier soir", 'Le guide acheté, PDF', "Tu lis la première page. C’est le soir où tu décides de commencer par une seule règle."],
+    ['J7', 'La première semaine', 'Sept jours plus tard', 'La règle a tenu six jours sur sept. Tu écris le septième, et pourquoi il a lâché.'],
+    ['J30', 'Le premier mois', 'Un mois après', 'Les comptes sont écrits quelque part. Tu sais ce qui rentre, ce qui sort, ce qui reste.'],
+    ['J60', 'Le deuxième mois', 'Deux mois après', 'Deux limites posées, deux heures récupérées. Ce qui a changé se compte, à la main.'],
+    ['J100', 'Le troisième mois', 'Cent jours après', "Tu relis tes trois lignes du début. Ce n’est pas parfait. C’est posé, et ça tient."],
+  ];
+  const parcours = `
+<section id="parcours" class="timeline">
+  <div class="section-shell">
+    <div class="section-intro">
+      <div class="section-intro__head">
+        <div class="reveal">${kicker(IC2.ancre, 'Le parcours')}</div>
+        <div class="reveal" style="--reveal-delay:110ms"><h2>Le chemin<br><span>de cent jours.</span></h2></div>
+      </div>
+      <div class="reveal section-intro__side"><p>Cinq arrêts entre le premier soir et le troisième mois. Les dates sont des repères, pas une obligation.</p></div>
+    </div>
+  </div>
+  <div class="chrono"><div class="chrono__stage"><div class="chrono__line"><span class="chrono__line-fill"></span></div>
+    <ol class="chrono__track">
+      ${arrets
+        .map(
+          ([jour, titre, org, texte], i) => `<li class="chrono-stop chrono-stop--${i % 2 ? 'down' : 'up'}">
+        <span class="chrono-stop__dot"></span>
+        <div class="chrono-stop__body">
+          <span class="chrono-stop__years">${IC2.calendrier}${echappe(jour)}</span>
+          <h3>${echappe(titre)}</h3><span class="chrono-stop__org">${echappe(org)}</span>
+          <p>${echappe(texte)}</p>
+        </div></li>`
+        )
+        .join('')}
+    </ol>
+  </div></div>
+</section>`;
+
+  /* 8 — trois choses que le Bâtisseur ne fait pas */
+  const trois = [
+    ['Il ne jure pas', "Un objectif annoncé n’est pas un objectif tenu. Il écrit la règle, puis il la tient sept jours."],
+    ['Il ne compare pas', "Le salaire du voisin ne paie pas tes factures. Il regarde son relevé, pas son fil d’actualité."],
+    ['Il ne se plaint pas', "Même nombre d’heures dans une journée. Il compte ce qu’il a, puis il choisit quoi poser."],
+  ];
+  const troisChoses = `
+<section id="regles" class="personal section-shell">
+  <div class="personal__split">
+    <div class="personal__head">
+      <div class="reveal">${kicker(IC2.brique, 'Trois choses')}</div>
+      <div class="reveal" style="--reveal-delay:110ms"><h2>Trois choses<br><span>qu’il ne fait pas.</span></h2></div>
+    </div>
+    <div><dl class="personal__list">
+      ${trois
+        .map(
+          ([t, d], i) => `<div class="reveal personal-row" style="--reveal-delay:${i * 80}ms"><dt><span class="personal-row__num">${String(i + 1).padStart(2, '0')}</span><span aria-hidden="true">·</span>${echappe(t)}</dt><dd>${echappe(d)}</dd></div>`
+        )
+        .join('')}
+    </dl></div>
+  </div>
+</section>`;
+
+  /* 9 — les questions */
+  const questions = `
+<section id="questions" class="personal section-shell">
+  <div class="personal__split">
+    <div class="personal__head">
+      <div class="reveal">${kicker(IC2.cible, 'Les questions')}</div>
+      <div class="reveal" style="--reveal-delay:110ms"><h2>Ce qu’on<br><span>demande souvent.</span></h2></div>
+    </div>
+    <div>${faqBloc()}</div>
+  </div>
+</section>`;
+
+  /* 10 — l’écrire : ce bloc reste, il est le seul endroit où on répond */
+  const ecrire = `
+<section id="ecrire" class="personal section-shell">
+  <div class="personal__split">
+    <div class="personal__head">
+      <div class="reveal">${kicker(IC2.porte, 'Écris-nous')}</div>
+      <div class="reveal" style="--reveal-delay:110ms"><h2>Une question<br><span>avant d’acheter ?</span></h2></div>
+    </div>
+    <div>
+      <p class="ecrire-lead">Écris-nous. On répond en une journée ouvrée, du lundi au samedi. Si le guide ne correspond pas à ta situation, on te le dit.</p>
+      <form class="ct-f" id="ecrire-form" novalidate>
         <div class="ct-f-row">
           <label>Ton nom<input type="text" name="nom" autocomplete="name" placeholder="Comment tu t’appelles ?"></label>
           <label>Ton email<input type="email" name="mail" autocomplete="email" placeholder="pour la réponse"></label>
@@ -292,69 +485,238 @@ function accueil() {
             <option>Autre chose</option>
           </select>
         </label>
-        <label>Ton message<textarea name="msg" rows="5" placeholder="Dis-nous ce qui se passe."></textarea></label>
+        <label>Ton message<textarea name="msg" rows="4" placeholder="Dis-nous ce qui se passe."></textarea></label>
         <div class="ct-f-piege" aria-hidden="true"><label>Ne pas remplir<input type="text" name="site" tabindex="-1" autocomplete="off"></label></div>
-        <button class="cta cta-encre" type="submit">Envoyer le message</button>
-        <p class="ct-f-note">Le message arrive directement dans la boîte du tableau de bord. Réponse sous 24 h — et rien n’est publié.</p>
+        <button class="closing__cta" type="submit">Envoyer le message<span class="btn__icon">${IC2.fleche}</span></button>
+        <p class="ct-f-note">Le message arrive dans la boîte du tableau de bord. Réponse en une journée ouvrée — et rien n'est publié.</p>
         <p class="ct-f-ok" hidden role="status">Message reçu. On te répond sous 24 h.</p>
         <p class="ct-f-ko" hidden role="alert"></p>
       </form>
     </div>
-  </div></section>
+  </div>
+</section>`;
 
-  <section class="bloc fin"><div class="shell">
-    <span class="eyebrow">Le premier pas</span>
-    <h2 class="display">Pose ta première brique <span class="gris">ce soir.</span></h2>
-    <p class="lead">Il te manque une heure et un premier geste. Le Protocole est gratuit : six pages, sans compte et sans carte.</p>
-    <div class="cta-range"><a class="cta cta-encre" href="${bookUrl('protocole')}">Télécharger le Protocole ${IC.fleche}</a><a class="cta cta-clair" href="#guides">Voir les trois guides ${IC.fleche}</a></div>
-  </div></section>`;
+  return [hero, roles, guides, methode, pourquoi, atelier, parcours, troisChoses, questions, ecrire].join('\n');
 }
 
-/* ---------- la fiche d'un guide ------------------------------------------ */
+/* le pied de page du modèle --------------------------------------------- */
+function pied(page) {
+  const titre = page === 'livre' ? 'On commence ?' : page === 'commande' ? 'Tu y es presque.' : 'On commence ?';
+  const lettres = titre
+    .split(' ')
+    .map((mot) => `<span class="blur-letters__word" aria-hidden="true">${[...mot].map((c) => `<span class="blur-letters__char">${c === ' ' ? '&nbsp;' : echappe(c)}</span>`).join('')}</span>`)
+    .join('');
+  const lien1 = page === 'accueil' ? `<a class="closing__cta" href="/livre/capital">Prendre Le Capital<span class="btn__icon">${IC2.fleche}</span></a>` : `<a class="closing__cta" href="/#work">Voir les trois guides<span class="btn__icon">${IC2.fleche}</span></a>`;
+  const lien2 =
+    page === 'accueil'
+      ? `<a class="closing__cta closing__cta--ghost" href="/livre/protocole">Le Protocole, gratuit<span class="btn__icon">${IC2.fleche}</span></a>`
+      : `<a class="closing__cta closing__cta--ghost" href="/">Retour à l’accueil<span class="btn__icon btn__icon--up">${IC2.haut}</span></a>`;
+  return `<div class="closing__inner">
+    <h2 class="blur-letters"><span class="visually-hidden">${echappe(titre)}</span>${lettres}</h2>
+    <p class="closing__lead">Prends le premier guide, ou les trois. Le Protocole est offert.</p>
+    <div class="closing__actions">${lien1}${lien2}</div>
+    <div class="closing__foot">
+      <a class="is-mail" href="mailto:kheopset@gmail.com">kheopset@gmail.com</a>
+      <a href="https://wa.me/237654172703">+237 6 54 17 27 03</a>
+      <a href="/legal">Informations légales</a>
+      <label>Devise<select id="devise" aria-label="Choisir la devise"><option value="XAF">XAF</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label>
+      <span>© ${new Date().getFullYear()} Kheops Set</span>
+    </div>
+  </div>`;
+}
+
+/* =========================================================================
+   LA FICHE D’UN GUIDE
+   ========================================================================= */
 function ficheGuide(id) {
   const b = guide(id);
-  if (!b) return introuvable();
   const autres = books.filter((x) => x.id !== b.id);
   return `
-  <section class="fiche-hero"><div class="shell">
-    <p style="margin:0 0 22px"><a class="lien-fleche" href="/#guides" style="border-bottom:0;color:var(--texte);font-weight:500">← Les trois guides</a></p>
-    <div class="fiche-grille">
-      <div>
-        <div class="fiche-couverture"><img src="${b.image}" alt="Couverture — ${echappe(b.title)}" width="700" height="1000"></div>
-      </div>
-      <div>
-        <span class="eyebrow">${echappe(b.theme)}</span>
-        <h1 class="display">${echappe(b.title)}</h1>
-        <p class="lead">${echappe(b.promise)}</p>
-        <div class="filet-or"></div>
-        <p class="lead" style="margin-top:0">${echappe(b.result)}</p>
-        <div class="bloc-achat" style="margin-top:34px"><div class="encart">
-          ${prixDe(b)}
-          <a class="cta ${b.price ? 'cta-or' : 'cta-encre'}" href="/api/pay?p=${b.id}">${b.price ? 'Commander — paiement sécurisé' : 'Télécharger gratuitement'} ${IC.fleche}</a>
-          <small>${b.price ? 'PDF envoyé par e-mail dans les minutes qui suivent' : 'Sans compte, sans carte'}</small>
-        </div></div>
-      </div>
+<section class="hero section-shell fiche-tete">
+  <div class="hero__inner">
+    <div class="eyebrow">${echappe(b.theme)} · ${b.pages} pages</div>
+    <h1 class="intro-statement">${phraseIntro(
+      [
+        { mot: b.title.split(' ').slice(0, 2).join(' '), ton: '' },
+        { mot: b.title.split(' ').slice(2).join(' ') || '', ton: 'doux' },
+      ],
+      {}
+    )}</h1>
+    <p class="fiche-promesse">${echappe(b.promise)}</p>
+    <div class="hero__facts" aria-label="En bref">
+      <span>${IC2.feuille}PDF immédiat</span>
+      <span>${IC2.argent}${b.price ? prixDe(b) + ' paiement unique' : 'Gratuit, sans compte'}</span>
+      <span>${IC2.livre}${b.pages} pages</span>
     </div>
-  </div></section>
+    <div class="fiche-actions">
+      <a class="closing__cta" href="/commande?id=${b.id}">${b.price ? 'Commander' : 'Télécharger'}<span class="btn__icon">${IC2.fleche}</span></a>
+      <a class="closing__cta closing__cta--ghost" href="/#work">Les trois guides<span class="btn__icon">${IC2.fleche}</span></a>
+    </div>
+  </div>
+</section>
 
-  <section class="bloc bloc-creux"><div class="shell">
-    <span class="eyebrow">Ce que tu reçois</span>
-    <h2 class="display">${b.pages} pages. <span class="gris">Une heure de lecture.</span></h2>
-    <div class="colonnes">
-      ${b.benefits.map((t) => `<article class="carte"><h3 style="font-size:19px">${echappe(t)}</h3></article>`).join('')}
-    </div>
-    <p class="lead" style="margin-top:34px">${echappe(b.problem)}</p>
-  </div></section>
+<section class="section-shell fiche-corps">
+  <div class="fiche-visuel reveal"><img src="${b.image}" alt="Couverture — ${echappe(b.title)}" width="420" height="520" loading="lazy" decoding="async"></div>
+  <div class="fiche-texte">
+    <div class="reveal">${kicker(IC2.cible, 'Le problème')}</div>
+    <p class="reveal fiche-p">${echappe(b.problem)}</p>
+    <div class="reveal">${kicker(IC2.check, 'Ce que tu obtiens')}</div>
+    <ul class="fiche-liste reveal">${b.benefits.map((x) => `<li>${echappe(x)}</li>`).join('')}</ul>
+    <p class="reveal fiche-resultat">${echappe(b.result)}</p>
+    <p class="reveal fiche-note">${echappe(b.note)}</p>
+  </div>
+</section>
 
-  <section class="bloc"><div class="shell">
-    <span class="eyebrow">Avant d’acheter</span>
-    <h2 class="display">Ce que ce guide <span class="gris">ne fait pas.</span></h2>
-    <p class="lead">${echappe(b.note)}</p>
-    <div class="cta-range">
-      <a class="cta cta-encre" href="/api/pay?p=${b.id}">${b.price ? 'Commander' : 'Télécharger'} ${IC.fleche}</a>
-      ${autres.map((a) => `<a class="cta cta-clair" href="${bookUrl(a)}">${echappe(a.title)} ${IC.fleche}</a>`).join('')}
-    </div>
-  </div></section>`;
+<section class="personal section-shell">
+  <div class="personal__split">
+    <div class="personal__head"><div class="reveal">${kicker(IC2.livre, 'Les autres guides')}</div><div class="reveal"><h2>Le reste<br><span>de la méthode.</span></h2></div></div>
+    <div><dl class="personal__list">${autres
+      .map(
+        (x, i) => `<div class="reveal personal-row"><dt><a href="/livre/${x.id}"><span class="personal-row__num">${String(i + 1).padStart(2, '0')}</span><span aria-hidden="true">·</span>${echappe(x.title)}</a></dt><dd>${echappe(x.promise)} ${x.price ? fmt(x.price) + ' FCFA.' : 'Gratuit.'}</dd></div>`
+      )
+      .join('')}</dl></div>
+  </div>
+</section>`;
+}
+
+/* =========================================================================
+   LES MENTIONS
+   ========================================================================= */
+function legal() {
+  return `
+<section class="hero section-shell fiche-tete">
+  <div class="hero__inner">
+    <div class="eyebrow">Mentions légales · données</div>
+    <h1 class="intro-statement">${phraseIntro([{ mot: 'Qui vend,', ton: '' }, { mot: 'quoi,', ton: '' }, { mot: 'et sous quelles conditions.', ton: 'doux' }], {})}</h1>
+    <p class="fiche-promesse">Tout ce qui engage l'achat, écrit en clair. Dernière mise à jour : décembre 2026.</p>
+  </div>
+</section>
+<section class="section-shell legal-page">
+  <div class="legal-bloc reveal"><h2>L'éditeur</h2>
+    <p>Kheops Set est une maison de guides numériques. Elle est éditée depuis Douala, au Cameroun, par une équipe de trois personnes.</p>
+    <p>Le responsable de la publication est le fondateur de Kheops Set. Pour toute question, une seule adresse suffit.</p>
+    <dl class="legal-liste"><dt>Responsable</dt><dd>Kheops Set</dd><dt>Email</dt><dd><a href="mailto:kheopset@gmail.com">kheopset@gmail.com</a></dd><dt>Téléphone</dt><dd><a href="https://wa.me/237654172703">+237 6 54 17 27 03</a></dd><dt>Ville</dt><dd>Douala, Cameroun</dd></dl>
+  </div>
+  <div class="legal-bloc reveal"><h2>Les produits</h2>
+    <p>Trois guides numériques au format PDF. Le Capital du Bâtisseur fait 49 pages et coûte 7 990 FCFA. Le Code du Bâtisseur fait 24 pages et coûte 3 995 FCFA. Le Protocole d'Isolation fait 6 pages et il est gratuit.</p>
+    <p>Ce sont des textes éducatifs. Ils ne promettent aucun revenu. Ils ne remplacent ni un médecin, ni un avocat, ni un comptable.</p>
+    <p>Les pages annoncées sont celles du fichier livré. Les exemples cités viennent de situations réelles, sans nom et sans détail qui permettrait de reconnaître quelqu'un.</p>
+  </div>
+  <div class="legal-bloc reveal"><h2>Le prix</h2>
+    <p>Le prix est affiché en francs CFA. Il est ferme au moment de la commande, et il inclut tout : pas de frais cachés, pas d'abonnement.</p>
+    <p>Les conversions en euros et en dollars sont indicatives. Elles suivent le taux du jour, sans garantie. Le montant réel est celui que Chariow affiche au paiement.</p>
+    <p>Une promotion peut modifier le prix. Elle est annoncée sur le site, avec le prix normal barré et la remise en pourcentage.</p>
+  </div>
+  <div class="legal-bloc reveal"><h2>Le paiement</h2>
+    <p>Le paiement est traité par Chariow, notre encaisseur. Mobile Money ou carte, au choix, sur sa page sécurisée.</p>
+    <p>Aucune donnée de carte ne passe par ce site. Nous ne voyons ni le numéro, ni le cryptogramme, ni le solde du compte mobile.</p>
+    <p>Quatre informations seulement sont demandées : prénom, nom, email et téléphone. Elles partent directement chez Chariow.</p>
+  </div>
+  <div class="legal-bloc reveal"><h2>La livraison</h2>
+    <p>Le lien de téléchargement part par email dans les secondes qui suivent la confirmation du paiement.</p>
+    <p>Il arrive parfois que le message tombe dans les indésirables. Regarde ce dossier avant de nous écrire. Si rien n'arrive d'ici une heure, écris-nous et on te le renvoie.</p>
+    <p>Le fichier reste accessible depuis ton espace client Chariow. Tu peux le retélécharger autant de fois que tu veux.</p>
+  </div>
+  <div class="legal-bloc reveal"><h2>Le retour</h2>
+    <p>Un fichier numérique ne se reprend pas. C'est pour cette raison que le Protocole est gratuit : il permet de voir le style avant de payer.</p>
+    <p>Si le contenu ne correspond pas à ce qui est annoncé, écris-nous dans les sept jours. On cherche une solution. On rembourse si le guide est en cause.</p>
+  </div>
+  <div class="legal-bloc reveal"><h2>Les données</h2>
+    <p>Les informations de commande servent à deux choses : éditer le reçu et envoyer le PDF. Elles ne sont ni revendues, ni partagées avec un tiers publicitaire.</p>
+    <p>Le journal des ventes est tenu par nos soins, pour la comptabilité. Les messages du formulaire de contact restent dans notre tableau de bord.</p>
+    <p>Tu peux demander l'accès, la correction ou la suppression de tes données. Écris à kheopset@gmail.com. On répond en une journée ouvrée.</p>
+  </div>
+  <div class="legal-bloc reveal"><h2>La mesure d'audience</h2>
+    <p>Le site utilise Google Analytics. Il reste désactivé tant que tu n'as pas cliqué sur « D'accord ». Aucun cookie publicitaire n'est posé, et rien n'est revendu.</p>
+    <p>Pour refuser, un seul bouton suffit. Le site fonctionne exactement pareil : les guides, le tunnel et les fiches ne dépendent pas de la mesure.</p>
+  </div>
+  <div class="legal-bloc reveal"><h2>La propriété du texte</h2>
+    <p>Les guides restent la propriété de Kheops Set. Tu peux les lire, les annoter et les imprimer pour toi.</p>
+    <p>Tu ne peux pas les revendre, ni les diffuser en entier, ni les utiliser pour un service payant. Pour citer un passage, indique la source.</p>
+  </div>
+  <div class="legal-bloc reveal"><h2>La loi applicable</h2>
+    <p>La vente est soumise au droit camerounais. En cas de désaccord, on cherche d'abord une solution écrite, entre nous.</p>
+    <p>Si aucune solution n'est trouvée, le litige revient aux tribunaux de Douala. Rien dans cette page ne te retire les droits que la loi te donne.</p>
+  </div>
+  <div class="legal-bloc reveal"><h2>Nous joindre</h2>
+    <p>Pour une commande, une question avant l'achat ou un problème de téléchargement, une adresse : kheopset@gmail.com. Le téléphone et WhatsApp fonctionnent aussi.</p>
+    <p>Réponse en une journée ouvrée, du lundi au samedi. Nous écrivons en français simple, sans détour.</p>
+  </div>
+</section>`;
+}
+
+/* =========================================================================
+   LA PAGE INTROUVABLE
+   ========================================================================= */
+function introuvable() {
+  return `
+<section class="hero section-shell fiche-tete">
+  <div class="hero__inner">
+    <div class="eyebrow">Erreur 404</div>
+    <h1 class="intro-statement">${phraseIntro([{ mot: 'Cette page', ton: '' }, { mot: "n’existe pas.", ton: 'doux' }], {})}</h1>
+    <p class="fiche-promesse">Le lien est peut-être ancien. Les trois guides, eux, sont toujours là.</p>
+    <div class="fiche-actions"><a class="closing__cta" href="/">Revenir à l’accueil<span class="btn__icon">${IC2.fleche}</span></a></div>
+  </div>
+</section>`;
+}
+
+/* =========================================================================
+   LE TUNNEL — mêmes identifiants, autre habit
+   ========================================================================= */
+function commande(){
+  const cle=new URLSearchParams(location.search).get('id') || 'capital';
+  const b=guide(cle) || books[0];
+  const etat=new URLSearchParams(location.search).get('etat');
+  const note=etat==='retour'?`<p class="checkout-note" role="status"><b>Paiement transmis à Chariow.</b> La confirmation arrive par email dans les secondes qui suivent ; le PDF part à la même adresse. Rien reçu d’ici une heure ? Écris-nous.</p>`
+    :etat==='recu'?`<p class="checkout-note" role="status"><b>Commande confirmée.</b> Le guide est déjà parti sur ton adresse email.</p>`
+    :etat==='deja'?`<p class="checkout-note" role="status"><b>Tu possèdes déjà ce guide.</b> Retrouve-le dans ton espace client Chariow, ou écris-nous et on te le renvoie.</p>`:'';
+  return `
+<section class="hero section-shell fiche-tete">
+  <div class="hero__inner">
+    <div class="eyebrow">Ta commande</div>
+    <h1 class="intro-statement">${phraseIntro([{ mot: 'Encore un pas', ton: '' }, { mot: 'et tu y es.', ton: 'doux' }], {})}</h1>
+    <p class="fiche-promesse">Remplis tes informations. Le paiement, si nécessaire, sera traité sur la page sécurisée de Chariow.</p>
+    <div class="fiche-actions"><a class="text-link" href="/livre/${b.id}">${IC.gauche} Retour au guide</a></div>
+  </div>
+</section>
+
+<section class="section-shell co-page">
+  <div class="co-panneau">
+    ${note}
+    <div class="co-produit"><img src="${b.image}" alt="Couverture — ${echappe(b.title)}"><div><small>TON GUIDE</small><h2>${echappe(b.title)}</h2>${prixDe(b)}</div></div>
+    <form id="checkout-form" class="co-form" novalidate>
+<div class="co-progress" aria-hidden="true"><span id="co-progress-fill"></span></div>
+<p class="co-why" id="checkout-why"><span class="co-why-i" aria-hidden="true">${IC.cadenas}</span><span><b>Pourquoi ces quatre informations ?</b>Prénom, nom, email et téléphone partent <strong>directement chez Chariow</strong>, notre encaisseur : ils servent à <strong>éditer ton reçu</strong> et à <strong>t’envoyer le PDF</strong>. Rien d’autre n’est demandé, et <strong>aucune donnée de carte</strong> ne passe par ce site.</span></p>
+<p class="co-alert" id="checkout-alert" role="alert" hidden></p>
+<div class="co-field" data-field="first_name">
+<label for="co-first_name">Prénom</label>
+<div class="co-in"><input id="co-first_name" name="first_name" autocomplete="given-name" enterkeyhint="next" spellcheck="false" required maxlength="50" aria-describedby="co-first_name-err"><span class="co-mark" aria-hidden="true">${tick()}</span></div>
+<p class="co-err" id="co-first_name-err" hidden></p>
+</div>
+<div class="co-field" data-field="last_name">
+<label for="co-last_name">Nom</label>
+<div class="co-in"><input id="co-last_name" name="last_name" autocomplete="family-name" enterkeyhint="next" spellcheck="false" required maxlength="50" aria-describedby="co-last_name-err"><span class="co-mark" aria-hidden="true">${tick()}</span></div>
+<p class="co-err" id="co-last_name-err" hidden></p>
+</div>
+<div class="co-field" data-field="email">
+<label for="co-email">Adresse email</label>
+<div class="co-in"><input id="co-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" required maxlength="254" placeholder="prenom.nom@exemple.com" aria-describedby="co-email-err co-email-suggest"><span class="co-mark" aria-hidden="true">${tick()}</span></div>
+<p class="co-err" id="co-email-err" hidden></p>
+<p class="co-suggest" id="co-email-suggest" hidden></p>
+</div>
+<div class="co-field" data-field="phone">
+<label for="co-phone">Téléphone (WhatsApp)</label>
+<div class="co-in co-in-phone"><select id="co-country" name="country_code" aria-label="Indicatif du pays">${countryOptions()}</select><input id="co-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" enterkeyhint="done" required maxlength="20" placeholder="6 12 34 56 78" aria-describedby="co-phone-err co-phone-hint"><span class="co-mark" aria-hidden="true">${tick()}</span></div>
+<p class="co-hint" id="co-phone-hint">${phoneHint('CM')}</p>
+<p class="co-err" id="co-phone-err" hidden></p>
+</div>
+<div class="co-trap" aria-hidden="true"><label for="co-ap_hp">Ne pas remplir<input id="co-ap_hp" name="ap_hp" tabindex="-1" autocomplete="off"></label></div>
+<button class="closing__cta co-submit" type="submit">${b.price?'Continuer vers le paiement':'Obtenir le guide'}<span class="btn__icon">${IC2.fleche}</span></button>
+<p class="co-fine">Le prix final et la devise de débit sont fixés par Chariow au moment du paiement. Les conversions affichées ici sont indicatives.</p>
+<p role="status" id="checkout-status" aria-live="polite"></p>
+</form>
+  </div>
+</section>`;
 }
 
 /* ---------- la machine de commande (portée de la v102, intacte) -------- */
@@ -770,123 +1132,6 @@ function initCheckout(){
   barre3();
 }
 
-function commande(){
-  const cle=new URLSearchParams(location.search).get('id') || 'capital';
-  const b=guide(cle) || books[0];
-  const etat=new URLSearchParams(location.search).get('etat');
-  const note=etat==='retour'?`<p class="checkout-note" role="status"><b>Paiement transmis à Chariow.</b> La confirmation arrive par email dans les secondes qui suivent ; le PDF part à la même adresse. Rien reçu d'ici une heure ? Écris-nous.</p>`
-    :etat==='recu'?`<p class="checkout-note" role="status"><b>Commande confirmée.</b> Le guide est déjà parti sur ton adresse email.</p>`
-    :etat==='deja'?`<p class="checkout-note" role="status"><b>Tu possèdes déjà ce guide.</b> Retrouve-le dans ton espace client Chariow, ou écris-nous et on te le renvoie.</p>`:'';
-  return `<section class="bloc checkout-shell"><div class="shell"><div class="fiche-grille"><div class="co-intro"><span class="eyebrow">Ta commande</span><h1 class="display">Encore un pas <span class="gris">et tu y es.</span></h1><p>Remplis tes informations. Le paiement, si nécessaire, sera traité sur la page sécurisée de Chariow.</p><a href="/livre/${b.id}">${IC.gauche} Retour au guide</a></div><div class="checkout-panel">${note}<div class="checkout-product"><img src="${b.image}" alt=""><div><small>TON GUIDE</small><h3>${b.title}</h3><strong>${prixDe(b)}</strong></div></div><form id="checkout-form" class="co-form" novalidate>
-<div class="co-progress" aria-hidden="true"><span id="co-progress-fill"></span></div>
-<p class="co-why" id="checkout-why"><span class="co-why-i" aria-hidden="true">${IC.cadenas}</span><span><b>Pourquoi ces quatre informations ?</b>Prénom, nom, email et téléphone partent <strong>directement chez Chariow</strong>, notre encaisseur : ils servent à <strong>éditer ton reçu</strong> et à <strong>t'envoyer le PDF</strong>. Rien d'autre n'est demandé, et <strong>aucune donnée de carte</strong> ne passe par ce site.</span></p>
-<p class="co-alert" id="checkout-alert" role="alert" hidden></p>
-<div class="co-field" data-field="first_name">
-<label for="co-first_name">Prénom</label>
-<div class="co-in"><input id="co-first_name" name="first_name" autocomplete="given-name" enterkeyhint="next" spellcheck="false" required maxlength="50" aria-describedby="co-first_name-err"><span class="co-mark" aria-hidden="true">${tick()}</span></div>
-<p class="co-err" id="co-first_name-err" hidden></p>
-</div>
-<div class="co-field" data-field="last_name">
-<label for="co-last_name">Nom</label>
-<div class="co-in"><input id="co-last_name" name="last_name" autocomplete="family-name" enterkeyhint="next" spellcheck="false" required maxlength="50" aria-describedby="co-last_name-err"><span class="co-mark" aria-hidden="true">${tick()}</span></div>
-<p class="co-err" id="co-last_name-err" hidden></p>
-</div>
-<div class="co-field" data-field="email">
-<label for="co-email">Adresse email</label>
-<div class="co-in"><input id="co-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" required maxlength="254" placeholder="prenom.nom@exemple.com" aria-describedby="co-email-err co-email-suggest"><span class="co-mark" aria-hidden="true">${tick()}</span></div>
-<p class="co-err" id="co-email-err" hidden></p>
-<p class="co-suggest" id="co-email-suggest" hidden></p>
-</div>
-<div class="co-field" data-field="phone">
-<label for="co-phone">Téléphone (WhatsApp)</label>
-<div class="co-in co-in-phone"><select id="co-country" name="country_code" aria-label="Indicatif du pays">${countryOptions()}</select><input id="co-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" enterkeyhint="done" required maxlength="20" placeholder="6 12 34 56 78" aria-describedby="co-phone-err co-phone-hint"><span class="co-mark" aria-hidden="true">${tick()}</span></div>
-<p class="co-hint" id="co-phone-hint">${phoneHint('CM')}</p>
-<p class="co-err" id="co-phone-err" hidden></p>
-</div>
-<div class="co-trap" aria-hidden="true"><label for="co-ap_hp">Ne pas remplir<input id="co-ap_hp" name="ap_hp" tabindex="-1" autocomplete="off"></label></div>
-<button class="cta cta-or co-submit" type="submit">${b.price?'Continuer vers le paiement':'Obtenir le guide'}</button>
-<p class="co-fine">Le prix final et la devise de débit sont fixés par Chariow au moment du paiement. Les conversions affichées ici sont indicatives.</p>
-<p role="status" id="checkout-status" aria-live="polite"></p>
-</form></div></div></div></section>`;
-}
-
-/* ---------- les mentions -------------------------------------------------- */
-function legal() {
-  const maj = '18 décembre 2026';
-  const wa = 'https://wa.me/237654172703?text=' + encodeURIComponent('Bonjour Kheops Set, j’ai une question sur les mentions légales.');
-  return `
-  <section class="bloc" style="padding-top:calc(var(--haut) + 56px)"><div class="shell" style="max-width:820px">
-    <span class="eyebrow">Informations légales · mise à jour du ${maj}</span>
-    <h1 class="display">Mentions <span class="gris">et confidentialité.</span></h1>
-    <p class="lead">Qui édite ce site, comment se passe une commande, ce que deviennent tes informations. Trois textes courts, écrits pour être lus — pas pour couvrir quelqu’un.</p>
-
-    <div style="margin-top:40px;padding:28px 32px;background:var(--creux);border-radius:20px">
-        <p class="eyebrow" style="margin:0 0 14px">La version courte</p>
-        <ul style="margin:0;padding-left:18px;color:var(--texte);max-width:62ch">
-          <li>Trois guides au format PDF, et rien d’autre : aucun service, aucune formation, aucun abonnement.</li>
-          <li>Un paiement unique par guide, sur la page sécurisée de Chariow. Aucune donnée de carte ne passe par ce site.</li>
-          <li>Le fichier arrive par e-mail dès la confirmation du paiement, et il reste à toi.</li>
-          <li>Quatre informations demandées : prénom, nom, e-mail, téléphone. Ni revendues, ni louées, ni utilisées pour de la publicité.</li>
-          <li>Une seule adresse pour tout, commandes comprises : kheopset@gmail.com.</li>
-        </ul>
-    </div>
-
-    <article style="margin-top:48px">
-      <h2 class="display" id="mentions" style="font-size:clamp(26px,3vw,36px);margin:0 0 16px">1. Qui édite ce site</h2>
-      <p>Kheops Set est une marque de contenus numériques : trois guides au format PDF, écrits et publiés sous ce nom. Le site ne vend rien d’autre — aucun service, aucune formation, aucun abonnement.</p>
-      <ul>
-        <li><b>Éditeur.</b> Kheops Set, marque de contenus numériques, Douala, Cameroun.</li>
-        <li><b>Publication.</b> Kheops Set écrit et publie elle-même ses guides.</li>
-        <li><b>Contact.</b> kheopset@gmail.com, ou WhatsApp au +237 654 172 703.</li>
-        <li><b>Hébergement.</b> Vercel Inc., 440 N Barranca Avenue, Covina, Californie, États-Unis.</li>
-        <li><b>Paiement.</b> Assuré par notre prestataire Chariow, qui traite la transaction de bout en bout.</li>
-      </ul>
-
-      <h2 class="display" id="vente" style="font-size:clamp(26px,3vw,36px);margin:44px 0 16px">2. Comment se passe une commande</h2>
-      <p>Les guides sont des fichiers numériques. Le prix affiché est le prix payé : une seule fois, sans abonnement, sans reconduction, sans frais cachés au moment du paiement.</p>
-      <ul>
-        <li><b>Prix et devise.</b> Les prix sont affichés en francs CFA (XAF). Le sélecteur en haut de page les convertit en euros ou en dollars. Le montant débité est celui que le prestataire affiche avant validation, dans la devise choisie.</li>
-        <li><b>Paiement.</b> Il se fait sur la page sécurisée de Chariow. Aucune donnée de carte ne passe par ce site, et nous ne la voyons jamais.</li>
-        <li><b>Livraison.</b> Le lien de téléchargement arrive par e-mail dès la confirmation du paiement. C’est un PDF : pas de colis, pas d’attente, rien à installer.</li>
-        <li><b>Compte.</b> Aucun compte Kheops Set n’est créé, aucun mot de passe n’est demandé.</li>
-        <li><b>Usage.</b> Le fichier est à toi, à vie : tu peux le lire, l’annoter, l’imprimer, le relire. Tu ne peux pas le revendre ni le redistribuer.</li>
-        <li><b>Réclamation.</b> Le fichier n’arrive pas, ne s’ouvre pas, ou ne correspond pas à l’annonce ? Écris-nous, avec l’adresse e-mail de la commande. Chaque demande est regardée une par une.</li>
-      </ul>
-
-      <h2 class="display" id="confidentialite" style="font-size:clamp(26px,3vw,36px);margin:44px 0 16px">3. Ce que deviennent tes informations</h2>
-      <p>Quatre informations sont demandées au moment de la commande : prénom, nom, adresse e-mail et numéro de téléphone. Elles servent à deux choses : livrer le fichier, et répondre si tu écris au sujet de ta commande.</p>
-      <ul>
-        <li><b>Ce que nous ne faisons pas.</b> Ni revente, ni location, ni publicité ciblée à partir de tes données.</li>
-        <li><b>Conservation.</b> Les coordonnées de commande sont gardées le temps nécessaire au suivi, puis supprimées sur simple demande.</li>
-        <li><b>Tes droits.</b> Accès, correction, suppression : écris à kheopset@gmail.com, la demande est traitée sans condition.</li>
-        <li><b>Mesure d’audience.</b> Google Analytics 4 mesure la fréquentation, sans publicité. Le bandeau en bas de page permet de refuser : dans ce cas, aucune requête ne part vers Google.</li>
-        <li><b>Cookies.</b> Aucun cookie de suivi n’est posé avant ton accord. Le refus est aussi simple que l’accord.</li>
-      </ul>
-
-      <h2 class="display" style="font-size:clamp(26px,3vw,36px);margin:44px 0 16px">4. Ce que ces guides ne sont pas</h2>
-      <p>Le contenu est éducatif. Il ne promet aucun revenu, ne remplace ni un conseil financier personnalisé, ni un avis juridique, ni un suivi médical. Si une situation est grave — santé, dettes, sécurité — la bonne réponse est un professionnel, pas un PDF.</p>
-      <p>Droit applicable : droit camerounais. En cas de désaccord, une solution amiable est cherchée d’abord, par e-mail.</p>
-    </article>
-
-    <div class="cta-range" style="margin-top:48px">
-      <a class="cta cta-encre" href="mailto:kheopset@gmail.com">Écrire à Kheops Set ${IC.fleche}</a>
-      <a class="cta cta-clair" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>
-      <a class="cta cta-clair" href="/#guides">Revoir les guides</a>
-    </div>
-  </div></section>`;
-}
-
-/* ---------- la page introuvable ------------------------------------------ */
-function introuvable() {
-  return `
-  <section class="bloc" style="padding-top:calc(var(--haut) + 80px);text-align:center"><div class="shell">
-    <span class="eyebrow">Erreur 404</span>
-    <h1 class="display">Cette page <span class="gris">n’existe pas.</span></h1>
-    <p class="lead" style="margin-left:auto;margin-right:auto">Le lien est ancien, ou la page n’a jamais existé. Rien n’est cassé : mauvais chemin.</p>
-    <div class="cta-range" style="justify-content:center"><a class="cta cta-encre" href="/">Revenir à l’accueil</a><a class="cta cta-clair" href="/#guides">Voir les guides</a></div>
-  </div></section>`;
-}
-
 /* ---------- les métadonnées par page ------------------------------------- */
 const META = {
   accueil: { t: 'Kheops Set — Ce n’est pas ta motivation qui manque, c’est ta méthode', d: 'Trois guides pour arrêter de promettre et commencer à poser des briques : Le Capital, Le Code et le Protocole, offert. PDF immédiat, paiement unique.', c: '/' },
@@ -1015,6 +1260,8 @@ function rendre() {
   else if (r.nom === 'legal') { html = legal(); page = 'legal'; }
   else { html = introuvable(); page = 'introuvable'; nf = true; }
   app.innerHTML = html;
+  const piedEl = document.getElementById('pied');
+  if (piedEl) piedEl.innerHTML = pied(page);
   if (page === 'commande') { try { initCheckout(); } catch (e) { console.error(e); } }
   if (nf) { document.title = 'Page introuvable — Kheops Set'; const rb = document.querySelector('meta[name="robots"]'); if (rb) rb.setAttribute('content', 'noindex,follow'); }
   else poserMeta(page, extra);
@@ -1040,6 +1287,7 @@ function rendre() {
   if (r.nom === 'commande') brancherCommande();
   appliquerPromos();
   brancherContact();
+  animer();
   window.scrollTo({ top: 0, behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
 }
 
@@ -1110,24 +1358,114 @@ function brancherCommande() {
 
 /* ---------- les petits comportements ------------------------------------ */
 function entete() {
-  const e = document.querySelector('.entete');
-  const maj = () => e.classList.toggle('est-colle', window.scrollY > 8);
+  const e = document.querySelector('.site-header');
+  if (!e) return;
+  const etapes = [...document.querySelectorAll('.site-header nav a[data-cible]')];
+  const cibles = etapes.map((x) => document.getElementById(x.dataset.cible)).filter(Boolean);
+  if (!cibles.length) { addEventListener('scroll', () => e.classList.toggle('est-colle', window.scrollY > 24), { passive: true }); return; }
+  const maj = () => {
+    e.classList.toggle('est-colle', window.scrollY > 24);
+    if (!cibles.length) return;
+    const y = window.scrollY + innerHeight * 0.42;
+    let actif = 0;
+    cibles.forEach((c, i) => { if (c.offsetTop <= y) actif = i; });
+    etapes.forEach((x, i) => x.classList.toggle('is-active', i === actif));
+  };
   maj();
   addEventListener('scroll', maj, { passive: true });
+}
 
-  const burger = document.querySelector('.burger');
-  const panneau = document.querySelector('.panneau-mobile');
-  if (burger && panneau) {
-    burger.addEventListener('click', () => {
-      const ouvert = panneau.classList.toggle('est-ouvert');
-      burger.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
-    });
-    panneau.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => {
-      panneau.classList.remove('est-ouvert');
-      burger.setAttribute('aria-expanded', 'false');
-    }));
+/* ---------- les animations du modèle, en CSS pur ------------------------- */
+function animer() {
+  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* les révélations au défilement */
+  document.querySelectorAll('.reveal, .blur-letters, .intro-statement').forEach((el) => el.classList.remove('is-visible'));
+  if (calme) {
+    document.querySelectorAll('.reveal, .blur-letters, .intro-statement').forEach((el) => el.classList.add('is-visible'));
+  } else {
+    const io = new IntersectionObserver((entrees) => {
+      entrees.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); } });
+    }, { rootMargin: '-6% 0px -10% 0px', threshold: 0.05 });
+    document.querySelectorAll('.reveal, .blur-letters').forEach((el) => io.observe(el));
+    /* la phrase du héros part tout de suite : c'est la première chose vue */
+    document.querySelectorAll('.hero .intro-statement').forEach((el) => requestAnimationFrame(() => el.classList.add('is-visible')));
   }
 
+  /* les pastilles d'outils : un cercle, comme dans le modèle */
+  const champ = document.querySelector('.toolfield__items');
+  if (champ) {
+    const placer = () => {
+      const l = champ.clientWidth, h = champ.clientHeight;
+      const rayon = Math.min(l * 0.3, h * 0.3, 280);
+      champ.querySelectorAll('.tool-chip').forEach((c) => {
+        const a = (parseFloat(c.dataset.angle) || 0) * Math.PI / 180;
+        const r = (parseFloat(c.dataset.ring) || 1) * rayon;
+        c.style.transform = 'translate(' + (Math.cos(a) * r).toFixed(1) + 'px,' + (Math.sin(a) * r).toFixed(1) + 'px)';
+      });
+    };
+    placer();
+    addEventListener('resize', placer, { passive: true });
+  }
+
+  /* les cartes-rôles : une seule ouverte, comme dans le modèle */
+  const roles = [...document.querySelectorAll('.role')];
+  roles.forEach((r) => r.addEventListener('click', () => {
+    const deja = r.classList.contains('role--active');
+    roles.forEach((x) => { x.classList.remove('role--active'); x.setAttribute('aria-expanded', 'false'); });
+    if (!deja) { r.classList.add('role--active'); r.setAttribute('aria-expanded', 'true'); }
+  }));
+
+  /* les guides : l'empilement au défilement */
+  const scene = document.querySelector('.work-stage');
+  const lames = [...document.querySelectorAll('.work-slide')];
+  if (scene && lames.length) {
+    const poser = () => {
+      const boite = scene.getBoundingClientRect();
+      const course = scene.offsetHeight - innerHeight;
+      const avance = Math.min(Math.max(-boite.top / (course || 1), 0), 1) * (lames.length - 1);
+      lames.forEach((l, i) => {
+        const d = i - avance;
+        const actif = Math.abs(d) < 0.55;
+        l.style.opacity = actif ? 1 : 0;
+        l.style.transform = 'translate3d(' + (d * (d < 0 ? -18 : 18)).toFixed(1) + '%,' + (d * -14).toFixed(1) + 'px,0) scale(' + (1 - Math.min(Math.abs(d), 1) * 0.06).toFixed(3) + ')';
+        l.style.pointerEvents = actif ? 'auto' : 'none';
+      });
+    };
+    addEventListener('scroll', poser, { passive: true });
+    addEventListener('resize', poser, { passive: true });
+    poser();
+  }
+
+  /* la frise : elle glisse, le trait se remplit */
+  const chrono = document.querySelector('.chrono');
+  if (chrono) {
+    const piste = chrono.querySelector('.chrono__track');
+    const trait = chrono.querySelector('.chrono__line-fill');
+    const poser = () => {
+      const boite = chrono.getBoundingClientRect();
+      const course = chrono.offsetHeight - innerHeight;
+      const p = Math.min(Math.max(-boite.top / (course || 1), 0), 1);
+      const trop = Math.max(piste.scrollWidth - innerWidth + 120, 0);
+      piste.style.transform = 'translate3d(' + (-p * trop).toFixed(1) + 'px,0,0)';
+      if (trait) trait.style.width = (12 + p * 88).toFixed(1) + '%';
+    };
+    addEventListener('scroll', poser, { passive: true });
+    addEventListener('resize', poser, { passive: true });
+    poser();
+  }
+
+  /* le rideau d'ouverture ne s'affiche qu'une fois par visite */
+  const rideau = document.querySelector('.intro-curtain');
+  if (rideau) {
+    let deja = false;
+    try { deja = sessionStorage.getItem('kheops-rideau') === '1'; } catch (e) {}
+    if (deja || calme) rideau.remove();
+    else {
+      try { sessionStorage.setItem('kheops-rideau', '1'); } catch (e) {}
+      rideau.addEventListener('animationend', () => rideau.remove());
+    }
+  }
 }
 
   /* la devise : le choix est gardé, et les prix suivent partout ------------ */

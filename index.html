@@ -7,7 +7,7 @@
 <meta name="description" content="Trois guides pour arrêter de promettre et commencer à poser des briques : Le Capital, Le Code et le Protocole, offert. PDF immédiat, paiement unique.">
 <link rel="canonical" href="https://kheops-set-seven.vercel.app/">
 <meta name="robots" content="index,follow">
-<meta name="theme-color" content="#faf8f3">
+<meta name="theme-color" content="#fdfcf8">
 
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
@@ -25,9 +25,9 @@
 
 <link rel="icon" href="/assets/web/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/assets/web/apple-touch-icon.png">
-<link rel="preload" as="font" type="font/woff2" href="/assets/web/fonts/manrope-latin.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="/assets/web/fonts/dm-sans-latin.woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=200">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/hanken-grotesk-400.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/figtree-400.woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=201">
 <link rel="preconnect" href="https://www.googletagmanager.com">
 <link rel="dns-prefetch" href="https://api.frankfurter.dev">
 
@@ -42,71 +42,28 @@
 <body>
 <a class="saut" href="#app">Aller au contenu</a>
 
-<header class="entete">
-  <div class="shell">
-    <a class="marque" href="/" aria-label="Kheops Set, accueil"><span aria-hidden="true" style="display:block;width:26px;height:26px;color:var(--or)"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3 30 29H2L16 3Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 14v9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>Kheops Set</a>
-    <nav class="nav" aria-label="Navigation principale">
-      <a href="/#guides" data-lien="guides">Les guides</a>
-      <a href="/#methode">La méthode</a>
-      <a href="/#questions">Questions</a>
-      <a href="/legal">Informations</a>
+<div class="font-body"><div class="kheops-site">
+  <div class="intro-curtain" aria-hidden="true"><p><span>Kheops</span><span>Set</span></p></div>
+
+  <header class="site-header">
+    <nav aria-label="Navigation principale">
+      <a href="/#work" data-cible="work">Les guides</a>
+      <a href="/#methode" data-cible="methode">La méthode</a>
+      <a href="/#parcours" data-cible="parcours">Le parcours</a>
+      <a href="/#questions" data-cible="questions">Questions</a>
+      <a href="/#ecrire" data-cible="ecrire">Écris-nous</a>
     </nav>
-    <div class="entete-actions">
-      <label class="devise"><span class="sr">Devise</span>
-        <select id="devise" aria-label="Choisir la devise">
-          <option value="XAF">XAF</option><option value="EUR">EUR</option><option value="USD">USD</option>
-        </select>
-      </label>
-      <a class="cta cta-encre" href="/#guides" style="padding:12px 20px">Découvrir les guides</a>
-      <button class="burger" type="button" aria-expanded="false" aria-controls="panneau-mobile" aria-label="Ouvrir le menu"><span></span></button>
-    </div>
-  </div>
-</header>
-<div class="panneau-mobile" id="panneau-mobile">
-  <a href="/#guides">Les guides</a>
-  <a href="/#methode">La méthode</a>
-  <a href="/#questions">Questions</a>
-  <a href="/legal">Informations légales</a>
-</div>
+    <a class="wordmark" href="/">Kheops Set</a>
+  </header>
 
-<main id="app"><!-- le contenu est rendu par app.js --></main>
+  <main class="application-page" id="app"><!-- le contenu est rendu par app.js --></main>
 
-<footer class="pied">
-  <div class="shell">
-    <div class="pied-haut">
-      <div>
-        <p class="marque-pied">Kheops Set</p>
-        <p>Des guides pour ceux qui construisent. Pas de promesses : des règles, un soir à la fois.</p>
-      </div>
-      <div>
-        <h4>Le site</h4>
-        <ul>
-          <li><a href="/#guides">Les trois guides</a></li>
-          <li><a href="/#methode">La méthode</a></li>
-          <li><a href="/#questions">Les questions</a></li>
-          <li><a href="/legal">Mentions légales</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>Nous écrire</h4>
-        <ul>
-          <li><a href="mailto:kheopset@gmail.com">kheopset@gmail.com</a></li>
-          <li><a href="https://wa.me/237654172703" target="_blank" rel="noopener">+237 654 172 703</a></li>
-          <li><a href="https://whatsapp.com/channel/0029Vb74oCJ8kyyJA7NS151K" target="_blank" rel="noopener">Le canal WhatsApp</a></li>
-          <li><a href="https://www.instagram.com/kheopset.motivation/" target="_blank" rel="noopener">Instagram</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="pied-bas">
-      <span>© 2026 Kheops Set — Tous les droits réservés.</span>
-      <span>PDF · paiement unique · prix en FCFA</span>
-    </div>
-  </div>
-</footer>
+  <footer class="closing" id="pied"></footer>
+</div></div>
 
-<script src="/api/config.js?v=200"></script>
-<script src="/assets/js/covers.js?v=200"></script>
-<script src="/assets/js/ga.js?v=200"></script>
-<script src="/assets/js/app.js?v=200" defer></script>
+<script src="/api/config.js?v=201"></script>
+<script src="/assets/js/covers.js?v=201"></script>
+<script src="/assets/js/ga.js?v=201"></script>
+<script src="/assets/js/app.js?v=201" defer></script>
 </body>
 </html>

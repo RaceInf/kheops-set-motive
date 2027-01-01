@@ -65,10 +65,10 @@ for name in referenced:
         'b64': base64.b64encode(f.read_bytes()).decode(),
     }
 # les polices aussi : elles sont binaires, donc elles voyagent dans la même table
-for name in ('dm-sans-latin.woff2', 'dm-sans-latin-ext.woff2', 'manrope-latin.woff2', 'manrope-latin-ext.woff2'):
-    f = root / 'assets' / 'web' / 'fonts' / name
+for name in sorted(x.name for x in (root / 'assets' / 'fonts').glob('*.woff2')):
+    f = root / 'assets' / 'fonts' / name
     assert f.exists(), f
-    images['web/fonts/' + name] = {
+    images['fonts/' + name] = {
         'type': types[f.suffix],
         'b64': base64.b64encode(f.read_bytes()).decode(),
     }

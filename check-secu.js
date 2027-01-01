@@ -248,7 +248,7 @@ async function main() {
     elements: document.querySelectorAll('main *').length,
     couverture: !!document.querySelector('main img'),
     prix: !!document.querySelector('main .prix'),
-    achat: !!document.querySelector('main a[href^="/api/pay"]'),
+    achat: !!document.querySelector('main a[href^="/api/pay"], main a[href^="/commande"]'),
   }));
   ok(rendu.elements > 40 && rendu.couverture && rendu.prix && rendu.achat,
     'la fiche s’affiche réellement (' + rendu.elements + ' éléments, couverture, prix, bouton d’achat)');

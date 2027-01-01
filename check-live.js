@@ -8,7 +8,7 @@
 
 const { chromium } = require('playwright');
 
-const base = (process.argv[2] || 'https://kheops-set-raceinferieure-3364s-projects.vercel.app').replace(/\/+$/, '');
+const base = (process.argv[2] || 'https://kheops-set-seven.vercel.app').replace(/\/+$/, '');
 const ID = 'G-TNY1XY2XXW';
 
 let pass = 0;
@@ -25,7 +25,7 @@ async function main() {
   const html = await fetch(base + '/').then((r) => r.text());
   ok(/G-TNY1XY2XXW/.test(html), 'la balise Google Analytics est dans la page servie');
   const versionSite = (html.match(/assets.js.app[.]js[?]v=([0-9]+)/) || [])[1] || '';
-  ok(Number(versionSite) >= 93, 'la page charge bien la v' + versionSite + ' du script', versionSite || 'absente');
+  ok(Number(versionSite) >= 200, 'la page charge bien la v' + versionSite + ' du script', versionSite || 'absente');
   ok(/style[.]css[?]v=/.test(html), 'la feuille de style est versionnée');
   ok(!/404|Not Found/i.test(html.slice(0, 400)), 'ce n\'est pas une page d\'erreur Vercel');
 
@@ -35,7 +35,7 @@ async function main() {
   ok(js.status === 200 && (await js.text()).includes("gtag('event','page_view'"), 'le script du site est servi (et contient l\'envoi GA)');
   ok(css.status === 200 && /text\/css/.test(css.headers.get('content-type') || ''), 'la feuille de style est servie');
 
-  const img = await fetch(base + '/assets/web/capital-hi.webp');
+  const img = await fetch(base + '/assets/web/capital.webp');
   const buf = Buffer.from(await img.arrayBuffer());
   ok(img.status === 200 && img.headers.get('content-type') === 'image/webp' && buf.length > 20000,
     'les images sont servies en vrai webp (' + Math.round(buf.length / 1024) + ' Ko)');
@@ -46,7 +46,7 @@ async function main() {
   ok(pay.status === 302 && /page=commande&id=capital/.test(pay.headers.get('location') || ''),
     '/api/pay redirige correctement', 'statut ' + pay.status + ' vers ' + pay.headers.get('location'));
   const payKo = await fetch(base + '/api/pay?p=inconnu', { redirect: 'manual' });
-  ok(payKo.status === 302 && /page=boutique/.test(payKo.headers.get('location') || ''), '/api/pay refuse un guide inconnu');
+  ok(payKo.status === 302 && /page=commande|\/$/.test(payKo.headers.get('location') || ''), '/api/pay refuse un guide inconnu');
   const hook = await fetch(base + '/api/webhook/chariow', { method: 'POST', body: '{}' });
   ok([401, 503].includes(hook.status), 'le webhook refuse un appel non signé (' + hook.status + ')');
 
@@ -71,28 +71,34 @@ async function main() {
     const title = await page.title();
     ok(/Kheops/i.test(title), 'le titre de la page est le bon', title);
 
-    for (const q of ['?page=boutique', '?page=livre&id=capital', '?page=aide', '?page=contact']) {
-      await page.goto(base + '/index.html' + q, { waitUntil: 'load' });
+    for (const q of ['/livre/capital', '/livre/code', '/livre/protocole', '/legal', '/commande?id=capital']) {
+      await page.goto(base + q, { waitUntil: 'load' });
       await page.waitForTimeout(600);
       const len = await page.evaluate(() => document.querySelector('main')?.textContent.trim().length || 0);
       ok(len > 400, q + ' s\'affiche', len + ' caractères');
     }
 
-    /* les images de la fiche produit */
-    await page.goto(base + '/index.html?page=boutique', { waitUntil: 'load' });
+    /* les images de la page unique */
+    await page.goto(base + '/', { waitUntil: 'load' });
     await page.waitForTimeout(800);
     const imgs = await page.evaluate(() => Array.from(document.images).map((i) => ({ src: i.src, w: i.naturalWidth, done: i.complete })));
     const broken = imgs.filter((i) => i.done && i.w === 0);
     ok(broken.length === 0, 'aucune image cassée en production', broken.map((i) => i.src).join(' '));
 
-    /* le clic sur « Acheter » */
-    await page.goto(base + '/index.html?page=boutique', { waitUntil: 'load' });
+    /* le bouton d'achat, depuis la fiche */
+    await page.goto(base + '/livre/capital', { waitUntil: 'load' });
     await page.waitForTimeout(600);
     const href = await page.evaluate(() => {
-      const a = document.querySelector('a.lb-direct');
+      const a = document.querySelector('main a[href^="/api/pay"]');
       return a ? a.getAttribute('href') : null;
     });
     ok(href === '/api/pay?p=capital', 'le bouton d\'achat pointe vers la passerelle', String(href));
+
+    /* les pages supprimées redirigent (301) */
+    for (const [vieux, cible] of [['/boutique', '/'], ['/aide', '/'], ['/contact', '/']]) {
+      const r = await fetch(base + vieux, { redirect: 'manual' });
+      ok([301, 308].includes(r.status), vieux + ' redirige vers la page unique (' + r.status + ')');
+    }
 
     /* le vrai Google Analytics : ce que la page a mis dans la file, page par page */
     await page.waitForTimeout(2000);
@@ -102,8 +108,8 @@ async function main() {
     ok(hits.every((h) => h.status < 400), 'aucun envoi rejeté', JSON.stringify(hits.filter((h) => h.status >= 400)));
 
     const seen = [];
-    for (const q of ['?page=accueil', '?page=boutique', '?page=livre&id=capital', '?page=commande&id=code']) {
-      await page.goto(base + '/index.html' + q, { waitUntil: 'load' });
+    for (const q of ['/', '/livre/capital', '/commande?id=code', '/legal']) {
+      await page.goto(base + q, { waitUntil: 'load' });
       await page.waitForTimeout(700);
       const v = await page.evaluate(() => {
         const l = (window.dataLayer || []).map((x) => Array.prototype.slice.call(x));
@@ -113,9 +119,9 @@ async function main() {
       seen.push(v);
     }
     ok(seen.every((v) => v && v.tid === ID), 'chaque page envoie sa vue sur ' + ID, JSON.stringify(seen));
-    ok(JSON.stringify(seen.map((v) => v && v.path)) === JSON.stringify(['/', '/boutique', '/livre/capital', '/commande']),
+    ok(JSON.stringify(seen.map((v) => v && v.path)) === JSON.stringify(['/', '/livre/capital', '/commande', '/legal']),
       'les chemins envoyés sont lisibles', JSON.stringify(seen.map((v) => v && v.path)));
-    ok(seen[2] && /Capital/.test(seen[2].title) && seen[3] && /Code/.test(seen[3].title),
+    ok(seen[1] && /Capital/.test(seen[1].title) && seen[2] && /Commande/.test(seen[2].title),
       'les titres portent le nom du guide', JSON.stringify(seen.map((v) => v && v.title)));
 
     ok(errors.length === 0, 'aucune erreur JavaScript en production', errors.slice(0, 2).join(' | '));

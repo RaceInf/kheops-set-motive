@@ -54,8 +54,8 @@ function main() {
     res.json = (o) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(o)); return res; };
 
     /* réécriture équivalente à vercel.json */
-    if (url.pathname.startsWith('/assets/web/')) {
-      req.query.p = 'web/' + url.pathname.slice('/assets/web/'.length);
+    if (url.pathname.startsWith('/assets/web/') || url.pathname.startsWith('/assets/fonts/')) {
+      req.query.p = url.pathname.slice('/assets/'.length);
       return routes['/api/img'](req, res);
     }
     const cleRoute = routes[url.pathname] ? url.pathname
@@ -159,7 +159,7 @@ function main() {
         ok(pv.length === 1 && pv[0][2].page_path === '/', 'Google Analytics envoie la vue d\'accueil depuis dist/', JSON.stringify(pv[0] && pv[0][2]));
 
         /* la page unique : trois guides, et une seule vue */
-        const cards = await page.locator('main .guide').count();
+        const cards = await page.locator('main .work-slide').count();
         ok(cards === 3, 'la page unique présente les trois guides', String(cards));
         const pv2 = await page.evaluate(() => (window.dataLayer || []).filter((x) => x[0] === 'event' && x[1] === 'page_view').map((x) => x[2].page_path));
         ok(pv2.length === 1 && pv2[0] === '/', 'GA ne compte qu’une vue par page', JSON.stringify(pv2));
@@ -167,7 +167,7 @@ function main() {
         /* une fiche et le tunnel, toujours depuis dist/ */
         await page.goto(base + '/livre/code', { waitUntil: 'load' });
         await page.waitForTimeout(600);
-        ok(/Le Code du Bâtisseur/.test(await page.locator('main h1').innerText()), 'la fiche se sert sur /livre/code');
+        ok(/Le Code du Bâtisseur/.test((await page.locator('main h1').innerText()).replace(/\s+/g, ' ')), 'la fiche se sert sur /livre/code');
         await page.goto(base + '/commande?id=code', { waitUntil: 'load' });
         await page.waitForSelector('#checkout-form', { timeout: 10000 });
         ok(await page.locator('#checkout-form .co-field').count() === 4, 'le tunnel de commande fonctionne depuis dist/');

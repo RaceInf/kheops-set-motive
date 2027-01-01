@@ -110,12 +110,13 @@ async function main() {
   const css = lire('style.css');
   ok(!/fonts\.googleapis\.com/.test(css), 'aucun appel à Google Fonts depuis la feuille de style');
   ok(!/@import/.test(css.slice(0, 400)), 'aucun @import : rien ne bloque le premier rendu');
-  ok(/@font-face\{font-family:'DM Sans'/.test(css) && /@font-face\{font-family:'Manrope'/.test(css), 'les deux familles sont déclarées localement');
+  const familles = [...new Set((css.match(/@font-face\{font-family:"([^"]+)"/g) || []).map((x) => x.split('"')[1]))];
+  ok(familles.length >= 3, 'les trois familles sont déclarées localement', familles.join(', '));
   ok((css.match(/font-display:swap/g) || []).length >= 4, 'font-display:swap partout (le texte s’affiche tout de suite)');
-  const polices = ['dm-sans-latin.woff2', 'dm-sans-latin-ext.woff2', 'manrope-latin.woff2', 'manrope-latin-ext.woff2'];
-  ok(polices.every((f) => fs.existsSync(path.join(root, 'assets/web/fonts', f))), 'les quatre fichiers de police sont dans le dépôt');
-  ok(polices.filter((f) => fs.statSync(path.join(root, 'assets/web/fonts', f)).size > 1000).length === 4, 'les fichiers ne sont pas vides');
-  ok(/rel="preload" as="font"[^>]*manrope-latin\.woff2/.test(html) && /rel="preload" as="font"[^>]*dm-sans-latin\.woff2/.test(html), 'les deux polices du premier écran sont préchargées');
+  const polices = fs.readdirSync(path.join(root, 'assets/fonts')).filter((f) => f.endsWith('.woff2'));
+  ok(polices.length >= 6, 'les fichiers de police sont dans le dépôt (' + polices.length + ')');
+  ok(polices.every((f) => fs.statSync(path.join(root, 'assets/fonts', f)).size > 1000), 'les fichiers ne sont pas vides');
+  ok(/rel="preload" as="font"[^>]*hanken-grotesk-400\.woff2/.test(html) && /rel="preload" as="font"[^>]*figtree-400\.woff2/.test(html), 'les deux polices du premier écran sont préchargées');
 
   /* ---------- 4. le rendu, page par page ---------- */
   console.log('\n4. Chaque page dit qui elle est');
@@ -226,7 +227,7 @@ async function main() {
   const sansJS = await nav.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
   const muet = await sansJS.newPage();
   const exigence = [
-    ['/', 'Ce n’est pas ta motivation', 9000],
+    ['/', 'Ce n’est pas l’envie', 9000],
     ['/livre/capital', 'Le Capital du Bâtisseur', 900],
     ['/livre/code', 'Le Code du Bâtisseur', 900],
     ['/livre/protocole', 'Le Protocole', 800],
