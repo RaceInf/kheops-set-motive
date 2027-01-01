@@ -109,6 +109,12 @@ function entetesDeSecurite(res, pathname) {
 /* ---- v100 · les adresses propres, comme en production --------------------
    /boutique, /livre/capital, /aide… sont servies par la page pré-rendue
    correspondante (dossier prerendu/), sinon par la coquille index.html. */
+/* v200 : les pages supprimées redirigent, comme en production (301) */
+const ANCIENNES = {
+  '/boutique': '/', '/aide': '/#questions', '/communaute': '/',
+  '/apropos': '/', '/contact': '/#ecrire',
+};
+
 const PAGES_PROPRES = {
   '/': 'accueil', '/legal': 'legal', '/commande': 'commande',
 };
@@ -182,6 +188,12 @@ const server = http.createServer(async (req, res) => {
         req.body = raw.toString('utf8');
       }
       return await admin(req, res);
+    }
+
+    /* 3quinquies — les adresses des pages supprimées */
+    if (ANCIENNES[pathname.replace(/\/+$/, '') || '/']) {
+      res.writeHead(301, { Location: ANCIENNES[pathname.replace(/\/+$/, '') || '/'] });
+      return res.end();
     }
 
     /* 4 — fichiers statiques */
