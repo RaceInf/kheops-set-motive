@@ -34,8 +34,12 @@ shutil.copy(root / 'data' / 'config.json', dist / 'data' / 'config.json')
 for f in (root / 'prerendu').glob('*.html'):
     shutil.copy(f, dist / 'prerendu' / f.name)
 (dist / 'assets' / 'js').mkdir(parents=True)
-for name in ('app.js', 'covers.js', 'ga.js'):
+for name in ('app.js', 'covers.js', 'ga.js', 'scroll-top.js'):
     shutil.copy(root / 'assets' / 'js' / name, dist / 'assets' / 'js' / name)
+# GSAP et ScrollTrigger : auto-hébergés, servis comme le reste (jamais de CDN)
+(dist / 'assets' / 'js' / 'vendor').mkdir(parents=True, exist_ok=True)
+for f in sorted((root / 'assets' / 'js' / 'vendor').glob('*.js')):
+    shutil.copy(f, dist / 'assets' / 'js' / 'vendor' / f.name)
 
 # --- fonctions ------------------------------------------------------------
 (dist / 'api' / 'webhook').mkdir(parents=True)

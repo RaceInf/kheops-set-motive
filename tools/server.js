@@ -38,6 +38,11 @@ const ALIAS = new Map([['/admin', '/admin.html']]);
 const ALLOWED = new Set([
   '/robots.txt', '/sitemap.xml', '/llms.txt',
   '/', '/index.html', '/style.css', '/assets/js/app.js', '/assets/js/covers.js', '/assets/js/ga.js',
+  '/assets/js/scroll-top.js', '/assets/js/vendor/gsap.min.js', '/assets/js/vendor/ScrollTrigger.min.js',
+  '/assets/fonts/figtree-400.woff2', '/assets/fonts/figtree-500.woff2',
+  '/assets/fonts/hanken-grotesk-300.woff2', '/assets/fonts/hanken-grotesk-400.woff2',
+  '/assets/fonts/hanken-grotesk-500.woff2', '/assets/fonts/ibm-plex-mono-400.woff2',
+  '/assets/fonts/ibm-plex-mono-500.woff2', '/assets/fonts/ibm-plex-mono-600.woff2',
   '/assets/web/capital.webp', '/assets/web/code.webp', '/assets/web/protocole.webp',
   '/assets/web/mascot.webp', '/assets/web/mascot-hi.webp',
   '/assets/web/logo-mark-noir.webp', '/assets/web/logo-mark-blanc.webp',
@@ -197,7 +202,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     /* 4 — fichiers statiques */
-    if (!ALLOWED.has(pathname) && !fichierPropre(pathname) && !/^\/assets\/[a-z0-9\-/]+\.(webp|png|jpg|jpeg|ico|woff2|txt|xml|js|css)$/.test(pathname)) {
+    if (!ALLOWED.has(pathname) && !fichierPropre(pathname) && !/^\/assets\/[a-z0-9\-/]+(\.[a-z0-9]+)*\.(webp|png|jpg|jpeg|ico|woff2|txt|xml|js|css)$/.test(pathname)) {
       /* adresse inconnue : on sert la coquille avec le code 404,
          c'est le routeur qui affiche la page introuvable */
       res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

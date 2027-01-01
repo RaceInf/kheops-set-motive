@@ -228,6 +228,7 @@ function accueil() {
 
   /* 1 — le héros : une phrase, deux jetons, trois repères */
   const hero = `
+<div class="hero-scene">
 <section id="top" class="hero section-shell">
   <div class="hero__inner">
     <div class="eyebrow">Méthode · Trois guides</div>
@@ -275,7 +276,8 @@ function accueil() {
       .join('')}
   </div>
   <p class="combination__close">Le Bâtisseur ne se plaint pas. Il compte ce qu’il a, puis il pose une brique.</p>
-</section>`;
+</section>
+</div>`;
 
   /* 3 — les trois guides */
   const fiche = (b, cote, i) => `
@@ -1378,6 +1380,31 @@ function entete() {
 /* ---------- les animations du modèle, en CSS pur ------------------------- */
 function animer() {
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- GSAP : les effets qui suivent le défilement ---------------- */
+  /* Le modèle ne se contente pas de faire apparaître : son héros reste collé
+     et s'efface pendant que la section suivante le recouvre. Mesuré sur
+     place : opacity 1 → 0,4 et scale 1 → 0,97, linéaire, sur la hauteur du
+     héros. C'est ScrollTrigger qui le fait ici, pas une règle CSS. */
+  if (window.gsap && window.ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.getAll().forEach((t) => t.kill());
+    const scene = document.querySelector('.hero-scene');
+    const heros = scene && scene.querySelector('.hero__inner');
+    if (heros && !calme) {
+      gsap.to(heros, {
+        opacity: 0.4,
+        scale: 0.97,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: scene.querySelector('.hero'),
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      });
+    }
+  }
 
   /* les révélations au défilement */
   const anime = '.reveal, .blur-letters, .intro-statement, .observation';
