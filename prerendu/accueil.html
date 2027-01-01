@@ -45,7 +45,7 @@
 
   <header class="site-header">
     <nav aria-label="Navigation principale">
-      <a href="/#work" data-cible="work">Les guides</a>
+      <a href="/#work" data-cible="work" class="is-active">Les guides</a>
       <a href="/#methode" data-cible="methode">La méthode</a>
       <a href="/#parcours" data-cible="parcours">Le parcours</a>
       <a href="/#questions" data-cible="questions">Questions</a>
@@ -87,7 +87,7 @@
       <span class="role__body"><span class="role__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4"></path><circle cx="12" cy="14" r="8"></circle><path d="M12 14l3-3"></path></svg></span><span class="role__title">Le Protocole</span><span class="role__text">Le temps. Récupérer deux heures par jour.</span></span>
     </button></div>
   </div>
-  <p class="combination__close reveal">Le Bâtisseur ne se plaint pas. Il compte ce qu’il a, puis il pose une brique.</p>
+  <p class="combination__close">Le Bâtisseur ne se plaint pas. Il compte ce qu’il a, puis il pose une brique.</p>
 </section>
 
 <section id="work" class="work">
@@ -178,7 +178,7 @@
     <div class="reveal section-intro__side"><p>Un Bâtisseur, ici, c’est quelqu’un qui pose une brique par jour même quand personne ne regarde. Quatre principes tiennent cette façon d’écrire.</p></div>
   </div>
   <div class="observations">
-    <div class="observation" tabindex="0"><span class="observation__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"></path></svg></span><span class="observation__slot"><h3>Franc, jamais humiliant.</h3><span class="observation__more">On dit ce qui bloque, sans se moquer. Tu n’as rien à prouver à un PDF.</span></span></div><div class="observation" tabindex="0"><span class="observation__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"></path></svg></span><span class="observation__slot"><h3>Pas de consolation.</h3><span class="observation__more">Une phrase qui rassure et qui n’apprend rien, c’est du temps perdu. On la coupe.</span></span></div><div class="observation" tabindex="0"><span class="observation__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"></path></svg></span><span class="observation__slot"><h3>Du concret, jamais du rêve.</h3><span class="observation__more">Des comptes, des heures, des phrases à écrire. Pas de vision à quinze ans.</span></span></div><div class="observation" tabindex="0"><span class="observation__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"></path></svg></span><span class="observation__slot"><h3>Le compte, pas les intentions.</h3><span class="observation__more">Ce qui se mesure reste. Le reste est une bonne intention, et elle ne paie pas.</span></span></div>
+    <div class="observation" tabindex="0" style="--observation-delay: 0ms;"><span class="observation__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"></path></svg></span><span class="observation__slot"><h3>Franc, jamais humiliant.</h3><span class="observation__more">On dit ce qui bloque, sans se moquer. Tu n’as rien à prouver à un PDF.</span></span></div><div class="observation" tabindex="0" style="--observation-delay: 70ms;"><span class="observation__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"></path></svg></span><span class="observation__slot"><h3>Pas de consolation.</h3><span class="observation__more">Une phrase qui rassure et qui n’apprend rien, c’est du temps perdu. On la coupe.</span></span></div><div class="observation" tabindex="0" style="--observation-delay: 140ms;"><span class="observation__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"></path></svg></span><span class="observation__slot"><h3>Du concret, jamais du rêve.</h3><span class="observation__more">Des comptes, des heures, des phrases à écrire. Pas de vision à quinze ans.</span></span></div><div class="observation" tabindex="0" style="--observation-delay: 210ms;"><span class="observation__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"></path></svg></span><span class="observation__slot"><h3>Le compte, pas les intentions.</h3><span class="observation__more">Ce qui se mesure reste. Le reste est une bonne intention, et elle ne paie pas.</span></span></div>
   </div>
 </section>
 
@@ -268,82 +268,82 @@
       <div class="reveal"><span class="kicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.4"></circle></svg>Les questions</span></div>
       <div class="reveal" style="--reveal-delay:110ms"><h2>Ce qu’on<br><span>demande souvent.</span></h2></div>
     </div>
-    <div><div class="faq-list"><details class="reveal faq-row" open="">
+    <div><div class="faq-list"><details class="faq-row" open="">
       <summary><span class="faq-row__num">01</span><span>À qui s’adressent ces guides ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>À ceux qui travaillent et qui, le 25, se demandent où est passé l’argent. À ceux qui envoient chez eux chaque mois, sans avoir jamais osé dire non. À ceux qui ont des idées et qui les regardent passer. Douala, Abidjan, Dakar, Kinshasa ou l’Europe : tu reconnaîtras les scènes.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">02</span><span>Et si je gagne à peine de quoi vivre ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>C’est justement là que tout commence. Le chapitre 5 du Capital s’appelle Le mythe du petit salaire. Tant que tu attends d’avoir « assez », tu attendras toute ta vie. Le premier geste ne coûte pas un million. Il coûte 5 % de ce que tu gagnes. Cinq mille francs sur cent mille. Prélevés le jour où l’argent tombe, avant tout le reste.</p><p><a class="text-link" href="/livre/capital">Lire Le Capital du Bâtisseur <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">03</span><span>Je suis une femme, ça me parle aussi ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Oui. Les histoires racontées sont celles d’hommes, parce que c’était le public du départ. Mais la tante qui appelle le cinq du mois ne choisit pas ton sexe. Ni le cousin qui te vide. Ni le salaire qui n’arrive jamais à la fin. Prends la méthode, laisse le décor.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">04</span><span>Par lequel je commence ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Épuisé, avec un téléphone qui te mange : prends Le Protocole d’Isolation. Six pages, gratuit, tu peux commencer ce soir. Tu sais quoi faire mais tu ne le fais pas : prends Le Code du Bâtisseur. L’argent et ceux qui te le réclament : prends Le Capital du Bâtisseur.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">05</span><span>C’est de la théorie ou il y a des exercices ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Chaque chapitre finit par une tâche, jamais par un résumé. Dans Le Capital, ça va de la règle des 72 heures à la boule de neige pour les dettes. Dans Le Code, chaque principe finit par son application. Si tu refermes le livre sans rien faire, le livre n’est pas en cause.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">06</span><span>En combien de temps je vois quelque chose ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Trente jours suffisent pour un premier signe. Une dette qui baisse. Un compte qui ne se vide plus le 28. Le reste demande des mois, pas des semaines. Personne ici ne te donnera de date. Ceux qui en donnent vendent un rêve, pas une méthode.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">07</span><span>Comment refuser de l’argent à ma famille sans la perdre ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Tu ne refuses pas l’amour. Tu fermes le robinet. Le chapitre 2 du Capital propose un budget mensuel pour l’aide : 5 % de tes revenus, pas plus. Quand ce budget est à zéro, la phrase ne change jamais : « Mon budget d’aide est fini pour ce mois. » Sans explication. Justifier, c’est déjà négocier. Ceux qui t’aiment comprennent. Les autres comptaient sur ton compte, pas sur toi.</p><p><a class="text-link" href="/livre/capital">Lire Le Capital du Bâtisseur <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">08</span><span>Comment savoir si c’est une urgence ou une habitude ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Un accident, une maladie, un toit qui menace de tomber : urgence. Un frère sans travail depuis deux ans, un oncle qui n’a pas payé son loyer : habitude. Le chapitre 2 met les deux dans la même balance. Tu choisis une fois. Financer l’incompétence des autres, c’est la financer toute ta vie.</p><p><a class="text-link" href="/livre/capital">Lire Le Capital du Bâtisseur <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">09</span><span>Ma famille dit que j’ai changé, que je suis égoïste.</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Tu as changé, oui : tu as arrêté d’être un distributeur. Attends-toi à deux ou trois mois difficiles. Les appels, les reproches, l’histoire de l’oncle racontée dans ton dos. Ça ne se règle pas avec un discours. Ça se règle avec une règle qui ne bouge plus. Un jour, plus personne ne te demande.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">10</span><span>Comment sortir de la dette avec ce que je gagne ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>D’abord, arrête de creuser : plus un franc de crédit pour ce qui se consomme. Ensuite, une seule dette à la fois, la plus petite, pour gagner vite. Le chapitre 3 appelle ça la boule de neige. Il ajoute la partie que personne n’aime entendre : parfois il faut revendre ce qui t’étouffe, même à perte.</p><p><a class="text-link" href="/livre/capital">Lire Le Capital du Bâtisseur <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">11</span><span>Est-ce que je dois vendre ma voiture ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Une seule question, celle du chapitre 4 : est-ce qu’elle te fait gagner de l’argent, ou est-ce qu’elle en sort ? Si elle en sort, ce n’est pas toi qui la possèdes. Elle te possède. Et si tu hésites, la règle des 72 heures est faite pour ça. Trois jours d’attente avant tout achat qui sert à être vu.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">12</span><span>Je gagne mieux qu’avant et je n’ai toujours rien.</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>C’est la loi de Parkinson. Le chapitre 5 la décrit sans ménagement. Quand ton salaire monte, ton train de vie monte avec lui. Tu reviens au même point, un cran plus haut. Ce ne sont pas les grosses dépenses qui tuent. Ce sont les petites qui reviennent tous les jours. Fais le compte sur un an. Tu vas avoir mal.</p><p><a class="text-link" href="/livre/capital">Lire Le Capital du Bâtisseur <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">13</span><span>Comment mettre de côté s’il ne reste jamais rien ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Tu ne mets pas de côté ce qui reste. Tu mets de côté d’abord, le jour où l’argent tombe. Pas le lendemain. Pas le 15. Le chapitre 5 insiste sur un détail que tout le monde rate : la date. Et l’argent va sur un compte sans carte. Un compte qu’on ne peut pas vider un soir de faiblesse. C’est celui-là qui grandit.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">14</span><span>Comment trouver une idée pour gagner plus ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Arrête de chercher l’idée. Regarde ce que les gens autour de toi détestent faire, et paieraient pour ne plus le faire. Le chapitre 6 montre ensuite comment additionner deux compétences banales. Un graphiste moyen, il y en a un million. Un graphiste qui sait vendre, il y en a dix.</p><p><a class="text-link" href="/livre/capital">Lire Le Capital du Bâtisseur <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">15</span><span>Combien d’heures il faut, quand je travaille déjà toute la journée ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Deux heures. Le chapitre 6 part d’un calcul simple. Entre le sommeil, le travail et les transports, il te reste souvent vingt à quarante heures par semaine. Le problème n’est pas d’en trouver d’autres. C’est de savoir où sont passées celles-là. Deux heures le soir, téléphone en mode avion, porte fermée.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">16</span><span>Mon diplôme ne me donne pas de travail.</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Le chapitre 7 est écrit pour ce moment-là. Il pose une question qui fait mal. Combien de temps faudrait-il à ton patron pour apprendre ton travail à quelqu’un trouvé dans la rue ? Si la réponse est trois mois, tu n’es pas payé pour ta valeur. Tu es payé pour ta disponibilité. Ce n’est pas une condamnation, c’est une information. Et elle se travaille.</p><p><a class="text-link" href="/livre/capital">Lire Le Capital du Bâtisseur <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">17</span><span>Mes amis se moquent quand je parle de mes projets.</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Alors ils n’en sauront plus rien. Le chapitre 8 range les gens en trois catégories. Ceux qui te poussent. Ceux qui ne changent rien. Ceux qui te tirent en arrière en souriant. Aux derniers, on n’explique pas. On s’éloigne doucement. Le livre appelle ça la démission silencieuse.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">18</span><span>Pourquoi il faudrait cacher ce que je construis ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Parce que le dire te soulage avant de le faire. Ton cerveau encaisse la récompense, et le travail devient moins urgent. Et parce qu’une personne au courant peut te décourager pendant que tu es encore fragile. Travaille dans le noir. Laisse les résultats allumer la lumière.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">19</span><span>Comment arrêter de scroller ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>En traitant ton attention comme de l’argent. Le Protocole d’Isolation consacre une étape entière au téléphone. Les notifications. Les applications qui volent les heures. Tout ce qui entre sans que tu l’aies choisi. Ce n’est pas une question de volonté. C’est une question de portes fermées.</p><p><a class="text-link" href="/livre/protocole">Lire Le Protocole d’Isolation <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">20</span><span>Je suis épuisé, je n’ai envie de rien. Lequel je prends ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Le Protocole d’Isolation. Il est gratuit. Il commence par la scène que tu vis. Tu rentres, tu t’assois, tu ouvres ton téléphone, et la soirée a disparu. Avant de parler d’argent, il parle des gens et des écrans qui vident. Souvent, l’épuisement n’est pas un manque de sommeil. C’est le prix de ce qu’on laisse entrer.</p><p><a class="text-link" href="/livre/protocole">Lire Le Protocole d’Isolation <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">21</span><span>J’ai déjà essayé plusieurs fois et j’ai abandonné.</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Alors prends Le Code du Bâtisseur. Son premier principe : la responsabilité. Personne ne viendra te sauver, et c’est une bonne nouvelle. Ça veut dire que tu arrêtes d’attendre. Le deuxième principe est encore plus utile quand on a échoué : l’action imparfaite. Mal faite. Petite. Mais faite ce soir.</p><p><a class="text-link" href="/livre/code">Lire Le Code du Bâtisseur <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">22</span><span>Quel format, quelle langue, combien de pages ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Des PDF en français, écrits court. Le Capital du Bâtisseur : 49 pages, une heure et demie de lecture. Le Code : 24 pages. Le Protocole : 6 pages. Tu les ouvres sur ton téléphone, dans un taxi, sans rien installer.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">23</span><span>Le Protocole est vraiment gratuit ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Oui. Pas de carte, pas d’inscription, pas de piège. Six pages, trois étapes. Si ça te sert, tu sauras où trouver le reste. C’est le seul endroit du site où tu n’as rien à sortir.</p><p><a class="text-link" href="/livre/protocole">Lire Le Protocole d’Isolation <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">24</span><span>Comment j’achète, et comment je reçois ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Tu choisis le guide, tu paies dans ta devise, et le PDF arrive par e-mail quelques minutes plus tard. Pas de compte à créer, pas de mot de passe à retenir. Si le paiement n’est pas encore ouvert pour ton pays, le canal WhatsApp l’annonce en premier.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">25</span><span>Il y a quoi sur le canal WhatsApp ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Le quartier général. Des notes vocales, des réflexions brutes, des choses qu’on n’écrit pas sur Facebook. Un texte court, une action, à heure fixe. C’est gratuit et tu pars quand tu veux.</p></div>
-    </details><details class="reveal faq-row">
+    </details><details class="faq-row">
       <summary><span class="faq-row__num">26</span><span>C’est un conseil financier ? Vous remplacez un psy ?</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>Non, et les livres le disent dès les premières pages. Rien ici ne promet de revenus. Rien ne remplace un professionnel. Si tes dettes sont juridiques, si tu ne dors plus, si tu es en danger, va voir quelqu’un dont c’est le métier. Un guide donne une méthode, pas un diagnostic.</p></div>
     </details></div></div>

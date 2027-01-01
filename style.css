@@ -2485,3 +2485,27 @@ body { margin: 0; }
   content: ""; flex: 0 0 auto; align-self: stretch; width: 4px; border-radius: 2px;
   background: color-mix(in oklab, var(--ink) 22%, transparent);
 }
+
+/* ---------- #pourquoi : la montée de 90 px du modèle ---------------------- */
+/* Chez le modèle, les quatre observations n'utilisent pas `.reveal` : son JS
+   les pose à 90 px sous leur place, puis les remonte. Mesuré sur place :
+   opacity 0 · transform: translate(0px, 90px). On reproduit la valeur. */
+.kheops-site .observation {
+  opacity: 0;
+  transform: translateY(90px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--observation-delay, 0ms),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--observation-delay, 0ms);
+}
+.kheops-site .observation.is-visible {
+  opacity: 1;
+  transform: none;
+}
+/* la même chose pour qui demande moins de mouvement : rien ne bouge, tout est là */
+@media (prefers-reduced-motion: reduce) {
+  .kheops-site .observation {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

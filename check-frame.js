@@ -13,8 +13,8 @@ const base = 'http://localhost:3000';
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
   let fails = 0;
   const box = (page) => page.evaluate(() => {
-    const entete = document.querySelector('.entete');
-    const pied = document.querySelector('.pied');
+    const entete = document.querySelector('.site-header');
+    const pied = document.querySelector('.closing');
     const r = (e) => {
       const b = e.getBoundingClientRect();
       return [Math.round(b.top + scrollY), Math.round(b.left + scrollX), Math.round(b.width), Math.round(b.height)];
@@ -22,9 +22,9 @@ const base = 'http://localhost:3000';
     return {
       entete: r(entete),
       piedLargeur: Math.round(pied.getBoundingClientRect().width),
-      marque: Math.round(document.querySelector('.entete .marque').getBoundingClientRect().height),
-      nav: document.querySelectorAll('.entete .nav a').length,
-      liensPied: document.querySelectorAll('.pied a').length,
+      marque: Math.round(document.querySelector('.site-header .wordmark').getBoundingClientRect().height),
+      nav: document.querySelectorAll('.site-header nav a').length,
+      liensPied: document.querySelectorAll('.closing a').length,
     };
   });
 

@@ -49,7 +49,7 @@ const base = 'http://localhost:3000';
     await page.waitForTimeout(150);
     const before = await page.evaluate(() => Math.round(scrollY));
     if (before < 100) { console.log('clic marque depuis ' + route, 'page trop courte pour défiler, contrôle sauté'); continue; }
-    await page.click('.entete .marque');
+    await page.click('.site-header .wordmark');
     await page.waitForTimeout(900);
     check('clic sur la marque depuis ' + route + ' (défilé à ' + before + ')', await page.evaluate(() => Math.round(scrollY)));
   }

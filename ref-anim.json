@@ -1,0 +1,737 @@
+{
+ "url": "https://application-microsite-template-v1.21st.app/",
+ "sections": {
+  "hero": {
+   "auRepos": {
+    ".hero": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "hero section-shell"
+     }
+    ],
+    ".intro-statement > *": [
+     {
+      "op": 1,
+      "tr": "Y=0)",
+      "tl": "none",
+      "fl": "none",
+      "an": "am-intro-token 0s 0.62s",
+      "cls": ""
+     },
+     {
+      "op": 1,
+      "tr": "Y=0)",
+      "tl": "none",
+      "fl": "none",
+      "an": "am-intro-token 0.046s 0.62s",
+      "cls": ""
+     },
+     {
+      "op": 1,
+      "tr": "Y=0)",
+      "tl": "none",
+      "fl": "none",
+      "an": "am-intro-token 0.092s 0.62s",
+      "cls": "intro-chip intro-chip--circle"
+     }
+    ],
+    ".eyebrow": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "none",
+      "an": "am-rise-in 0.85s 0.7s",
+      "cls": "eyebrow"
+     }
+    ],
+    ".hero__facts span": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "none",
+      "an": "am-rise-in 1s 0.7s",
+      "cls": ""
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "none",
+      "an": "am-rise-in 1.12s 0.7s",
+      "cls": ""
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "none",
+      "an": "am-rise-in 1.24s 0.7s",
+      "cls": ""
+     }
+    ]
+   },
+   "apresDefilement": {
+    ".hero": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "hero section-shell"
+     }
+    ],
+    "h1": null,
+    ".intro-statement > *": [
+     {
+      "op": 1,
+      "tr": "Y=0)",
+      "tl": "none",
+      "fl": "none",
+      "an": "am-intro-token 0s 0.62s",
+      "cls": ""
+     },
+     {
+      "op": 1,
+      "tr": "Y=0)",
+      "tl": "none",
+      "fl": "none",
+      "an": "am-intro-token 0.046s 0.62s",
+      "cls": ""
+     },
+     {
+      "op": 1,
+      "tr": "Y=0)",
+      "tl": "none",
+      "fl": "none",
+      "an": "am-intro-token 0.092s 0.62s",
+      "cls": "intro-chip intro-chip--circle"
+     }
+    ],
+    ".eyebrow": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "none",
+      "an": "am-rise-in 0.85s 0.7s",
+      "cls": "eyebrow"
+     }
+    ],
+    ".hero__facts span": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "none",
+      "an": "am-rise-in 1s 0.7s",
+      "cls": ""
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "none",
+      "an": "am-rise-in 1.12s 0.7s",
+      "cls": ""
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "none",
+      "an": "am-rise-in 1.24s 0.7s",
+      "cls": ""
+     }
+    ]
+   }
+  },
+  "roles": {
+   "auRepos": {
+    "#roles": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "combination section-shell"
+     }
+    ],
+    "#roles h2": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": ""
+     }
+    ],
+    "#roles .reveal": [
+     {
+      "op": 0,
+      "tr": "Y=26)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "reveal  "
+     },
+     {
+      "op": 0,
+      "tr": "Y=26)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "reveal  "
+     },
+     {
+      "op": 0,
+      "tr": "Y=26)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "reveal  role-slot"
+     }
+    ],
+    ".role": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "role role--active"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "role"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "role"
+     }
+    ]
+   },
+   "apresDefilement": {
+    "#roles": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "combination section-shell"
+     }
+    ],
+    "#roles h2": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": ""
+     }
+    ],
+    "#roles .reveal": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "reveal is-visible "
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "reveal is-visible "
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "reveal is-visible role-slot"
+     }
+    ],
+    ".role": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "role role--active"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "role"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "role"
+     }
+    ]
+   }
+  },
+  "work": {
+   "auRepos": {
+    "#work": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "work"
+     }
+    ],
+    "#work h2": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": ""
+     }
+    ],
+    ".work-slide": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "work-slide work-slide--left"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "work-slide work-slide--right"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "work-slide work-slide--left"
+     }
+    ]
+   },
+   "apresDefilement": {
+    "#work": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "work"
+     }
+    ],
+    "#work h2": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": ""
+     }
+    ],
+    ".work-slide": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "work-slide work-slide--left"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "work-slide work-slide--right"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "work-slide work-slide--left"
+     }
+    ],
+    ".work-slide .reveal": null
+   }
+  },
+  "methode": {
+   "auRepos": {
+    ".step": [
+     {
+      "op": 0,
+      "tr": "Y=26)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "reveal  step"
+     },
+     {
+      "op": 0,
+      "tr": "Y=26)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "reveal  step"
+     },
+     {
+      "op": 0,
+      "tr": "Y=26)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "reveal  step"
+     }
+    ]
+   },
+   "apresDefilement": {}
+  },
+  "pourquoi": {
+   "auRepos": {
+    ".observation": [
+     {
+      "op": 0,
+      "tr": "Y=90)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "observation"
+     },
+     {
+      "op": 0,
+      "tr": "Y=90)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "observation"
+     },
+     {
+      "op": 0,
+      "tr": "Y=90)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "observation"
+     }
+    ]
+   },
+   "apresDefilement": {}
+  },
+  "outils": {
+   "auRepos": {
+    ".tool-chip": [
+     {
+      "op": 1,
+      "tr": "matrix(1, 0, 0, 1, -46.6, -45.48)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "tool-chip"
+     },
+     {
+      "op": 1,
+      "tr": "matrix(1, 0, 0, 1, -45, -44.2)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "tool-chip"
+     },
+     {
+      "op": 1,
+      "tr": "matrix(1, 0, 0, 1, -43.4, -42.92)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "tool-chip"
+     }
+    ],
+    ".tool-chip__inner": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px -3.36024px",
+      "fl": "none",
+      "an": "am-chip-float 0s 5s",
+      "cls": "tool-chip__inner"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px -7.5029px",
+      "fl": "none",
+      "an": "am-chip-float 0.4s 5.9s",
+      "cls": "tool-chip__inner"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px -7.8484px",
+      "fl": "none",
+      "an": "am-chip-float 0.8s 6.8s",
+      "cls": "tool-chip__inner"
+     }
+    ]
+   },
+   "apresDefilement": {}
+  },
+  "parcours": {
+   "auRepos": {
+    ".chrono": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "chrono"
+     }
+    ],
+    ".chrono-stop": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "chrono-stop chrono-stop--up"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "chrono-stop chrono-stop--down"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "chrono-stop chrono-stop--up"
+     }
+    ],
+    ".chrono-stop__dot": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "chrono-stop__dot"
+     },
+     {
+      "op": 1,
+      "tr": "matrix(0, 0, 0, 0, 0, 0)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "chrono-stop__dot"
+     },
+     {
+      "op": 1,
+      "tr": "matrix(0, 0, 0, 0, 0, 0)",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "chrono-stop__dot"
+     }
+    ]
+   },
+   "apresDefilement": {}
+  },
+  "regles": {
+   "auRepos": {},
+   "apresDefilement": {}
+  },
+  "questions": {
+   "auRepos": {},
+   "apresDefilement": {}
+  },
+  "ecrire": {
+   "auRepos": {},
+   "apresDefilement": {}
+  },
+  "pied": {
+   "auRepos": {
+    "footer": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "closing"
+     }
+    ],
+    "footer h2": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "blur-letters is-visible"
+     }
+    ],
+    ".blur-letters__char": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "blur(0px)",
+      "an": "am-letter-focus 0s 0.85s",
+      "cls": "blur-letters__char"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "blur(0px)",
+      "an": "am-letter-focus 0.07s 0.85s",
+      "cls": "blur-letters__char"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "blur(0px)",
+      "an": "am-letter-focus 0.14s 0.85s",
+      "cls": "blur-letters__char"
+     }
+    ],
+    ".closing__actions": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "none",
+      "an": "am-rise-in 1.5s 0.7s",
+      "cls": "closing__actions"
+     }
+    ]
+   },
+   "apresDefilement": {
+    "footer": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "closing"
+     }
+    ],
+    "footer h2": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "none",
+      "fl": "none",
+      "an": "none 0s 0s",
+      "cls": "blur-letters is-visible"
+     }
+    ],
+    ".blur-letters__char": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "blur(0px)",
+      "an": "am-letter-focus 0s 0.85s",
+      "cls": "blur-letters__char"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "blur(0px)",
+      "an": "am-letter-focus 0.07s 0.85s",
+      "cls": "blur-letters__char"
+     },
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "blur(0px)",
+      "an": "am-letter-focus 0.14s 0.85s",
+      "cls": "blur-letters__char"
+     }
+    ],
+    ".closing__actions": [
+     {
+      "op": 1,
+      "tr": "none",
+      "tl": "0px",
+      "fl": "none",
+      "an": "am-rise-in 1.5s 0.7s",
+      "cls": "closing__actions"
+     }
+    ]
+   }
+  }
+ },
+ "mecanisme": {
+  "reveal": 30,
+  "visible": 10,
+  "sections": [
+   "top",
+   "roles",
+   "work",
+   "method",
+   "why",
+   "tools",
+   "background",
+   "personal"
+  ],
+  "observateur": "function",
+  "motionReduit": false
+ }
+}

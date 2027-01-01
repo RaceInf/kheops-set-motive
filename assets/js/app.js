@@ -197,7 +197,7 @@ function phraseIntro(mots, jetons) {
 function faqBloc() {
   return `<div class="faq-list">${faq
     .map(
-      (f, i) => `<details class="reveal faq-row"${i === 0 ? ' open' : ''}>
+      (f, i) => `<details class="faq-row"${i === 0 ? ' open' : ''}>
       <summary><span class="faq-row__num">${String(i + 1).padStart(2, '0')}</span><span>${echappe(f.q)}</span><span class="faq-row__plus" aria-hidden="true">+</span></summary>
       <div class="rep"><p>${echappe(f.a)}</p>${f.cta ? `<p><a class="text-link" href="${bookUrl(f.cta)}">Lire ${echappe(guide(f.cta).title)} ${IC2.fleche}</a></p>` : ''}</div>
     </details>`
@@ -274,7 +274,7 @@ function accueil() {
       )
       .join('')}
   </div>
-  <p class="combination__close reveal">Le Bâtisseur ne se plaint pas. Il compte ce qu’il a, puis il pose une brique.</p>
+  <p class="combination__close">Le Bâtisseur ne se plaint pas. Il compte ce qu’il a, puis il pose une brique.</p>
 </section>`;
 
   /* 3 — les trois guides */
@@ -1380,14 +1380,17 @@ function animer() {
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* les révélations au défilement */
-  document.querySelectorAll('.reveal, .blur-letters, .intro-statement').forEach((el) => el.classList.remove('is-visible'));
+  const anime = '.reveal, .blur-letters, .intro-statement, .observation';
+  document.querySelectorAll(anime).forEach((el) => el.classList.remove('is-visible'));
   if (calme) {
-    document.querySelectorAll('.reveal, .blur-letters, .intro-statement').forEach((el) => el.classList.add('is-visible'));
+    document.querySelectorAll(anime).forEach((el) => el.classList.add('is-visible'));
   } else {
     const io = new IntersectionObserver((entrees) => {
       entrees.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); } });
     }, { rootMargin: '-6% 0px -10% 0px', threshold: 0.05 });
-    document.querySelectorAll('.reveal, .blur-letters').forEach((el) => io.observe(el));
+    document.querySelectorAll('.reveal, .blur-letters, .observation').forEach((el) => io.observe(el));
+    /* les quatre observations montent l'une après l'autre, 70 ms d'écart */
+    document.querySelectorAll('.observation').forEach((el, i) => el.style.setProperty('--observation-delay', (i * 70) + 'ms'));
     /* la phrase du héros part tout de suite : c'est la première chose vue */
     document.querySelectorAll('.hero .intro-statement').forEach((el) => requestAnimationFrame(() => el.classList.add('is-visible')));
   }

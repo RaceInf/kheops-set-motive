@@ -1,0 +1,104 @@
+[
+ {
+  "section": "top",
+  "elements": 1,
+  "exemples": [
+   {
+    "section": "top",
+    "haut": 0,
+    "cls": "hero__inner",
+    "style": "translate: none; rotate: none; scale: none; transform: translate(0px, 0px); opacity: 1;"
+   }
+  ]
+ },
+ {
+  "section": "work",
+  "elements": 2,
+  "exemples": [
+   {
+    "section": "work",
+    "haut": 1988,
+    "cls": "work-slide__figure",
+    "style": "translate: none; rotate: none; scale: none; transform: translate(0px, 108px);"
+   },
+   {
+    "section": "work",
+    "haut": 1988,
+    "cls": "work-slide__card",
+    "style": "translate: none; rotate: none; scale: none; transform: translate(0px, 108px);"
+   }
+  ]
+ },
+ {
+  "section": "why",
+  "elements": 1,
+  "exemples": [
+   {
+    "section": "why",
+    "haut": 6816,
+    "cls": "observation",
+    "style": "translate: none; rotate: none; scale: none; opacity: 0; transform: translate(0px, 90px);"
+   }
+  ]
+ },
+ {
+  "section": "tools",
+  "elements": 2,
+  "exemples": [
+   {
+    "section": "tools",
+    "haut": 7555,
+    "cls": "toolfield__headline",
+    "style": "translate: none; rotate: none; scale: none; filter: blur(28px); transform: scale(0.7, 0.7); opacity: 0;"
+   },
+   {
+    "section": "tools",
+    "haut": 7555,
+    "cls": "tool-chip",
+    "style": "--chip-z: 8; translate: none; rotate: none; scale: none; transform: translate(-50%, -50%) translate(-5.6px, -4.48px); op"
+   }
+  ]
+ },
+ {
+  "section": "background",
+  "elements": 7,
+  "exemples": [
+   {
+    "section": "background",
+    "haut": 9445,
+    "cls": "chrono__track",
+    "style": "translate: none; rotate: none; scale: none; transform: translate(0px, 0px);"
+   },
+   {
+    "section": "background",
+    "haut": 9445,
+    "cls": "chrono__line",
+    "style": "opacity: 0;"
+   },
+   {
+    "section": "background",
+    "haut": 9445,
+    "cls": "chrono-stop__dot",
+    "style": "translate: none; rotate: none; scale: none; transform: scale(0, 0);"
+   },
+   {
+    "section": "background",
+    "haut": 9445,
+    "cls": "chrono-stop__years",
+    "style": "translate: none; rotate: none; scale: none; transform: translate(0px, -20px); opacity: 0;"
+   },
+   {
+    "section": "background",
+    "haut": 9445,
+    "cls": "H3",
+    "style": "translate: none; rotate: none; scale: none; transform: translate(0px, -20px); opacity: 0;"
+   },
+   {
+    "section": "background",
+    "haut": 9445,
+    "cls": "chrono-stop__org",
+    "style": "translate: none; rotate: none; scale: none; transform: translate(0px, -20px); opacity: 0;"
+   }
+  ]
+ }
+]
