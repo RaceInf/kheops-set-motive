@@ -24,7 +24,7 @@ module.exports = async function pay(req, res) {
 
   const q = req.query || {};
   const id = String(q.p || q.product || q.id || '').trim();
-  if (!cfg.has(id)) return redirect(res, '/index.html?page=boutique');
+  if (!cfg.has(id)) return redirect(res, '/');
 
   const p = cfg.products[id];
 

@@ -124,7 +124,7 @@ async function main() {
     ok(!loc.includes(KEY), 'la clé n\'apparaît pas dans l\'URL');
 
     r = await raw(base + '/api/pay?p=nimporte');
-    ok(r.status === 302 && /page=boutique/.test(r.headers.get('location') || ''), 'produit inconnu → boutique');
+    ok(r.status === 302 && /^\/$|\/$/.test(new URL(r.headers.get('location') || '/', 'http://x').pathname), 'produit inconnu → accueil');
 
     r = await fetch(base + '/api/pay?p=capital', { method: 'POST', redirect: 'manual' });
     ok(r.status === 405, 'POST sur /api/pay refusé (405)', 'statut ' + r.status);

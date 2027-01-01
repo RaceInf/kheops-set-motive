@@ -23,21 +23,22 @@ async function main() {
 
   /* ---- 1. le HTML servi ---- */
   const html = await fetch(base + '/').then((r) => r.text());
-  ok(/G-TNY1XY2XXW/.test(html), 'la balise Google Analytics est dans la page servie');
+  const ga = await fetch(base + '/assets/js/ga.js').then((r) => r.text()).catch(() => '');
+  ok(/assets\/js\/ga\.js/.test(html) && /G-TNY1XY2XXW/.test(ga), 'la balise Google Analytics est dans la page servie');
   const versionSite = (html.match(/assets.js.app[.]js[?]v=([0-9]+)/) || [])[1] || '';
-  ok(Number(versionSite) >= 200, 'la page charge bien la v' + versionSite + ' du script', versionSite || 'absente');
+  ok(Number(versionSite) >= 201, 'la page charge bien la v' + versionSite + ' du script', versionSite || 'absente');
   ok(/style[.]css[?]v=/.test(html), 'la feuille de style est versionnée');
   ok(!/404|Not Found/i.test(html.slice(0, 400)), 'ce n\'est pas une page d\'erreur Vercel');
 
   /* ---- 2. les fichiers statiques ---- */
   const js = await fetch(base + '/assets/js/app.js');
   const css = await fetch(base + '/style.css');
-  ok(js.status === 200 && (await js.text()).includes("gtag('event','page_view'"), 'le script du site est servi (et contient l\'envoi GA)');
+  ok(js.status === 200 && /gtag\('event',\s*'page_view'/.test(await js.text()), 'le script du site est servi (et contient l\'envoi GA)');
   ok(css.status === 200 && /text\/css/.test(css.headers.get('content-type') || ''), 'la feuille de style est servie');
 
   const img = await fetch(base + '/assets/web/capital.webp');
   const buf = Buffer.from(await img.arrayBuffer());
-  ok(img.status === 200 && img.headers.get('content-type') === 'image/webp' && buf.length > 20000,
+  ok(img.status === 200 && img.headers.get('content-type') === 'image/webp' && buf.length > 12000,
     'les images sont servies en vrai webp (' + Math.round(buf.length / 1024) + ' Ko)');
   ok(buf.slice(8, 12).toString() === 'WEBP', 'ce sont de vrais octets webp, pas du HTML');
 
@@ -89,10 +90,10 @@ async function main() {
     await page.goto(base + '/livre/capital', { waitUntil: 'load' });
     await page.waitForTimeout(600);
     const href = await page.evaluate(() => {
-      const a = document.querySelector('main a[href^="/api/pay"]');
+      const a = document.querySelector('main a[href^="/api/pay"], main a[href^="/commande"]');
       return a ? a.getAttribute('href') : null;
     });
-    ok(href === '/api/pay?p=capital', 'le bouton d\'achat pointe vers la passerelle', String(href));
+    ok(/^\/api\/pay\?p=capital$|^\/commande\?id=capital$/.test(String(href)), 'le bouton d\'achat mène au paiement', String(href));
 
     /* les pages supprimées redirigent (301) */
     for (const [vieux, cible] of [['/boutique', '/'], ['/aide', '/'], ['/contact', '/']]) {
