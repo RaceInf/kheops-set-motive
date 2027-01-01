@@ -72,3 +72,25 @@ dans `assets/js/vendor/` (116 Ko, aucun CDN, aucune requête vers un tiers).
    héros se colle et que `#roles` passe dessus.
 2. GSAP ensuite, pour le fondu et l'échelle.
 3. Puis les autres sections, une par une, avec la même méthode de mesure.
+
+---
+
+## 6. Résultat, mesuré en production
+
+| Défilement | Modèle : opacité / héros collé / `#roles` | Nous : opacité / héros collé / `#roles` |
+| --- | --- | --- |
+| 0 px | 1 · 0 · 900 | **1 · 0 · 900** |
+| 300 px | 0,8 · 0 · 600 | **0,8 · 0 · 600** |
+| 600 px | 0,6 · 0 · 300 | **0,6 · 0 · 300** |
+| 900 px | 0,41 · 0 · 0 | **0,40 · 0 · 0** |
+
+Le héros se détache à la même hauteur (68 px) une fois `#roles` passé.
+
+Effet de bord corrigé au passage : les pages se rouvraient **au milieu** après un
+rechargement (la restauration de défilement du navigateur gagnait la course). Un
+fichier de douze lignes, `assets/js/scroll-top.js`, chargé dans la tête et non
+différé, règle la question — le script en ligne était refusé par la politique de
+sécurité (`script-src 'self'`), ce qui est une bonne nouvelle en soi.
+
+Portes : `bash verify.sh` → Livrable OK · `node check-live.js` → 30 contrôles,
+0 échec. Commit `b3197c7`.
