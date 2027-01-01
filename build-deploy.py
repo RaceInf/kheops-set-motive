@@ -15,7 +15,7 @@ import json
 import pathlib
 import shutil
 
-root = pathlib.Path('/home/user/kheops')
+root = pathlib.Path(__file__).resolve().parent
 dist = root / 'dist'
 if dist.exists():
     shutil.rmtree(dist)
@@ -29,6 +29,10 @@ for name in ('robots.txt', 'sitemap.xml'):
     shutil.copy(root / name, dist / name)
 (dist / 'data').mkdir()
 shutil.copy(root / 'data' / 'config.json', dist / 'data' / 'config.json')
+# les pages pré-rendues : ce que servent /, /livre/:id, /commande et /legal
+(dist / 'prerendu').mkdir()
+for f in (root / 'prerendu').glob('*.html'):
+    shutil.copy(f, dist / 'prerendu' / f.name)
 (dist / 'assets' / 'js').mkdir(parents=True)
 for name in ('app.js', 'covers.js', 'ga.js'):
     shutil.copy(root / 'assets' / 'js' / name, dist / 'assets' / 'js' / name)
@@ -47,9 +51,8 @@ for src, dst in (('_chariow.js', 'api/_chariow.js'),
     shutil.copy(root / 'api' / src, dist / dst)
 
 # --- images embarquées ----------------------------------------------------
-referenced = """capital-hi.webp code-hi.webp protocole-hi.webp mascot-hi.webp
-logo-mark-noir.webp logo-mark-blanc.webp facebook.webp instagram.webp
-youtube.webp og-kheops.jpg apple-touch-icon.png favicon.ico""".split()
+referenced = """capital.webp code.webp protocole.webp og-kheops.jpg
+apple-touch-icon.png favicon.ico favicon-192.png icon-maskable-512.png""".split()
 
 types = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon',
          '.woff2': 'font/woff2'}

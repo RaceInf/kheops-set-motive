@@ -8,9 +8,8 @@
    le relais dans le navigateur (mêmes interactions qu'avant).
 
    Sortie : prerendu/<page>.html
-     accueil.html · boutique.html · livre-capital.html · livre-code.html
-     livre-protocole.html · aide.html · communaute.html · apropos.html
-     contact.html · legal.html
+     accueil.html · livre-capital.html · livre-code.html ·
+     livre-protocole.html · commande.html · legal.html
 
    Usage : node build-prerendu.js
 */
@@ -26,14 +25,10 @@ const SORTIE = path.join(root, 'prerendu');
 
 const PAGES = [
   ['accueil', '/'],
-  ['boutique', '/boutique'],
   ['livre-capital', '/livre/capital'],
   ['livre-code', '/livre/code'],
   ['livre-protocole', '/livre/protocole'],
-  ['aide', '/aide'],
-  ['communaute', '/communaute'],
-  ['apropos', '/apropos'],
-  ['contact', '/contact'],
+  ['commande', '/commande?id=capital'],
   ['legal', '/legal'],
 ];
 

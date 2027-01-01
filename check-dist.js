@@ -39,7 +39,13 @@ function main() {
     '/api/hit': require('./dist/api/hit'),
     '/api/admin': require('./dist/api/admin'),
   };
-  const aliases = { '/admin': '/admin.html' };
+  /* les réécritures de vercel.json, rejouées à l'identique */
+  const aliases = { '/admin': '/admin.html', '/': '/prerendu/accueil.html',
+    '/commande': '/prerendu/commande.html', '/legal': '/prerendu/legal.html' };
+  const fiche = (p) => {
+    const m = /^\/livre\/([a-z0-9-]+)$/.exec(p);
+    return m ? '/prerendu/livre-' + m[1] + '.html' : null;
+  };
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -65,7 +71,7 @@ function main() {
       });
       return;
     }
-    const demande = aliases[url.pathname] || url.pathname;
+    const demande = aliases[url.pathname] || fiche(url.pathname) || url.pathname;
     const file = path.join(dist, demande === '/' ? 'index.html' : demande);
     if (!file.startsWith(dist) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.writeHead(404); return res.end('Not found');
@@ -88,9 +94,9 @@ function main() {
       ok(binaries.length === 0, 'aucun fichier binaire (le connecteur ne sait téléverser que du texte)', binaries.join(', '));
 
       /* ---- 2. les images sortent en vrai binaire ---- */
-      const img = await fetch(base + '/assets/web/capital-hi.webp');
+      const img = await fetch(base + '/assets/web/capital.webp');
       const buf = Buffer.from(await img.arrayBuffer());
-      const src = fs.readFileSync(path.join(root, 'assets/web/capital-hi.webp'));
+      const src = fs.readFileSync(path.join(root, 'assets/web/capital.webp'));
       ok(img.status === 200, 'une image se sert (200)', 'statut ' + img.status);
       ok(img.headers.get('content-type') === 'image/webp', 'type image/webp annoncé');
       ok(/immutable/.test(img.headers.get('cache-control') || ''), 'cache immuable sur les images');
@@ -100,8 +106,7 @@ function main() {
       ok(await fetch(base + '/assets/web/../../index.html').then((r) => r.status === 404 || r.headers.get('content-type') !== 'image/webp'), 'pas de traversée de dossier');
 
       /* les douze images du site, une par une */
-      const refs = ['capital-hi.webp', 'code-hi.webp', 'protocole-hi.webp', 'mascot-hi.webp', 'logo-mark-noir.webp',
-        'logo-mark-blanc.webp', 'facebook.webp', 'instagram.webp', 'youtube.webp', 'og-kheops.jpg',
+      const refs = ['capital.webp', 'code.webp', 'protocole.webp', 'og-kheops.jpg',
         'apple-touch-icon.png', 'favicon.ico'];
       const bad = [];
       for (const name of refs) {
@@ -109,7 +114,7 @@ function main() {
         const type = r.headers.get('content-type') || '';
         if (r.status !== 200 || !/^image\//.test(type)) bad.push(name + ' (' + r.status + ' ' + type + ')');
       }
-      ok(bad.length === 0, 'les douze images répondent en image/*', bad.join(', '));
+      ok(bad.length === 0, 'les six images du site répondent en image/*', bad.join(', '));
 
       /* ---- 3. la passerelle de paiement répond comme en local ---- */
       const pay = await fetch(base + '/api/pay?p=capital', { redirect: 'manual' });
@@ -144,7 +149,7 @@ function main() {
         const broken = imgs.filter((i) => i.done && i.w === 0);
         const shown = imgs.filter((i) => i.w > 0).length;
         ok(broken.length === 0, 'aucune image cassée', broken.map((i) => i.src.slice(-40)).join(' '));
-        ok(shown >= 6, 'les images se chargent vraiment (' + shown + ' sur ' + imgs.length + ')', 'seulement ' + shown);
+        ok(shown >= 3, 'les images se chargent vraiment (' + shown + ' sur ' + imgs.length + ')', 'seulement ' + shown);
         const mainLen = await page.evaluate(() => document.querySelector('main')?.textContent.trim().length || 0);
         ok(mainLen > 500, 'la page d\'accueil est rendue', mainLen + ' caractères');
         ok(!document_has_404(failed), 'aucune ressource en erreur', failed.slice(0, 3).join(' | '));
@@ -153,13 +158,19 @@ function main() {
         const pv = layer.filter((e) => e[0] === 'event' && e[1] === 'page_view');
         ok(pv.length === 1 && pv[0][2].page_path === '/', 'Google Analytics envoie la vue d\'accueil depuis dist/', JSON.stringify(pv[0] && pv[0][2]));
 
-        /* une autre page, pour vérifier le routage ?page= */
-        await page.goto(base + '/index.html?page=boutique', { waitUntil: 'load' });
-        await page.waitForTimeout(700);
-        const cards = await page.locator('.lb-col').count();
-        ok(cards === 3, 'la boutique affiche les trois guides', String(cards));
+        /* la page unique : trois guides, et une seule vue */
+        const cards = await page.locator('main .guide').count();
+        ok(cards === 3, 'la page unique présente les trois guides', String(cards));
         const pv2 = await page.evaluate(() => (window.dataLayer || []).filter((x) => x[0] === 'event' && x[1] === 'page_view').map((x) => x[2].page_path));
-        ok(pv2.length === 1 && pv2[0] === '/boutique', 'GA suit la page boutique', JSON.stringify(pv2));
+        ok(pv2.length === 1 && pv2[0] === '/', 'GA ne compte qu’une vue par page', JSON.stringify(pv2));
+
+        /* une fiche et le tunnel, toujours depuis dist/ */
+        await page.goto(base + '/livre/code', { waitUntil: 'load' });
+        await page.waitForTimeout(600);
+        ok(/Le Code du Bâtisseur/.test(await page.locator('main h1').innerText()), 'la fiche se sert sur /livre/code');
+        await page.goto(base + '/commande?id=code', { waitUntil: 'load' });
+        await page.waitForSelector('#checkout-form', { timeout: 10000 });
+        ok(await page.locator('#checkout-form .co-field').count() === 4, 'le tunnel de commande fonctionne depuis dist/');
 
         /* ---- 5. le tableau de bord et la configuration, depuis dist/ ---- */
         const conf = await fetch(base + '/api/config');

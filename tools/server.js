@@ -110,9 +110,7 @@ function entetesDeSecurite(res, pathname) {
    /boutique, /livre/capital, /aide… sont servies par la page pré-rendue
    correspondante (dossier prerendu/), sinon par la coquille index.html. */
 const PAGES_PROPRES = {
-  '/': 'accueil', '/boutique': 'boutique', '/communaute': 'communaute',
-  '/apropos': 'apropos', '/contact': 'contact', '/aide': 'aide',
-  '/legal': 'legal', '/commande': 'commande',
+  '/': 'accueil', '/legal': 'legal', '/commande': 'commande',
 };
 function fichierPropre(pathname) {
   const p = pathname.replace(/\/+$/, '') || '/';
@@ -188,8 +186,10 @@ const server = http.createServer(async (req, res) => {
 
     /* 4 — fichiers statiques */
     if (!ALLOWED.has(pathname) && !fichierPropre(pathname) && !/^\/assets\/[a-z0-9\-/]+\.(webp|png|jpg|jpeg|ico|woff2|txt|xml|js|css)$/.test(pathname)) {
-      res.writeHead(404);
-      return res.end('Not found');
+      /* adresse inconnue : on sert la coquille avec le code 404,
+         c'est le routeur qui affiche la page introuvable */
+      res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(fs.readFileSync(path.join(root, 'index.html')));
     }
 
     const file = path.join(root, fichierPropre(pathname) || (pathname === '/' ? 'index.html' : pathname));

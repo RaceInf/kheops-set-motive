@@ -40,6 +40,41 @@
   ],
   "routes": [
     {
+      "src": "/boutique",
+      "status": 301,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "/aide",
+      "status": 301,
+      "headers": {
+        "Location": "/#questions"
+      }
+    },
+    {
+      "src": "/communaute",
+      "status": 301,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "/apropos",
+      "status": 301,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "/contact",
+      "status": 301,
+      "headers": {
+        "Location": "/#ecrire"
+      }
+    },
+    {
       "src": "/assets/(.*)",
       "headers": {
         "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
@@ -89,6 +124,15 @@
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",
         "Cache-Control": "private, no-store, max-age=0"
+      }
+    },
+    {
+      "src": "/api/health",
+      "dest": "/api/health.js",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Cache-Control": "no-store, max-age=0"
       }
     },
     {
@@ -154,32 +198,16 @@
       "dest": "/prerendu/accueil.html"
     },
     {
-      "src": "/boutique",
-      "dest": "/prerendu/boutique.html"
-    },
-    {
-      "src": "/livre/([a-z0-9-]+)",
-      "dest": "/prerendu/livre-$1.html"
-    },
-    {
-      "src": "/aide",
-      "dest": "/prerendu/aide.html"
-    },
-    {
-      "src": "/communaute",
-      "dest": "/prerendu/communaute.html"
-    },
-    {
-      "src": "/apropos",
-      "dest": "/prerendu/apropos.html"
-    },
-    {
-      "src": "/contact",
-      "dest": "/prerendu/contact.html"
+      "src": "/commande",
+      "dest": "/prerendu/commande.html"
     },
     {
       "src": "/legal",
       "dest": "/prerendu/legal.html"
+    },
+    {
+      "src": "/livre/([a-z0-9-]+)",
+      "dest": "/prerendu/livre-$1.html"
     },
     {
       "src": "/(.*)",

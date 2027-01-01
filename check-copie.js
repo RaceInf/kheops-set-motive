@@ -22,14 +22,9 @@ const path = require('path');
 const root = __dirname;
 const PAGES = [
   ['accueil', 'accueil'],
-  ['boutique', 'boutique'],
   ['livre-capital', 'fiche capital'],
   ['livre-code', 'fiche code'],
   ['livre-protocole', 'fiche protocole'],
-  ['aide', 'comment acheter'],
-  ['communaute', 'communaute'],
-  ['apropos', 'a propos'],
-  ['contact', 'contact'],
   ['legal', 'mentions legales'],
 ];
 

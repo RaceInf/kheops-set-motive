@@ -13,12 +13,8 @@ const { chromium } = require('playwright');
 const ID = 'G-TNY1XY2XXW';
 const PORT = 4193;
 const root = __dirname;
-const autonomies = [
-  '/home/user/kheops-set-autonome.html',
-  ...['livres', 'comment-acheter', 'communaute', 'notre-histoire', 'contact', 'mentions-legales', 'page-introuvable']
-    .map((s) => '/home/user/kheops-' + s + '.html'),
-  ...['capital', 'code', 'protocole'].map((b) => '/home/user/kheops-fiche-' + b + '.html'),
-];
+const prerendues = ['accueil', 'livre-capital', 'livre-code', 'livre-protocole', 'commande', 'legal']
+  .map((n) => path.join(__dirname, 'prerendu', n + '.html'));
 
 let pass = 0;
 const fails = [];
@@ -49,9 +45,13 @@ async function main() {
   ok(html.includes('allow_ad_personalization_signals:false'), 'aucune personnalisation publicitaire');
   ok(!/googletagmanager[^"]*G-/.test(html.replace(/G-TNY1XY2XXW/g, 'X')), 'aucun autre identifiant de mesure');
 
-  /* ---------- 2. les onze autonomes ---------- */
-  const missing = autonomies.filter((f) => !fs.existsSync(f) || !fs.readFileSync(f, 'utf8').includes(ID));
-  ok(missing.length === 0, 'les 11 fichiers autonomes portent la balise', missing.map((f) => path.basename(f)).join(', '));
+  /* ---------- 2. les pages pré-rendues ---------- */
+  /* le pré-rendu ne fige pas le script de Google (sinon ?ga=0 ne marcherait
+     plus) : il porte le fichier ga.js, qui décide au chargement. */
+  const sansGaJs = prerendues.filter((f) => !fs.existsSync(f) || !fs.readFileSync(f, 'utf8').includes('/assets/js/ga.js'));
+  ok(sansGaJs.length === 0, 'les ' + prerendues.length + ' pages pré-rendues chargent ga.js', sansGaJs.map((f) => path.basename(f)).join(', '));
+  const gelees = prerendues.filter((f) => fs.existsSync(f) && /googletagmanager\.com\/gtag/.test(fs.readFileSync(f, 'utf8')));
+  ok(gelees.length === 0, 'aucune page pré-rendue ne fige le script de Google', gelees.map((f) => path.basename(f)).join(', '));
 
   /* ---------- 3. ce que la page envoie vraiment ---------- */
   const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kheops-ga-'));
@@ -74,12 +74,12 @@ async function main() {
     page.on('pageerror', (e) => errors.push(String(e)));
 
     async function visit(q) {
-      await page.goto('http://127.0.0.1:' + PORT + '/index.html' + q, { waitUntil: 'load' });
+      await page.goto('http://127.0.0.1:' + PORT + q, { waitUntil: 'load' });
       await page.waitForTimeout(450);
       return page.evaluate(readLayer);
     }
 
-    let layer = await visit('?page=accueil&v=87');
+    let layer = await visit('/?v=200');
     const events = (l) => l.filter((e) => e[0] === 'event' && e[1] === 'page_view');
     const cfg = layer.find((e) => e[0] === 'config');
     ok(!!layer.find((e) => e[0] === 'js'), 'gtag initialisé (js)');
@@ -87,38 +87,36 @@ async function main() {
     ok(!!cfg && cfg[2] && cfg[2].debug_mode === true, 'mode debug actif en local (DebugView)');
     const first = events(layer)[0];
     ok(events(layer).length === 1, 'exactement une vue d\'accueil (pas de double comptage)', String(events(layer).length));
-    ok(!!first && first[2].page_path === '/' && first[2].page_title === 'Accueil', 'accueil : chemin / et titre « Accueil »',
+    ok(!!first && first[2].page_path === '/' && /Kheops Set/.test(first[2].page_title), 'accueil : chemin / et titre de la marque',
       first ? JSON.stringify(first[2]) : 'aucun événement');
     ok(!!first && /^http:\/\/127\.0\.0\.1:4193\//.test(first[2].page_location), 'page_location absolue');
 
-    layer = await visit('?page=boutique&v=87');
+    layer = await visit('/livre/capital?ga=0&v=200');
     let ev = events(layer);
-    ok(ev.length === 1 && ev[0][2].page_path === '/boutique' && ev[0][2].page_title === 'Les livres',
-      'boutique : /boutique', ev[0] ? JSON.stringify(ev[0][2]) : 'aucun');
-
-    layer = await visit('?page=livre&id=capital&v=87');
+    ok(ev.length === 0, '?ga=0 coupe la mesure');
+    layer = await visit('/livre/capital?v=200');
     ev = events(layer);
-    ok(ev.length === 1 && ev[0][2].page_path === '/livre/capital', 'fiche produit : /livre/capital',
+    ok(ev.length === 1 && ev[0][2].page_path === '/livre/capital', 'fiche : /livre/capital',
       ev[0] ? JSON.stringify(ev[0][2]) : 'aucun');
-    ok(ev.length === 1 && /Capital/.test(ev[0][2].page_title || ''), 'fiche produit : titre du livre dans le rapport');
+    ok(ev.length === 1 && /Capital/.test(ev[0][2].page_title || ''), 'fiche : titre du guide dans le rapport');
 
-    layer = await visit('?page=commande&id=code&v=87&etat=retour');
+    layer = await visit('/commande?id=code&v=200&etat=retour');
     ev = events(layer);
     ok(ev.length === 1 && ev[0][2].page_path === '/commande', 'commande : /commande (les paramètres techniques ne polluent pas les rapports)',
       ev[0] ? JSON.stringify(ev[0][2]) : 'aucun');
-    ok(ev.length === 1 && /Code/.test(ev[0][2].page_title || ''), 'commande : quel guide est commandé');
+    ok(ev.length === 1 && /Commande/.test(ev[0][2].page_title || ''), 'commande : la page est nommée dans le rapport');
 
-    layer = await visit('?page=aide&v=87');
+    layer = await visit('/legal?v=200');
     ev = events(layer);
-    ok(ev.length === 1 && ev[0][2].page_path === '/aide', 'comment acheter : /aide');
+    ok(ev.length === 1 && ev[0][2].page_path === '/legal', 'mentions : /legal');
 
-    /* opt-out */
-    layer = await visit('?page=accueil&ga=0');
-    ok(events(layer).length === 0, '?ga=0 coupe la mesure');
+    /* opt-out : rien n'est configuré du tout */
+    layer = await visit('/?ga=0');
+    ok(events(layer).length === 0, '?ga=0 coupe la mesure (accueil)');
     ok(!layer.find((e) => e[0] === 'config'), '?ga=0 ne configure même pas le flux');
 
     /* rien de nominatif dans ce qui part */
-    await visit('?page=commande&id=capital&v=87');
+    await visit('/commande?id=capital&v=200');
     const all = JSON.stringify(await page.evaluate(readLayer));
     ok(!/@/.test(all) && !/mail/i.test(all) && !/first_name|last_name/i.test(all),
       'aucun email, aucun nom dans les données envoyées à Google');

@@ -65,7 +65,7 @@ async function main() {
   const sitemap = lire('sitemap.xml');
   ok(sitemap.startsWith('<?xml'), 'sitemap.xml est un vrai document XML');
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
-  ok(locs.length >= 10, 'le sitemap liste au moins les dix pages du site (' + locs.length + ')');
+  ok(locs.length >= 5, 'le sitemap liste les cinq adresses du site (' + locs.length + ')');
   ok(locs.every((u) => u.startsWith(SITE + '/')), 'toutes les adresses sont absolues et sur l’hôte canonique');
   ok(locs.some((u) => u.endsWith('/livre/capital')), 'chaque guide a son adresse propre dans le sitemap');
   ok(!locs.some((u) => u.includes('page=')), 'aucune adresse technique ?page= dans le sitemap');
@@ -135,15 +135,12 @@ async function main() {
   const page = await ctx.newPage();
   const pages = [
     ['accueil', ''],
-    ['boutique', 'boutique'],
     ['livre capital', 'livre/capital'],
     ['livre code', 'livre/code'],
-    ['aide', 'aide'],
-    ['communaute', 'communaute'],
-    ['apropos', 'apropos'],
-    ['contact', 'contact'],
+    ['livre protocole', 'livre/protocole'],
     ['legal', 'legal'],
   ];
+
   const titres = new Set();
   const descriptions = new Set();
   const violations = [];
@@ -215,7 +212,7 @@ async function main() {
   ok(faqLd && faqLd.mainEntity.every((q) => q.name && q.acceptedAnswer && q.acceptedAnswer.text), 'chaque question porte sa réponse');
 
   /* page introuvable et page de commande : hors index */
-  for (const [nom, q] of [['page introuvable', '?page=zzz'], ['page de commande', '?page=commande']]) {
+  for (const [nom, q] of [['page introuvable', 'nimportequoi'], ['page de commande', 'commande']]) {
     await page.goto('http://127.0.0.1:' + PORT + '/' + q, { waitUntil: 'networkidle' });
     await page.waitForTimeout(250);
     const r = await page.evaluate(() => (document.querySelector('meta[name=robots]') || {}).content || '');
@@ -229,19 +226,19 @@ async function main() {
   const sansJS = await nav.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
   const muet = await sansJS.newPage();
   const exigence = [
-    ['/', 'Bâtis la vie', 12000],
-    ['/boutique', 'chaque étape', 2000],
-    ['/livre/capital', 'Le Capital du Bâtisseur', 8000],
-    ['/aide', 'Deux minutes', 3000],
-    ['/communaute', 'ensemble', 800],
-    ['/apropos', 'Les idées', 2000],
-    ['/contact', 'Une question', 800],
-    ['/legal', 'Mentions légales', 3000],
+    ['/', 'Ce n’est pas ta motivation', 9000],
+    ['/livre/capital', 'Le Capital du Bâtisseur', 900],
+    ['/livre/code', 'Le Code du Bâtisseur', 900],
+    ['/livre/protocole', 'Le Protocole', 800],
+    ['/legal', 'Mentions', 3500],
   ];
+
   for (const [chemin, attendu, minimum] of exigence) {
     await muet.goto('http://127.0.0.1:' + PORT + chemin, { waitUntil: 'load' });
     const vue = await muet.evaluate(() => ({
-      texte: (document.body.innerText || '').replace(/\s+/g, ' ').trim(),
+      /* ce qu'un robot lit : le texte du document, pas seulement ce qui est
+         visible à l'écran (une réponse repliée compte aussi) */
+      texte: (document.body.textContent || '').replace(/\s+/g, ' ').trim(),
       h1: (document.querySelector('h1') || {}).textContent || '',
       titre: document.title,
       canon: (document.querySelector('link[rel=canonical]') || {}).href || '',

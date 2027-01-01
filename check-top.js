@@ -2,15 +2,11 @@
 // Trois cas vécus par le client, trois vérifications :
 //   a) rechargement alors qu'on était au milieu de la page ;
 //   b) retour arrière vers une page qu'on avait fait défiler ;
-//   c) clic sur le lien de la page où l'on est déjà (le navigateur ne recharge rien).
+//   c) clic sur la marque (ou sur « Revenir à l'accueil ») depuis le milieu.
 const { chromium } = require('playwright');
 
-const routes = [
-  'index.html', 'index.html?page=boutique', 'index.html?page=livre&id=capital',
-  'index.html?page=communaute', 'index.html?page=apropos', 'index.html?page=contact',
-  'index.html?page=commande&id=code', 'index.html?page=legal', 'index.html?page=aide',
-];
-const base = 'http://localhost:3000/';
+const routes = ['/', '/livre/capital', '/livre/code', '/livre/protocole', '/commande?id=code', '/legal'];
+const base = 'http://localhost:3000';
 
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -35,28 +31,27 @@ const base = 'http://localhost:3000/';
   }
 
   // b) retour arrière vers une page défilée
-  for (const [from, to] of [['apropos', 'contact'], ['legal', 'boutique'], ['aide', 'communaute']]) {
-    await page.goto(base + 'index.html?page=' + from, { waitUntil: 'load' });
+  for (const [from, to] of [['/', '/livre/capital'], ['/legal', '/'], ['/livre/code', '/legal']]) {
+    await page.goto(base + from, { waitUntil: 'load' });
     await page.evaluate(() => window.scrollTo(0, 1400));
     await page.waitForTimeout(120);
-    await page.goto(base + 'index.html?page=' + to, { waitUntil: 'load' });
+    await page.goto(base + to, { waitUntil: 'load' });
     await page.waitForTimeout(150);
     await page.goBack({ waitUntil: 'load' });
     await page.waitForTimeout(400);
     check('retour arrière ' + from + ' → ' + to, await page.evaluate(() => Math.round(scrollY)));
   }
 
-  // c) clic sur le lien de la page courante, depuis le milieu de la page
-  for (const [route, label] of [['boutique', 'Les livres'], ['apropos', 'Notre histoire'], ['contact', 'Contact']]) {
-    await page.goto(base + 'index.html?page=' + route, { waitUntil: 'load' });
+  // c) clic sur la marque, depuis le milieu de la page
+  for (const route of routes) {
+    await page.goto(base + route, { waitUntil: 'load' });
     await page.evaluate(() => window.scrollTo(0, 2200));
     await page.waitForTimeout(150);
     const before = await page.evaluate(() => Math.round(scrollY));
-    /* v100 : les liens du menu sont des adresses propres (/boutique, /contact).
-       On accepte aussi les anciennes écritures au cas où. */
-    await page.click('.sh-nav a[href="/' + route + '"], .sh-nav a[href="?page=' + route + '"], .sh-nav a[href="index.html?page=' + route + '"]');
+    if (before < 100) { console.log('clic marque depuis ' + route, 'page trop courte pour défiler, contrôle sauté'); continue; }
+    await page.click('.entete .marque');
     await page.waitForTimeout(900);
-    check('clic sur « ' + label + ' » (défilé à ' + before + ')', await page.evaluate(() => Math.round(scrollY)));
+    check('clic sur la marque depuis ' + route + ' (défilé à ' + before + ')', await page.evaluate(() => Math.round(scrollY)));
   }
 
   await browser.close();

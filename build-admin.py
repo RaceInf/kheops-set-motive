@@ -19,7 +19,7 @@ parts = [
     '07-routeur.js',
     '08-pied.html',
 ]
-root = pathlib.Path('/home/user/kheops')
+root = pathlib.Path(__file__).resolve().parent
 morceaux = []
 for nom in parts:
     f = root / 'tools' / 'admin' / nom

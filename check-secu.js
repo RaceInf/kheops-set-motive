@@ -241,16 +241,22 @@ async function main() {
   ok(violations.length === 0, 'aucune violation de politique sur l’accueil', violations.slice(0, 2).join(' ; '));
   ok(erreurs.length === 0, 'aucune erreur JavaScript sur l’accueil', erreurs[0]);
 
-  await page.goto(B + '/?page=livre&id=capital', { waitUntil: 'networkidle' });
+  await page.goto(B + '/livre/capital', { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
   ok(violations.length === 0, 'aucune violation de politique sur une fiche', violations.slice(0, 2).join(' ; '));
-  const rendu = await page.evaluate(() => document.querySelectorAll('main *').length);
-  ok(rendu > 100, 'la fiche s’affiche réellement (' + rendu + ' éléments)');
+  const rendu = await page.evaluate(() => ({
+    elements: document.querySelectorAll('main *').length,
+    couverture: !!document.querySelector('main img'),
+    prix: !!document.querySelector('main .prix'),
+    achat: !!document.querySelector('main a[href^="/api/pay"]'),
+  }));
+  ok(rendu.elements > 40 && rendu.couverture && rendu.prix && rendu.achat,
+    'la fiche s’affiche réellement (' + rendu.elements + ' éléments, couverture, prix, bouton d’achat)');
 
-  await page.goto(B + '/?page=contact', { waitUntil: 'networkidle' });
+  await page.goto(B + '/commande?id=capital', { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
-  const formulaire = await page.evaluate(() => !!document.querySelector('form'));
-  ok(formulaire, 'le formulaire de contact s’affiche sous CSP');
+  const formulaire = await page.evaluate(() => !!document.querySelector('#checkout-form'));
+  ok(formulaire, 'le tunnel de commande s’affiche sous CSP');
 
   /* ---------- 6. le choix du visiteur sur la mesure d'audience ---------- */
   console.log('\n6. Le refus de mesure est un vrai refus');
